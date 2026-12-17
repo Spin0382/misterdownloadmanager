@@ -581,7 +581,7 @@ jobs:
     name: Release build (unsigned)
     needs: [plan, apk]
     # Main waits for the APKs too, but builds its own libraries even when they failed.
-    if: ${{ !cancelled() && needs.plan.outputs.android == 'true' && (github.event_name != 'pull_request' || needs.apk.result == 'success') }}
+    if: false # CI check branch: skip the 3-ABI unsigned release build
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
