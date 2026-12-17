@@ -4380,3 +4380,5 @@ mod icon_tests {
         assert_eq!(seen, (0..35).collect::<Vec<_>>());
     }
 }
+
+// CI: no-op comment to trigger the Android workflow on the PR.
