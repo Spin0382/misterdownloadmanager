@@ -1337,40 +1337,49 @@ pub fn linear_busy(ui: &Ui, rect: Rect, color: Color32, track: Color32) {
     seg(ease(t2 / 0.6) * 1.2, ease((t2 - 0.35) / 0.65) * 1.2);
 }
 
-/// A determinate bar at `rect` (4 dp tall): `frac` of real, measured progress, from the
-/// reading's start, with a gap before the track's rest and a stop mark at its end.
+/// A determinate bar at `rect` (8 dp tall at the callers): `frac` of real, measured progress,
+/// from the reading's start. Material 3 Expressive's wavy bar: a round track with the fill as
+/// a gentle wave along it, the phase anchored to the bar's start so a growing fill reads as
+/// the same wave coming in.
 pub fn progress(ui: &Ui, rect: Rect, frac: f32, color: Color32, track: Color32) {
     let p = ui.painter();
     let f = frac.clamp(0.0, 1.0);
-    let w = rect.width() * f;
     let h = rect.height();
     let r = h / 2.0;
-    let gap = if f > 0.0 && f < 1.0 { 4.0 } else { 0.0 };
-    let span = |a: f32, b: f32| {
-        if rtl() {
-            Rect::from_min_max(
-                pos2(rect.max.x - b, rect.min.y),
-                pos2(rect.max.x - a, rect.max.y),
-            )
-        } else {
-            Rect::from_min_max(
-                pos2(rect.min.x + a, rect.min.y),
-                pos2(rect.min.x + b, rect.max.y),
-            )
-        }
-    };
-    if w + gap < rect.width() {
-        p.rect_filled(span(w + gap, rect.width()), r, track);
-        // The stop mark: where the bar ends.
-        let c = if rtl() {
-            pos2(rect.min.x + r, rect.center().y)
-        } else {
-            pos2(rect.max.x - r, rect.center().y)
-        };
-        p.circle_filled(c, r * 0.8, color);
+    p.rect_filled(rect, r, track);
+    let w = rect.width() * f;
+    if w < 1.0 {
+        return;
     }
-    if w > 0.5 {
-        p.rect_filled(span(0.0, w), r, color);
+    // The wave stays inside the bar's height (amplitude plus half the stroke).
+    let wave = h * 0.22;
+    let stroke = (h * 0.5).max(2.0);
+    let cap = stroke / 2.0;
+    let lo = if rtl() { rect.max.x - w } else { rect.min.x };
+    if w <= 2.0 * cap {
+        p.rect_filled(
+            Rect::from_min_size(pos2(lo, rect.min.y), vec2(w, h)),
+            r,
+            color,
+        );
+        return;
+    }
+    let start = if rtl() { rect.max.x } else { rect.min.x };
+    let cy = rect.center().y;
+    let lambda = (h * 3.0).max(18.0);
+    let (a, b) = (lo + cap, lo + w - cap);
+    let steps = (((b - a) / 2.0).ceil() as usize).clamp(8, 256);
+    let pts: Vec<Pos2> = (0..=steps)
+        .map(|k| {
+            let x = a + (b - a) * k as f32 / steps as f32;
+            let phase = (x - start).abs() / lambda * std::f32::consts::TAU;
+            pos2(x, cy + phase.sin() * wave)
+        })
+        .collect();
+    let (first, last) = (pts[0], pts[pts.len() - 1]);
+    p.add(egui::Shape::line(pts, egui::Stroke::new(stroke, color)));
+    for cap_c in [first, last] {
+        p.circle_filled(cap_c, cap, color);
     }
 }
 
@@ -3524,8 +3533,8 @@ impl Parts {
                 let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
                 let bar_at = |r: Rect| {
                     Rect::from_min_size(
-                        pos2(r.min.x + dp::MARGIN, r.center().y - 2.0),
-                        vec2(w - 2.0 * dp::MARGIN, 4.0),
+                        pos2(r.min.x + dp::MARGIN, r.center().y - 4.0),
+                        vec2(w - 2.0 * dp::MARGIN, 8.0),
                     )
                 };
                 progress(ui, bar_at(r), 0.42, t.primary, t.progress_track);

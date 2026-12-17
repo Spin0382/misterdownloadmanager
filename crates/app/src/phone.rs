@@ -1599,28 +1599,47 @@ impl App {
             .filter(|i| i.live.is_none() && i.status == model::Status::Queued)
             .filter(|i| !(self.phone_trash.is_some() && self.in_trash(i.id)))
             .count() as u64;
-        let stats: [(u64, &str, View); 4] = [
+        let active = count(View::Active);
+        let unfinished = count(View::Unfinished(None));
+        let finished = count(View::Finished(None));
+        let failed = count(View::Failed);
+        // Each tile's icon takes the state's colour once there is something to count; an
+        // empty state stays quiet in the tertiary ink.
+        let stat_ink = |n: u64, ink: egui::Color32| if n > 0 { ink } else { t.text_tertiary };
+        let stats: [(u64, &str, View, Ico, egui::Color32); 4] = [
             // i18n: the phone's Home page: the count of the downloads running now
             (
-                count(View::Active),
+                active,
                 crate::i18n::t("Downloading"),
                 View::Active,
+                Ico::Download,
+                stat_ink(active, t.primary),
             ),
             // i18n: the phone's Home page: the count of the downloads not finished (running,
             // waiting or paused, failed included), as the Downloads page's filter counts them
             (
-                count(View::Unfinished(None)),
+                unfinished,
                 crate::i18n::t("Unfinished"),
                 View::Unfinished(None),
+                Ico::Clock,
+                stat_ink(unfinished, t.warning),
             ),
             // i18n: the phone's Home page: the count of the downloads finished
             (
-                count(View::Finished(None)),
+                finished,
                 crate::i18n::t("Finished"),
                 View::Finished(None),
+                Ico::Check,
+                stat_ink(finished, t.success),
             ),
             // i18n: the phone's Home page: the count of the downloads that failed
-            (count(View::Failed), crate::i18n::t("Failed"), View::Failed),
+            (
+                failed,
+                crate::i18n::t("Failed"),
+                View::Failed,
+                Ico::Error,
+                stat_ink(failed, t.error),
+            ),
         ];
         // The facts of the strip: what the disk has left, the network, the next scheduled
         // queue, and the torrents' upload (a real zero when none is a torrent).
@@ -1754,7 +1773,7 @@ impl App {
                     let mut cells = Vec::new();
                     let mut row_h = TILE_H;
                     for k in 0..2 {
-                        let (n, label, view) = stats[pair * 2 + k];
+                        let (n, label, view, ico, ico_ink) = stats[pair * 2 + k];
                         let num = crate::i18n::isolate(&n.to_string());
                         let g = kit::layout(
                             ui,
@@ -1773,12 +1792,13 @@ impl App {
                             0,
                         );
                         row_h = row_h.max(12.0 + g.size().y + 2.0 + l.size().y + 12.0);
-                        cells.push((num, label, view, g, l));
+                        cells.push((num, label, view, ico, ico_ink, g, l));
                     }
                     let (row, _) =
                         ui.allocate_exact_size(egui::vec2(full, row_h), egui::Sense::hover());
                     let eng = winui::rect(row);
-                    for (k, (num, label, view, g, l)) in cells.into_iter().enumerate() {
+                    for (k, (num, label, view, ico, ico_ink, g, l)) in cells.into_iter().enumerate()
+                    {
                         let cell = winui::rect(egui::Rect::from_min_size(
                             pos2(eng.min.x + edge + (tw + gap) * k as f32, eng.min.y),
                             egui::vec2(tw, row_h),
@@ -1793,6 +1813,14 @@ impl App {
                         let x0 = kit::start_x(cell, 16.0);
                         let gh = g.size().y;
                         kit::draw_from_start(ui, g, x0, cell.min.y + 12.0);
+                        icon(
+                            ui.painter(),
+                            pos2(kit::end_x(cell, 16.0), cell.min.y + 12.0 + gh / 2.0),
+                            24.0,
+                            ico,
+                            ico_ink,
+                            1.8,
+                        );
                         kit::draw_from_start(ui, l, x0, cell.min.y + 12.0 + gh + 2.0);
                         let speech = crate::i18n::fmt(
                             // i18n: a count on the phone's Home page, and what is counted: "3 downloading"
@@ -1809,66 +1837,116 @@ impl App {
                     ui.add_space(gap);
                 }
                 // ---- the facts: the storage left, the network, the next scheduled queue and
-                // the torrents' upload, four short columns (no taps: they are answers). When a
-                // label or a value doesn't fit its column in full (a large font, a long
-                // language), two columns of two rows: nothing is ever cut.
-                let facts: [(&str, &str); 4] = [
+                // the torrents' upload, in one card: four columns when their labels and values
+                // fit; else two columns of two rows, wrapped, never cut.
+                let facts: [(Ico, &str, &str); 4] = [
                     // i18n: the phone's Home page: the storage the downloads folder has left
-                    (crate::i18n::t("Free space"), &free),
+                    (Ico::Folder, crate::i18n::t("Free space"), &free),
                     // i18n: the phone's Home page: the network the phone is on
-                    (crate::i18n::t("Connection"), &connection),
+                    (Ico::Globe, crate::i18n::t("Connection"), &connection),
                     // i18n: the phone's Home page: when the next scheduled queue starts
-                    (crate::i18n::t("Next run"), &next),
+                    (Ico::Clock, crate::i18n::t("Next run"), &next),
                     // i18n: the phone's Home page: the speed the torrents upload at
-                    (crate::i18n::t("Upload"), &upload),
+                    (Ico::Speed, crate::i18n::t("Upload"), &upload),
                 ];
-                let cw4 = ((full - 2.0 * edge - 3.0 * gap) / 4.0).max(1.0);
+                const FACT_PAD: f32 = 16.0;
+                const FACT_ICON: f32 = 16.0;
+                const FACT_ICON_GAP: f32 = 6.0;
+                let facts_w = (full - 2.0 * edge).max(1.0);
+                let inner_w = (facts_w - 2.0 * FACT_PAD).max(1.0);
+                let cw4 = ((inner_w - 3.0 * gap) / 4.0).max(1.0);
                 let natural = |text: &str, font: egui::FontId| {
                     kit::layout(ui, text, font, t.on_surface, 100_000.0, 1)
                         .size()
                         .x
                 };
-                let fits4 = facts.iter().all(|(label, value)| {
-                    natural(label, Type::LabelSmall.font()) <= cw4
+                let fits4 = facts.iter().all(|(_, label, value)| {
+                    FACT_ICON + FACT_ICON_GAP + natural(label, Type::LabelSmall.font()) <= cw4
                         && natural(value, Type::TitleSmall.font()) <= cw4
                 });
                 let (cols, cw) = if fits4 {
                     (4, cw4)
                 } else {
-                    (2, ((full - 2.0 * edge - gap) / 2.0).max(1.0))
+                    (2, ((inner_w - gap) / 2.0).max(1.0))
                 };
+                let label_w = (cw - FACT_ICON - FACT_ICON_GAP).max(20.0);
                 let mut all = Vec::new();
-                for (label, value) in facts.iter() {
+                for (ico, label, value) in facts.iter() {
                     let lg = kit::layout(
                         ui,
                         label,
                         Type::LabelSmall.font(),
                         t.on_surface_variant,
-                        cw,
+                        label_w,
                         0,
                     );
                     let vg = kit::layout(ui, value, Type::TitleSmall.font(), t.on_surface, cw, 0);
-                    all.push((lg, vg));
+                    all.push((*ico, lg, vg));
                 }
-                for cells in all.chunks(cols) {
-                    let h = cells
-                        .iter()
-                        .map(|(lg, vg)| lg.size().y + 2.0 + vg.size().y)
-                        .fold(0.0_f32, f32::max);
-                    let (row, _) =
-                        ui.allocate_exact_size(egui::vec2(full, h + 12.0), egui::Sense::hover());
-                    let eng = winui::rect(row);
-                    for (k, (lg, vg)) in cells.iter().enumerate() {
-                        let (lg, vg) = (lg.clone(), vg.clone());
+                let rows = all.chunks(cols).collect::<Vec<_>>();
+                let row_hs: Vec<f32> = rows
+                    .iter()
+                    .map(|cells| {
+                        cells
+                            .iter()
+                            .map(|(_, lg, vg)| lg.size().y.max(FACT_ICON) + 2.0 + vg.size().y)
+                            .fold(0.0_f32, f32::max)
+                    })
+                    .collect();
+                let content_h =
+                    row_hs.iter().sum::<f32>() + gap * rows.len().saturating_sub(1) as f32;
+                let card_h = 16.0 + content_h + 16.0;
+                let (row_card, _) =
+                    ui.allocate_exact_size(egui::vec2(full, card_h), egui::Sense::hover());
+                let eng = winui::rect(row_card);
+                let card = winui::rect(egui::Rect::from_min_size(
+                    pos2(eng.min.x + edge, eng.min.y),
+                    egui::vec2(facts_w, card_h),
+                ));
+                ui.painter().rect_filled(card, 16.0, t.container);
+                let mut y = 16.0;
+                for (r, cells) in rows.iter().enumerate() {
+                    let h = row_hs[r];
+                    for (k, (ico, lg, vg)) in cells.iter().enumerate() {
                         let cell = winui::rect(egui::Rect::from_min_size(
-                            pos2(eng.min.x + edge + (cw + gap) * k as f32, eng.min.y + 6.0),
+                            pos2(
+                                eng.min.x + edge + FACT_PAD + (cw + gap) * k as f32,
+                                eng.min.y + y,
+                            ),
                             egui::vec2(cw, h),
                         ));
-                        let x0 = kit::start_x(cell, 0.0);
-                        let lh = lg.size().y;
-                        kit::draw_from_start(ui, lg, x0, cell.min.y);
-                        kit::draw_from_start(ui, vg, x0, cell.min.y + lh + 2.0);
+                        let lh = lg.size().y.max(FACT_ICON);
+                        icon(
+                            ui.painter(),
+                            pos2(kit::start_x(cell, FACT_ICON / 2.0), cell.min.y + lh / 2.0),
+                            FACT_ICON,
+                            *ico,
+                            t.on_surface_variant,
+                            1.8,
+                        );
+                        kit::draw_from_start(
+                            ui,
+                            lg.clone(),
+                            kit::start_x(cell, FACT_ICON + FACT_ICON_GAP),
+                            cell.min.y + (lh - lg.size().y) / 2.0,
+                        );
+                        kit::draw_from_start(
+                            ui,
+                            vg.clone(),
+                            kit::start_x(cell, 0.0),
+                            cell.min.y + lh + 2.0,
+                        );
+                        let resp = ui.interact(
+                            cell,
+                            egui::Id::unique(("phone-home-fact", r, k)),
+                            egui::Sense::hover(),
+                        );
+                        let mut speech = lg.job.text.clone();
+                        speech.push_str(", ");
+                        speech.push_str(&vg.job.text);
+                        winui::expose(&resp, egui::Role::Label, &speech, true, None);
                     }
+                    y += h + gap;
                 }
                 ui.add_space(12.0);
                 // A waiting download isn't paused: said under the counts, where the eye looks
@@ -2180,7 +2258,7 @@ impl App {
         if !side_by_side {
             h += 12.0 + 40.0;
         }
-        h += 12.0 + 4.0 + 12.0 + line_g.size().y + 16.0;
+        h += 12.0 + 8.0 + 12.0 + line_g.size().y + 16.0;
         let card_r = winui::rect(egui::Rect::from_min_size(at.min, egui::vec2(at.width(), h)));
         ui.painter().rect_filled(card_r, 16.0, t.container);
         let x = kit::start_x(card_r, 16.0);
@@ -2232,9 +2310,9 @@ impl App {
             ui.ctx()
                 .animate_value_with_time(egui::Id::unique("phone-summary-meter"), frac, 0.35);
         y += 12.0;
-        let bar = kit::from_start(x, y, inner_w, 4.0);
+        let bar = kit::from_start(x, y, inner_w, 8.0);
         kit::progress(ui, bar, shown, t.primary, t.progress_track);
-        y += 4.0 + 12.0;
+        y += 8.0 + 12.0;
         kit::draw_from_start(ui, line_g, x, y);
         let speech = format!("{caption}: {rate}. {line_text}");
         let r = ui.interact(
@@ -3450,7 +3528,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                         && matches!(row.state, RowState::Running | RowState::Stopped));
                 let (nh, mh) = (name.size().y, meta.size().y);
                 let h =
-                    (12.0 + nh + if bar { 12.0 } else { 4.0 } + mh + 12.0).max(kit::dp::ROW_TWO);
+                    (12.0 + nh + if bar { 14.0 } else { 4.0 } + mh + 12.0).max(kit::dp::ROW_TWO);
                 let (screen, r) =
                     ui.allocate_exact_size(egui::vec2(width, h), egui::Sense::click());
                 let picked = picking && selected.get(i).copied().unwrap_or(false);
@@ -3472,28 +3550,38 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     );
                 } else {
                     let tr = egui::Rect::from_center_size(tile_c, egui::vec2(40.0, 40.0));
-                    ui.painter().rect_filled(tr, 10.0, t.container_high);
                     if failed {
-                        icon(ui.painter(), tr.center(), 22.0, Ico::Error, t.error, 1.8);
-                    } else if row.tile.is_empty() {
+                        ui.painter().rect_filled(tr, 10.0, t.error_container);
                         icon(
                             ui.painter(),
                             tr.center(),
                             22.0,
-                            Ico::File,
-                            row.tile_ink,
+                            Ico::Error,
+                            t.on_error_container,
                             1.8,
                         );
                     } else {
-                        let g = kit::label_galley(
-                            ui,
-                            &row.tile,
-                            Type::LabelSmall.font_capped(1.3),
-                            row.tile_ink,
-                            38.0,
-                        );
-                        let gs = g.size();
-                        ui.painter().galley(tr.center() - gs / 2.0, g, row.tile_ink);
+                        ui.painter().rect_filled(tr, 10.0, t.container_high);
+                        if row.tile.is_empty() {
+                            icon(
+                                ui.painter(),
+                                tr.center(),
+                                22.0,
+                                Ico::File,
+                                row.tile_ink,
+                                1.8,
+                            );
+                        } else {
+                            let g = kit::label_galley(
+                                ui,
+                                &row.tile,
+                                Type::LabelSmall.font_capped(1.3),
+                                row.tile_ink,
+                                38.0,
+                            );
+                            let gs = g.size();
+                            ui.painter().galley(tr.center() - gs / 2.0, g, row.tile_ink);
+                        }
                     }
                 }
                 let x = kit::start_x(screen, text_x);
@@ -3501,7 +3589,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                 kit::draw_from_start(ui, name, x, y);
                 y += nh;
                 if bar {
-                    let b = kit::from_start(x, y + 6.0, text_w, 4.0);
+                    let b = kit::from_start(x, y + 6.0, text_w, 8.0);
                     match (row.stage, row.progress) {
                         // Nothing measured yet: the bar moves without a measure.
                         (Some(_), _) | (None, None) => {
@@ -3517,7 +3605,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                             kit::progress(ui, b, shown, fill, t.progress_track);
                         }
                     }
-                    y += 12.0;
+                    y += 14.0;
                 } else {
                     y += 4.0;
                 }

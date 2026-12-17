@@ -144,7 +144,7 @@ impl App {
                         );
                         let b = egui::Rect::from_min_size(
                             pos2(r2.min.x + 16.0, r2.min.y + 8.0),
-                            egui::vec2(w - 32.0, 4.0),
+                            egui::vec2(w - 32.0, 8.0),
                         );
                         kit::progress(ui, b, frac, t.primary, t.progress_track);
                         let of = crate::i18n::fmt(
