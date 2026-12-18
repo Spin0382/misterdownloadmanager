@@ -23,10 +23,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.mdmNumeral
@@ -71,6 +74,7 @@ private data class MdmCount(
     val label: String,
     val value: Int,
     val accent: Color,
+    val shape: RoundedPolygon,
 )
 
 /** Splits "12.4 MB/s" into the figure and its unit, so the numeral can carry the size. */
@@ -90,7 +94,6 @@ fun MdmHomeScreen(
     MdmShell(
         tab = MdmTab.Home,
         onTab = onTab,
-        title = "Home",
         onAddLink = onAddLink,
     ) { inner ->
         Column(
@@ -115,7 +118,7 @@ fun MdmHomeScreen(
                 }
                 CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
                 FactsSection(state = state)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(96.dp))
             }
         }
     }
@@ -211,6 +214,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun IdleCard() {
     val colors = MaterialTheme.colorScheme
@@ -226,7 +230,7 @@ private fun IdleCard() {
         ) {
             Surface(
                 modifier = Modifier.size(56.dp),
-                shape = MdmBadgeShape,
+                shape = MaterialShapes.Clover4Leaf.toShape(),
                 color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
             ) {
@@ -265,9 +269,22 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 "Unfinished",
                 state.unfinished,
                 MdmTheme.extraColors.warning,
+                MaterialShapes.Cookie9Sided,
             ),
-            MdmCount(R.drawable.glyph_check, "Finished", state.finished, MdmTheme.extraColors.success),
-            MdmCount(R.drawable.glyph_warn, "Failed", state.failed, colors.error),
+            MdmCount(
+                R.drawable.glyph_check,
+                "Finished",
+                state.finished,
+                MdmTheme.extraColors.success,
+                MaterialShapes.Cookie12Sided,
+            ),
+            MdmCount(
+                R.drawable.glyph_warn,
+                "Failed",
+                state.failed,
+                colors.error,
+                MaterialShapes.Cookie4Sided,
+            ),
         )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -285,7 +302,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                             containerColor = colors.surfaceContainerHigh,
                         ),
                     leadingContent = {
-                        StatBadge(icon = row.icon, tint = row.accent)
+                        StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
                     },
                     trailingContent = {
                         Text(
@@ -306,11 +323,11 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatBadge(@DrawableRes icon: Int, tint: Color) {
+private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolygon) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.size(44.dp),
-        shape = MdmBadgeShape,
+        shape = polygon.toShape(),
         color = colors.surfaceContainerHighest,
         contentColor = tint,
     ) {

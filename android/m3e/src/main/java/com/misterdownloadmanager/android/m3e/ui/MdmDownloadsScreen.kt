@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -24,13 +28,17 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -64,11 +72,13 @@ fun MdmDownloadsScreen(
     onFilterChange: (String) -> Unit = {},
     onItemClick: (MdmDownload) -> Unit = {},
     onItemAction: (MdmDownload) -> Unit = {},
+    onOpen: (MdmDownload) -> Unit = onItemClick,
+    onShare: (MdmDownload) -> Unit = {},
+    onOpenFolder: (MdmDownload) -> Unit = {},
 ) {
     MdmShell(
         tab = MdmTab.Downloads,
         onTab = onTab,
-        title = "Downloads",
         onAddLink = onAddLink,
     ) { inner ->
         Column(
@@ -127,17 +137,20 @@ fun MdmDownloadsScreen(
                                 count = items.size,
                                 onClick = { onItemClick(item) },
                                 onAction = { onItemAction(item) },
+                                onOpen = { onOpen(item) },
+                                onShare = { onShare(item) },
+                                onOpenFolder = { onOpenFolder(item) },
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(96.dp))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
@@ -145,8 +158,12 @@ private fun DownloadRow(
     count: Int,
     onClick: () -> Unit,
     onAction: () -> Unit,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+    onOpenFolder: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    var menuOpen by remember { mutableStateOf(false) }
     val tileColors =
         when (item.status) {
             MdmDownloadStatus.Active -> colors.primaryContainer to colors.onPrimaryContainer
@@ -215,23 +232,90 @@ private fun DownloadRow(
             }
         },
         trailingContent = {
-            IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
-                when (item.status) {
-                    MdmDownloadStatus.Active ->
+            if (item.status == MdmDownloadStatus.Done) {
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
-                            painterResource(R.drawable.glyph_pause),
-                            contentDescription = "Pause ${item.name}",
+                            painterResource(R.drawable.glyph_more),
+                            contentDescription = "More actions for ${item.name}",
                         )
-                    MdmDownloadStatus.Queued, MdmDownloadStatus.Paused, MdmDownloadStatus.Failed ->
-                        Icon(
-                            painterResource(R.drawable.glyph_play),
-                            contentDescription = "Start ${item.name}",
-                        )
-                    MdmDownloadStatus.Done ->
-                        Icon(
-                            painterResource(R.drawable.glyph_trash),
-                            contentDescription = "Remove ${item.name}",
-                        )
+                    }
+                    DropdownMenuPopup(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                            val actions =
+                                listOf(
+                                    Triple(R.drawable.glyph_open, "Open") {
+                                        menuOpen = false
+                                        onOpen()
+                                    },
+                                    Triple(R.drawable.glyph_share, "Share") {
+                                        menuOpen = false
+                                        onShare()
+                                    },
+                                    Triple(R.drawable.glyph_folder, "Open folder") {
+                                        menuOpen = false
+                                        onOpenFolder()
+                                    },
+                                )
+                            actions.forEachIndexed { i, (icon, label, action) ->
+                                DropdownMenuItem(
+                                    onClick = action,
+                                    text = { Text(label) },
+                                    leadingIcon = {
+                                        Icon(
+                                            painterResource(icon),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    shape = MenuDefaults.itemShape(i, actions.size).shape,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                            DropdownMenuItem(
+                                onClick = {
+                                    menuOpen = false
+                                    onAction()
+                                },
+                                text = { Text("Delete") },
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(R.drawable.glyph_trash),
+                                        contentDescription = null,
+                                        tint = colors.error,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                    }
+                }
+            } else {
+                IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
+                    when (item.status) {
+                        MdmDownloadStatus.Active ->
+                            Icon(
+                                painterResource(R.drawable.glyph_pause),
+                                contentDescription = "Pause ${item.name}",
+                            )
+                        MdmDownloadStatus.Queued,
+                        MdmDownloadStatus.Paused,
+                        MdmDownloadStatus.Failed ->
+                            Icon(
+                                painterResource(R.drawable.glyph_play),
+                                contentDescription = "Start ${item.name}",
+                            )
+                        MdmDownloadStatus.Done -> Unit
+                    }
                 }
             }
         },

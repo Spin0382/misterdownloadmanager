@@ -9,10 +9,9 @@ import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
-import com.misterdownloadmanager.android.m3e.ui.MdmPlaceholderScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
-import com.misterdownloadmanager.android.m3e.ui.MdmTab
+import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
@@ -121,7 +120,7 @@ fun QueuesLightPreview() {
             queues =
                 listOf(
                     MdmQueue("Main", running = true, count = 3),
-                    MdmQueue("Night", running = false, count = 2),
+                    MdmQueue("Music", running = false, count = 2),
                 )
         )
     }
@@ -131,11 +130,12 @@ fun QueuesLightPreview() {
 @Preview(name = "Settings light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun SettingsLightPreview() {
-    MdmTheme(dark = false) {
-        MdmPlaceholderScreen(
-            tab = MdmTab.Settings,
-            title = "Settings",
-            message = "Settings aren't here yet.",
-        )
-    }
+    MdmTheme(dark = false) { MdmSettingsScreen() }
+}
+
+@PreviewTest
+@Preview(name = "Settings dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsDarkPreview() {
+    MdmTheme(dark = true) { MdmSettingsScreen() }
 }

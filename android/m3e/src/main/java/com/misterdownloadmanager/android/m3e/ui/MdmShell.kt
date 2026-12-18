@@ -2,40 +2,40 @@ package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -43,47 +43,59 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.min
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
+import kotlin.math.min
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-internal val MdmBadgeShape: Shape
-    @Composable get() = MaterialShapes.Cookie12Sided.toShape()
-
-/** MDM's five destinations, as the phone's bottom bar names them (crates/app/src/phone.rs). */
+/** MDM's five destinations, Home first and the browser button in the middle of the bar. */
 enum class MdmTab(val label: String, @DrawableRes val icon: Int) {
-    Downloads("Downloads", R.drawable.glyph_download),
     Home("Home", R.drawable.glyph_home),
+    Downloads("Downloads", R.drawable.glyph_download),
     Browser("Browser", R.drawable.glyph_globe),
     Queues("Queues", R.drawable.glyph_queues),
     Settings("Settings", R.drawable.glyph_sliders),
 }
 
 /**
- * The frame every M3E screen shares: a large flexible app bar that collapses on scroll, a
- * floating pill navigation bar at the bottom, and the one constructive action (Add link, MDM's
- * green) as an extended FAB above it when the screen has one.
+ * The frame every M3E screen shares: a compact top bar with MDM's logo and name, the floating
+ * pill navigation bar with the browser button raised in the middle, and the one constructive
+ * action (Add link, MDM's green) as a round floating button above it when the screen has one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MdmShell(
     tab: MdmTab,
     onTab: (MdmTab) -> Unit,
-    title: String,
     onAddLink: (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val extra = MdmTheme.extraColors
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(title) },
-                scrollBehavior = scrollBehavior,
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Image(
+                            painterResource(R.drawable.mdm_logo),
+                            contentDescription = null,
+                            modifier = Modifier.size(30.dp).clip(CircleShape),
+                        )
+                        Text(
+                            "Mister Download Manager",
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
         },
         bottomBar = {
@@ -94,30 +106,25 @@ fun MdmShell(
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
+                MdmFloatingNavBar(
+                    selected = tab,
+                    onTab = onTab,
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.End,
+                )
+            }
+        },
+        floatingActionButton = {
+            if (onAddLink != null) {
+                FloatingActionButton(
+                    onClick = onAddLink,
+                    shape = CircleShape,
+                    containerColor = extra.go,
+                    contentColor = extra.onGo,
                 ) {
-                    if (onAddLink != null) {
-                        Spacer(Modifier.height(8.dp))
-                        MediumExtendedFloatingActionButton(
-                            text = { Text("Add link") },
-                            icon = {
-                                Icon(
-                                    painterResource(R.drawable.glyph_add),
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = onAddLink,
-                            containerColor = extra.go,
-                            contentColor = extra.onGo,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    MdmFloatingNavBar(
-                        selected = tab,
-                        onTab = onTab,
-                        modifier = Modifier.fillMaxWidth(),
+                    Icon(
+                        painterResource(R.drawable.glyph_add),
+                        contentDescription = "Add link",
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -126,32 +133,39 @@ fun MdmShell(
     )
 }
 
-/** The bottom bar lifted off the edge into its own pill, the chosen destination a tonal pill. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The bottom bar lifted off the edge into its own pill; the browser sits proud in the middle. */
 @Composable
 private fun MdmFloatingNavBar(
     selected: MdmTab,
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 2.dp,
-    ) {
+    Box(modifier = modifier) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(60.dp),
+            shape = RoundedCornerShape(percent = 50),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 2.dp,
+        ) {}
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MdmTab.entries.forEach { item ->
-                MdmFloatingNavItem(
-                    item = item,
-                    selected = item == selected,
-                    onClick = { onTab(item) },
-                )
+                if (item == MdmTab.Browser) {
+                    MdmBrowserButton(
+                        item = item,
+                        onClick = { onTab(item) },
+                    )
+                } else {
+                    MdmFloatingNavItem(
+                        item = item,
+                        selected = item == selected,
+                        onClick = { onTab(item) },
+                    )
+                }
             }
         }
     }
@@ -163,7 +177,6 @@ private fun MdmFloatingNavItem(
     item: MdmTab,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     // A capped scale keeps the five labels inside the pill at large system font sizes; they
@@ -190,7 +203,6 @@ private fun MdmFloatingNavItem(
             label = "navItemContent",
         )
     Surface(
-        modifier = modifier,
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
@@ -214,6 +226,40 @@ private fun MdmFloatingNavItem(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** The browser stands proud of the bar in the brand blue, a size larger than its neighbours. */
+@Composable
+private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(64.dp).offset(y = (-6).dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shadowElevation = 6.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                painterResource(item.icon),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Text(
+                item.label,
+                style =
+                    MaterialTheme.typography.labelSmall.mdmNarrow().copy(
+                        fontSize = 9.sp,
+                        lineHeight = 11.sp,
+                    ),
+                maxLines = 1,
             )
         }
     }

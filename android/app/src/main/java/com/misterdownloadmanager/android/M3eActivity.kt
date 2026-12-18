@@ -30,9 +30,9 @@ import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
-import com.misterdownloadmanager.android.m3e.ui.MdmPlaceholderScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import org.json.JSONObject
 import java.util.Locale
@@ -201,12 +201,7 @@ class M3eActivity : ComponentActivity() {
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
                 )
             MdmTab.Settings ->
-                MdmPlaceholderScreen(
-                    tab = MdmTab.Settings,
-                    title = "Settings",
-                    message = "Settings aren't here yet.",
-                    onTab = { next -> handleTab(next) },
-                )
+                MdmSettingsScreen(onTab = { next -> handleTab(next) })
             MdmTab.Browser ->
                 MdmHomeScreen(
                     state = ui.home,
