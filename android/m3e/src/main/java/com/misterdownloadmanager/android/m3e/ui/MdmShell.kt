@@ -36,11 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.min
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
@@ -96,6 +99,7 @@ fun MdmShell(
                     horizontalAlignment = Alignment.End,
                 ) {
                     if (onAddLink != null) {
+                        Spacer(Modifier.height(8.dp))
                         MediumExtendedFloatingActionButton(
                             text = { Text("Add link") },
                             icon = {
@@ -162,6 +166,17 @@ private fun MdmFloatingNavItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    // A capped scale keeps the five labels inside the pill at large system font sizes; they
+    // still grow up to 1.15x and ellipsize past it.
+    val fontScale = LocalDensity.current.fontScale
+    val labelScale = min(fontScale, 1.15f)
+    val labelStyle =
+        MaterialTheme.typography.labelSmall.mdmNarrow().let {
+            it.copy(
+                fontSize = (it.fontSize.value * labelScale / fontScale).sp,
+                lineHeight = (it.lineHeight.value * labelScale / fontScale).sp,
+            )
+        }
     val container by
         animateColorAsState(
             targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
@@ -195,7 +210,7 @@ private fun MdmFloatingNavItem(
             )
             Text(
                 item.label,
-                style = MaterialTheme.typography.labelSmall.mdmNarrow(),
+                style = labelStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
