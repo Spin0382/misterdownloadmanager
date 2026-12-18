@@ -595,7 +595,9 @@ val build7zip by tasks.registering {
         src.resolve("DOC/License.txt").copyTo(licence.get().asFile, overwrite = true)
     }
 }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
+tasks.matching {
+    it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") && !it.name.contains("ScreenshotTest")
+}.configureEach {
     dependsOn(build7zip)
 }
 
@@ -609,7 +611,9 @@ val noticeAssets by tasks.registering(Copy::class) {
     }
     into(layout.buildDirectory.dir("generated/noticeAssets/licenses"))
 }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+tasks.matching {
+    it.name.startsWith("merge") && it.name.endsWith("Assets") && !it.name.contains("ScreenshotTest")
+}.configureEach {
     dependsOn(noticeAssets, build7zip, slimFfmpeg)
 }
 // Lint reads every source folder too, generated ones included.
