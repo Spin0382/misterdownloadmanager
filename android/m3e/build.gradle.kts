@@ -59,7 +59,7 @@ android {
     sourceSets {
         getByName("main") {
             // Google Sans Flex, fetched by fetchGoogleSansFlex above.
-            res.srcDir(layout.buildDirectory.dir("generated/fontRes"))
+            res.srcDir(layout.buildDirectory.dir("generated/fontRes").get().asFile)
             // The licence texts the module's APK carries (Google Sans Flex, Apache-2.0).
             assets.srcDir(rootProject.file("licenses"))
         }
