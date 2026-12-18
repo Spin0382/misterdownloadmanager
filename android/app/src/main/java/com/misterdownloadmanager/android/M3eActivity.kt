@@ -204,10 +204,8 @@ class M3eActivity : ComponentActivity() {
                 MdmPlaceholderScreen(
                     tab = MdmTab.Settings,
                     title = "Settings",
-                    subtitle = "Not migrated yet",
-                    message = "Settings is still drawn by the egui screen (MainActivity) in this first slice. Home, Downloads, Add link and Queues already run on the real engine.",
+                    message = "Settings aren't here yet.",
                     onTab = { next -> handleTab(next) },
-                    onAddLink = { showAdd = true },
                 )
             MdmTab.Browser ->
                 MdmHomeScreen(
@@ -297,28 +295,18 @@ class M3eActivity : ComponentActivity() {
             val speed = o.optLong("speed")
             val error = o.optString("error").takeIf { it.isNotEmpty() }
             val kind = o.optString("kind").takeIf { it.isNotEmpty() }
-            val kindLabel =
-                when (kind) {
-                    "video" -> "Video"
-                    "torrent" -> "Torrent"
-                    "gallery" -> "Gallery"
-                    else -> "File"
-                }
             val left = if (o.has("left") && !o.isNull("left")) o.optLong("left") else null
             val detail =
                 when (status) {
                     MdmDownloadStatus.Active ->
                         listOfNotNull(
-                            kindLabel,
-                            formatRate(speed),
-                            "${(progress * 100).toInt()}%",
+                            formatRate(speed).takeIf { speed > 0 },
                             left?.let(::formatLeft),
-                        ).joinToString(" · ")
-                    MdmDownloadStatus.Queued -> "$kindLabel · Queued"
-                    MdmDownloadStatus.Paused -> "$kindLabel · Paused"
-                    MdmDownloadStatus.Done ->
-                        "$kindLabel · Finished" + (if (size > 0) " · ${formatBytes(size)}" else "")
-                    MdmDownloadStatus.Failed -> "Failed" + (error?.let { " · $it" } ?: "")
+                        ).joinToString(", ").ifEmpty { "Downloading" }
+                    MdmDownloadStatus.Queued -> "Waiting in queue"
+                    MdmDownloadStatus.Paused -> "Paused"
+                    MdmDownloadStatus.Done -> if (size > 0) formatBytes(size) else "Finished"
+                    MdmDownloadStatus.Failed -> error ?: "Failed"
                 }
             downloads.add(
                 MdmDownload(
@@ -405,7 +393,7 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a link") },
+        title = { Text("Add link") },
         text = {
             Column {
                 OutlinedTextField(

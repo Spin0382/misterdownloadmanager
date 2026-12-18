@@ -38,6 +38,14 @@ private fun TextStyle.voice(
 private fun TextStyle.sans(): TextStyle =
     voice(R.font.google_sans_flex, fontWeight?.weight ?: 400)
 
+/**
+ * A tabular figure voice for the big numbers (speed, counts): weight and width set per use, so
+ * changing figures stay on one line.
+ */
+fun TextStyle.mdmNumeral(weight: Int, width: Float = 50f): TextStyle =
+    voice(R.font.google_sans_flex, weight, FontVariation.width(width))
+        .copy(fontFeatureSettings = "tnum")
+
 private val base = Typography()
 
 /**

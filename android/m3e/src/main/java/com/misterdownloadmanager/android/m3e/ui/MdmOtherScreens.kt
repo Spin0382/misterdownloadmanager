@@ -1,16 +1,23 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -18,8 +25,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.misterdownloadmanager.android.m3e.R
 
 @Immutable
 data class MdmQueue(
@@ -37,12 +49,10 @@ fun MdmQueuesScreen(
     onStart: (MdmQueue) -> Unit = {},
     onStop: (MdmQueue) -> Unit = {},
 ) {
-    val running = queues.count { it.running }
     MdmShell(
         tab = MdmTab.Queues,
         onTab = onTab,
         title = "Queues",
-        subtitle = "$running running · ${queues.size} queues",
         onAddLink = onAddLink,
     ) { inner ->
         Column(
@@ -50,58 +60,142 @@ fun MdmQueuesScreen(
                 Modifier.fillMaxSize()
                     .padding(inner)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(4.dp))
-            if (queues.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Text(
-                        "No queues yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    queues.forEachIndexed { index, queue ->
-                        SegmentedListItem(
-                            shapes = ListItemDefaults.segmentedShapes(index, queues.size),
-                            colors =
-                                ListItemDefaults.segmentedColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                ),
-                            supportingContent = {
-                                Text(
-                                    if (queue.running) "Running" else "Stopped",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            },
-                            trailingContent = {
-                                Button(
-                                    onClick = { if (queue.running) onStop(queue) else onStart(queue) },
-                                    shapes = androidx.compose.material3.ButtonDefaults.shapesFor(
-                                        androidx.compose.material3.ButtonDefaults.MinHeight
-                                    ),
-                                ) {
-                                    Text(if (queue.running) "Stop" else "Start")
-                                }
-                            },
-                        ) {
-                            Text(
-                                "${queue.name} · ${queue.count}",
-                                style = MaterialTheme.typography.titleMedium,
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = 560.dp)
+                        .align(Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Spacer(Modifier.height(4.dp))
+                if (queues.isEmpty()) {
+                    EmptyQueues()
+                } else {
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                    ) {
+                        queues.forEachIndexed { index, queue ->
+                            QueueRow(
+                                queue = queue,
+                                index = index,
+                                count = queues.size,
+                                onStart = { onStart(queue) },
+                                onStop = { onStop(queue) },
                             )
                         }
                     }
                 }
+                Spacer(Modifier.height(112.dp))
             }
-            Spacer(Modifier.height(88.dp))
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EmptyQueues() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(56.dp),
+                shape = MdmBadgeShape,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painterResource(R.drawable.glyph_queues),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Text(
+                "No queues yet",
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueRow(
+    queue: MdmQueue,
+    index: Int,
+    count: Int,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = MdmBadgeShape,
+                color =
+                    if (queue.running) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor =
+                    if (queue.running) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painterResource(R.drawable.glyph_queues),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        },
+        supportingContent = {
+            Text(
+                (if (queue.running) "Running" else "Stopped") +
+                    ", ${queue.count} " +
+                    (if (queue.count == 1) "download" else "downloads"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = {
+            if (queue.running) {
+                FilledTonalButton(
+                    onClick = onStop,
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) {
+                    Text("Stop")
+                }
+            } else {
+                Button(
+                    onClick = onStart,
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) {
+                    Text("Start")
+                }
+            }
+        },
+    ) {
+        Text(queue.name, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -109,40 +203,58 @@ fun MdmQueuesScreen(
 fun MdmPlaceholderScreen(
     tab: MdmTab,
     title: String,
-    subtitle: String,
     message: String,
     onTab: (MdmTab) -> Unit = {},
-    onAddLink: () -> Unit = {},
 ) {
-    MdmShell(
-        tab = tab,
-        onTab = onTab,
-        title = title,
-        subtitle = subtitle,
-        onAddLink = onAddLink,
-    ) { inner ->
+    val colors = MaterialTheme.colorScheme
+    MdmShell(tab = tab, onTab = onTab, title = title) { inner ->
         Column(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(inner)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = 560.dp)
+                        .align(Alignment.CenterHorizontally),
             ) {
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = colors.surfaceContainerLow,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(56.dp),
+                            shape = MdmBadgeShape,
+                            color = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_sliders),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(112.dp))
             }
-            Spacer(Modifier.height(88.dp))
         }
     }
 }

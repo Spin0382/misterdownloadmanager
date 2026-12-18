@@ -9,6 +9,10 @@ import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
+import com.misterdownloadmanager.android.m3e.ui.MdmPlaceholderScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmQueue
+import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmTab
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
@@ -21,7 +25,7 @@ private fun sampleDownloads(): List<MdmDownload> =
             id = 1,
             name = "sintel-4k.mp4",
             status = MdmDownloadStatus.Active,
-            detail = "Video · 4.2 MB/s · 62% · 3 min left",
+            detail = "4.2 MB/s, 3 min left",
             progress = 0.62f,
             kind = "video",
         ),
@@ -29,19 +33,19 @@ private fun sampleDownloads(): List<MdmDownload> =
             id = 2,
             name = "ubuntu-24.04.2-desktop-amd64.iso",
             status = MdmDownloadStatus.Queued,
-            detail = "Disk image · waiting in Main queue",
+            detail = "Waiting in queue",
         ),
         MdmDownload(
             id = 3,
             name = "debian-12.5.0-amd64-netinst.iso",
             status = MdmDownloadStatus.Done,
-            detail = "Disk image · Finished · 642 MB",
+            detail = "642 MB",
         ),
         MdmDownload(
             id = 4,
             name = "project-archive.tar.gz",
             status = MdmDownloadStatus.Failed,
-            detail = "Failed · not enough free space",
+            detail = "Not enough free space",
         ),
     )
 
@@ -106,4 +110,32 @@ fun DownloadsLightPreview() {
 @Composable
 fun DownloadsDarkPreview() {
     MdmTheme(dark = true) { MdmDownloadsScreen(items = sampleDownloads()) }
+}
+
+@PreviewTest
+@Preview(name = "Queues light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuesLightPreview() {
+    MdmTheme(dark = false) {
+        MdmQueuesScreen(
+            queues =
+                listOf(
+                    MdmQueue("Main", running = true, count = 3),
+                    MdmQueue("Night", running = false, count = 2),
+                )
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsLightPreview() {
+    MdmTheme(dark = false) {
+        MdmPlaceholderScreen(
+            tab = MdmTab.Settings,
+            title = "Settings",
+            message = "Settings aren't here yet.",
+        )
+    }
 }

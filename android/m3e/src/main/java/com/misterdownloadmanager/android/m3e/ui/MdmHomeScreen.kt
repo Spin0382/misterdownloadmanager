@@ -2,7 +2,10 @@ package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -18,7 +22,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,10 +35,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.theme.mdmNumeral
 
 /** What the Home dashboard shows, all passed in: previews render it with no clock or device. */
 @Immutable
@@ -56,10 +62,23 @@ data class MdmHomeState(
 
 @Immutable
 private data class MdmFact(
-    @DrawableRes val icon: Int,
     val label: String,
     val value: String,
 )
+
+@Immutable
+private data class MdmCount(
+    @DrawableRes val icon: Int,
+    val label: String,
+    val value: Int,
+    val accent: Color,
+)
+
+/** Splits "12.4 MB/s" into the figure and its unit, so the numeral can carry the size. */
+private fun splitRate(rate: String): Pair<String, String> {
+    val at = rate.indexOf(' ')
+    return if (at <= 0) rate to "" else rate.substring(0, at) to rate.substring(at + 1)
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -69,14 +88,10 @@ fun MdmHomeScreen(
     onAddLink: () -> Unit = {},
     onPauseAll: () -> Unit = {},
 ) {
-    val subtitle =
-        if (state.allDone) "Everything is downloaded"
-        else "${state.downloading} downloading · ${state.freeSpace} free"
     MdmShell(
         tab = MdmTab.Home,
         onTab = onTab,
         title = "Home",
-        subtitle = subtitle,
         onAddLink = onAddLink,
     ) { inner ->
         Column(
@@ -84,55 +99,72 @@ fun MdmHomeScreen(
                 Modifier.fillMaxSize()
                     .padding(inner)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(4.dp))
-            if (state.allDone) {
-                IdleCard()
-            } else {
-                SummaryCard(state = state, onPauseAll = onPauseAll)
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = 560.dp)
+                        .align(Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Spacer(Modifier.height(4.dp))
+                if (state.allDone) {
+                    IdleCard()
+                } else {
+                    DownloadingCard(state = state, onPauseAll = onPauseAll)
+                }
+                CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
+                FactsSection(state = state)
+                Spacer(Modifier.height(112.dp))
             }
-            StatsGrid(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
-            FactsCard(state = state)
-            if (state.waitingInQueue > 0) {
-                WaitingNote(state.waitingInQueue)
-            }
-            // Clear of the extended FAB while the list scrolls under it.
-            Spacer(Modifier.height(88.dp))
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SummaryCard(state: MdmHomeState, onPauseAll: () -> Unit) {
+private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val (figure, unit) = splitRate(state.rate)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 "Downloading now",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                state.rate,
-                style =
-                    MaterialTheme.typography.displaySmallEmphasized.copy(
-                        fontFeatureSettings = "tnum"
-                    ),
-            )
+            Row {
+                Text(
+                    figure,
+                    style =
+                        MaterialTheme.typography.displayLargeEmphasized.mdmNumeral(
+                            weight = 800,
+                            width = 55f,
+                        ),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                if (unit.isNotEmpty()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        unit,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
             LinearWavyProgressIndicator(
                 progress = { state.progress },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.primary,
                 trackColor = MdmTheme.extraColors.progressTrack,
             )
             Row(
@@ -140,14 +172,29 @@ private fun SummaryCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "${state.running} running · ${state.paused} paused · ${state.summary}",
-                    style = MaterialTheme.typography.bodyMedium,
+                FlowRow(
                     modifier = Modifier.weight(1f),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("${state.running} running", style = MaterialTheme.typography.bodyMedium)
+                    if (state.paused > 0) {
+                        Text("${state.paused} paused", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (state.waitingInQueue > 0) {
+                        Text(
+                            "${state.waitingInQueue} queued",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (state.summary.isNotBlank()) {
+                        Text(state.summary, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 Button(
                     onClick = onPauseAll,
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
                     Icon(
                         painterResource(
@@ -167,198 +214,157 @@ private fun SummaryCard(state: MdmHomeState, onPauseAll: () -> Unit) {
 
 @Composable
 private fun IdleCard() {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
+        color = colors.surfaceContainerLow,
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                "Everything is downloaded",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                "Add a link to start another download.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun StatsGrid(state: MdmHomeState, onOpenDownloads: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatTile(
-                value = state.downloading,
-                label = "Downloading",
-                icon = R.drawable.glyph_download,
-                accent = MaterialTheme.colorScheme.primary,
-                onClick = onOpenDownloads,
-                modifier = Modifier.weight(1f),
-            )
-            StatTile(
-                value = state.unfinished,
-                label = "Unfinished",
-                icon = R.drawable.glyph_clock,
-                accent = MdmTheme.extraColors.warning,
-                onClick = onOpenDownloads,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StatTile(
-                value = state.finished,
-                label = "Finished",
-                icon = R.drawable.glyph_check,
-                accent = MdmTheme.extraColors.success,
-                onClick = onOpenDownloads,
-                modifier = Modifier.weight(1f),
-            )
-            StatTile(
-                value = state.failed,
-                label = "Failed",
-                icon = R.drawable.glyph_warn,
-                accent = MaterialTheme.colorScheme.error,
-                onClick = onOpenDownloads,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun StatTile(
-    value: Int,
-    label: String,
-    @DrawableRes icon: Int,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.size(56.dp),
+                shape = MdmBadgeShape,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
             ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painterResource(R.drawable.glyph_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    value.toString(),
-                    style =
-                        MaterialTheme.typography.headlineMediumEmphasized.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
+                    "Everything is downloaded",
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    modifier = Modifier.semantics { heading() },
                 )
-                Icon(
-                    painterResource(icon),
-                    contentDescription = null,
-                    tint = if (value > 0) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                Text(
+                    "Add a link to start another download.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
             }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FactsCard(state: MdmHomeState) {
-    val facts =
+private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val rows =
         listOf(
-            MdmFact(R.drawable.glyph_folder, "Free space", state.freeSpace),
-            MdmFact(R.drawable.glyph_globe, "Connection", state.connection),
-            MdmFact(R.drawable.glyph_clock, "Next run", state.nextRun),
-            MdmFact(R.drawable.glyph_queues, "Upload", state.upload),
+            MdmCount(R.drawable.glyph_download, "Downloading", state.downloading, colors.primary),
+            MdmCount(
+                R.drawable.glyph_clock,
+                "Unfinished",
+                state.unfinished,
+                MdmTheme.extraColors.warning,
+            ),
+            MdmCount(R.drawable.glyph_check, "Finished", state.finished, MdmTheme.extraColors.success),
+            MdmCount(R.drawable.glyph_warn, "Failed", state.failed, colors.error),
         )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            for (pair in facts.chunked(2)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "Downloads",
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            rows.forEachIndexed { index, row ->
+                SegmentedListItem(
+                    onClick = onOpenDownloads,
+                    shapes = ListItemDefaults.segmentedShapes(index, rows.size),
+                    colors =
+                        ListItemDefaults.segmentedColors(
+                            containerColor = colors.surfaceContainerHigh,
+                        ),
+                    leadingContent = {
+                        StatBadge(icon = row.icon, tint = row.accent)
+                    },
+                    trailingContent = {
+                        Text(
+                            row.value.toString(),
+                            style =
+                                MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(
+                                    weight = 700
+                                ),
+                        )
+                    },
                 ) {
-                    pair.forEach { fact ->
-                        FactCell(fact = fact, modifier = Modifier.weight(1f))
-                    }
+                    Text(row.label, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FactCell(fact: MdmFact, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+private fun StatBadge(@DrawableRes icon: Int, tint: Color) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.size(44.dp),
+        shape = MdmBadgeShape,
+        color = colors.surfaceContainerHighest,
+        contentColor = tint,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
-                painterResource(fact.icon),
+                painterResource(icon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                fact.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
             )
         }
-        Text(fact.value, style = MaterialTheme.typography.titleSmall)
     }
 }
 
 @Composable
-private fun WaitingNote(count: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun FactsSection(state: MdmHomeState) {
+    val colors = MaterialTheme.colorScheme
+    val facts =
+        listOf(
+            MdmFact("Free space", state.freeSpace),
+            MdmFact("Connection", state.connection),
+            MdmFact("Next run", state.nextRun),
+            MdmFact("Upload", state.upload),
+        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLow,
     ) {
-        Icon(
-            painterResource(R.drawable.glyph_clock),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            "$count waiting in a queue",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            for (pair in facts.chunked(2)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    pair.forEach { fact ->
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                fact.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                            Text(
+                                fact.value,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
