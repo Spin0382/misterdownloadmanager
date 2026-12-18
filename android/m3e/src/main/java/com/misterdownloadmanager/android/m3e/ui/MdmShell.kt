@@ -36,6 +36,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
@@ -95,6 +96,7 @@ fun MdmShell(
         floatingActionButton = {
             if (onAddLink != null) {
                 MediumExtendedFloatingActionButton(
+                    modifier = Modifier.padding(bottom = 8.dp),
                     text = { Text("Add link") },
                     icon = {
                         Icon(painterResource(R.drawable.glyph_add), contentDescription = null)
@@ -125,7 +127,7 @@ private fun MdmFloatingNavBar(
         shadowElevation = 2.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MdmTab.entries.forEach { item ->
@@ -182,12 +184,10 @@ private fun MdmFloatingNavItem(
             )
             Text(
                 item.label,
-                style =
-                    if (selected) MaterialTheme.typography.labelSmallEmphasized
-                    else MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

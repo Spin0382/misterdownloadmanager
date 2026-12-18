@@ -81,7 +81,7 @@ fun HomeLargeFontPreview() {
 @Composable
 fun HomeIdlePreview() {
     MdmTheme(dark = false) {
-        MdmHomeScreen(state = MdmHomeState(allDone = true, downloading = 0, waitingInQueue = 0))
+        MdmHomeScreen(state = MdmHomeState(allDone = true, waitingInQueue = 0))
     }
 }
 

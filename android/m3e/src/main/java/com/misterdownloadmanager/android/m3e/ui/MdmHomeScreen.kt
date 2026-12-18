@@ -49,7 +49,6 @@ data class MdmHomeState(
     val paused: Int = 1,
     val progress: Float = 0.62f,
     val summary: String = "3 min left",
-    val downloading: Int = 2,
     val unfinished: Int = 4,
     val finished: Int = 18,
     val failed: Int = 1,
@@ -261,7 +260,6 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val rows =
         listOf(
-            MdmCount(R.drawable.glyph_download, "Downloading", state.downloading, colors.primary),
             MdmCount(
                 R.drawable.glyph_clock,
                 "Unfinished",
