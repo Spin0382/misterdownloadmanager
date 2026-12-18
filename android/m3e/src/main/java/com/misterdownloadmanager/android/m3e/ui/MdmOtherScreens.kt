@@ -16,10 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -177,7 +177,7 @@ private fun QueueRow(
         },
         trailingContent = {
             if (queue.running) {
-                FilledTonalButton(
+                OutlinedButton(
                     onClick = onStop,
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),

@@ -89,13 +89,20 @@ fun MdmDownloadsScreen(
                     modifier =
                         Modifier.fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     MdmFilters.forEach { filter ->
                         FilterChip(
                             selected = filter == selectedFilter,
                             onClick = { onFilterChange(filter) },
-                            label = { Text(filter, maxLines = 1) },
+                            label = {
+                                Text(
+                                    filter,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
                             shapes = FilterChipDefaults.shapes(),
                         )
                     }
@@ -189,7 +196,7 @@ private fun DownloadRow(
             }
         },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     item.detail,
                     style = MaterialTheme.typography.bodySmall,
@@ -232,8 +239,8 @@ private fun DownloadRow(
         Text(
             item.name,
             style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
         )
     }
 }

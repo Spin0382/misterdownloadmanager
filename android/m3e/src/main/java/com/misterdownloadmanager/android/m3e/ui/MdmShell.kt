@@ -13,13 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,7 +73,7 @@ fun MdmShell(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            LargeFlexibleTopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(title) },
                 scrollBehavior = scrollBehavior,
             )
@@ -82,7 +83,7 @@ fun MdmShell(
                 modifier =
                     Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
                 MdmFloatingNavBar(
                     selected = tab,
@@ -118,13 +119,13 @@ private fun MdmFloatingNavBar(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialShapes.Pill.toShape(),
+        shape = RoundedCornerShape(percent = 50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 2.dp,
     ) {
         Row(
-            modifier = Modifier.padding(6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MdmTab.entries.forEach { item ->
@@ -162,7 +163,7 @@ private fun MdmFloatingNavItem(
         )
     Surface(
         modifier = modifier,
-        shape = MaterialShapes.Pill.toShape(),
+        shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
     ) {
@@ -186,6 +187,7 @@ private fun MdmFloatingNavItem(
                     else MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }
