@@ -354,6 +354,7 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSta
             }
         };
         use_folders(&folders);
+        mdm_app::android::ui_starting();
         let spawned = std::thread::Builder::new()
             .name("ui-engine".into())
             .spawn(move || {
@@ -367,6 +368,9 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSta
                     ),
                 }
             });
+        if spawned.is_err() {
+            mdm_app::android::ui_start_failed();
+        }
         Ok(jni::sys::jint::from(spawned.is_ok()))
     })
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()

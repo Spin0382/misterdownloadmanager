@@ -956,6 +956,38 @@ pub fn run_headless(at: i64, start: i64) -> Result<(), String> {
 #[cfg(target_os = "android")]
 static UI_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The Compose UI's engine has ended (saved the list and stopped its thread); [`stop_ui_engine`]
+/// waits for it, bounded, from the activity's `onDestroy`.
+#[cfg(target_os = "android")]
+static UI_DONE: std::sync::Mutex<bool> = std::sync::Mutex::new(true);
+#[cfg(target_os = "android")]
+static UI_DONE_CV: std::sync::Condvar = std::sync::Condvar::new();
+
+#[cfg(target_os = "android")]
+struct UiDoneGuard;
+
+#[cfg(target_os = "android")]
+impl Drop for UiDoneGuard {
+    fn drop(&mut self) {
+        *UI_DONE.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        UI_DONE_CV.notify_all();
+    }
+}
+
+/// The Compose activity is starting its engine (`UiEngine.nativeStart`): not done until the
+/// spawned thread has finished [`run_ui_engine`].
+#[cfg(target_os = "android")]
+pub fn ui_starting() {
+    *UI_DONE.lock().unwrap_or_else(|e| e.into_inner()) = false;
+}
+
+/// The thread couldn't be spawned: nothing will run or finish.
+#[cfg(target_os = "android")]
+pub fn ui_start_failed() {
+    *UI_DONE.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    UI_DONE_CV.notify_all();
+}
+
 /// One egui context for the Compose UI's questions: they draw nothing, but actions look at the
 /// app's own context (`App::answer`).
 #[cfg(target_os = "android")]
@@ -991,16 +1023,25 @@ pub fn ui_ask(line: &str) -> String {
     app.answer_ui(&cmd, ctx)
 }
 
-/// The Compose activity is going away: the engine loop saves and stops (its thread ends).
+/// The Compose activity is going away: the engine loop saves and stops (its thread ends); waits
+/// up to 3 s for it, so the activity's destruction doesn't cut the save short.
 #[cfg(target_os = "android")]
 pub fn stop_ui_engine() {
     UI_STOP.store(true, std::sync::atomic::Ordering::SeqCst);
+    let done = UI_DONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (done, _) = UI_DONE_CV
+        .wait_timeout_while(done, std::time::Duration::from_millis(3000), |done| !*done)
+        .unwrap_or_else(|e| e.into_inner());
+    if !*done {
+        tracing::warn!("the Compose UI engine didn't stop within 3 s");
+    }
 }
 
 /// The app for the Compose UI, until [`stop_ui_engine`]: the same start-up as [`run`], with this
 /// crate's own tick loop instead of eframe's window loop.
 #[cfg(target_os = "android")]
 pub fn run_ui_engine() -> Result<(), String> {
+    let _done = UiDoneGuard;
     let data = data_folder()?;
     let Some(_one) = wait_for_previous_run(&ONE_RUN) else {
         return Err("the previous screen hasn't ended".into());
@@ -1054,10 +1095,19 @@ pub fn run_ui_engine() -> Result<(), String> {
         loaded,
         crate::Start::Shown,
     )));
+    {
+        let mut guard = lock(&app);
+        guard.resume_queues(&crate::interrupted::take_queues());
+        let interrupted = crate::interrupted::take();
+        if !interrupted.is_empty() {
+            guard.resume_interrupted(&interrupted);
+        }
+    }
     *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
     loop {
         {
             let mut guard = lock(&app);
+            take_stops(&mut guard);
             let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| guard.tick(ctx));
             out.textures_delta.clear();
             after_tick(&mut guard);

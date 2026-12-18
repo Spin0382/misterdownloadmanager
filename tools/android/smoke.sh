@@ -221,6 +221,17 @@ in_front() {
   grep -q "$PKG" <<< "$top"
 }
 
+# The Compose prototype (M3eActivity) is the screen in front, and its Compose tree is readable
+# by uiautomator (its bottom bar's labels).
+m3e_in_front() {
+  adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' \
+    | grep -q 'M3eActivity'
+}
+m3e_ui() {
+  adb shell uiautomator dump /sdcard/m3e-ui.xml > /dev/null 2>&1 || return 1
+  adb shell cat /sdcard/m3e-ui.xml | grep -qE 'Add link|Downloads|Everything is downloaded'
+}
+
 # The app's process is there.
 app_running() { adb shell pidof "$PKG" > /dev/null; }
 # The app has a notification.
@@ -599,6 +610,23 @@ app_log > "$OUT/full-guard.log"
 if grep -F "desktop window on the phone:" "$OUT/full-guard.log"; then
   fail "a desktop window was drawn on the phone (above)"
 fi
+echo "== the Compose M3E prototype runs the engine without the egui window"
+adb shell am force-stop "$PKG"
+sleep 1
+adb logcat -c
+adb shell am start -W -n "$PKG/com.misterdownloadmanager.android.M3eActivity"
+wait_for 30 m3e_in_front || fail "the Compose M3E activity didn't come to the front"
+wait_for 20 m3e_ui || fail "the Compose M3E screen didn't show its tabs (see m3e-ui.xml)"
+sleep 2
+shot 13-m3e-home
+adb shell uiautomator dump /sdcard/m3e-ui.xml > /dev/null 2>&1 || true
+adb shell cat /sdcard/m3e-ui.xml > "$OUT/m3e-ui.xml" 2>/dev/null || true
+app_log > "$OUT/m3e-app.log"
+if grep -q "the Compose UI's engine didn't start" "$OUT/m3e-app.log"; then
+  fail "the Compose M3E engine didn't start (see m3e-app.log)"
+fi
+no_crash m3e
+adb shell am force-stop "$PKG"
 uninstall_app full
 
 echo "== the Play edition: YouTube addresses refused, however they come in"
