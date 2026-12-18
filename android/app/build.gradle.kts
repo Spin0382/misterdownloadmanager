@@ -201,23 +201,24 @@ android {
 
     sourceSets {
         getByName("main") {
+            // AGP 9.5 refuses Provider instances in the SourceSet API (a fixed path is fine).
             // 7-Zip, built from its source (build7zip, below), in both editions.
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/sevenZipJniLibs"))
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/sevenZipJniLibs").get().asFile)
             // yt-dlp's Python and QuickJS (unpackHelpers, below), in both editions.
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/helperJniLibs"))
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/helperJniLibs").get().asFile)
             // MDM's own ffmpeg (slimFfmpeg, below), in both editions.
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/ffmpegJniLibs"))
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/ffmpegJniLibs").get().asFile)
             // The licences the app carries (noticeAssets, build7zip and slimFfmpeg, below).
-            assets.srcDir(layout.buildDirectory.dir("generated/noticeAssets"))
-            assets.srcDir(layout.buildDirectory.dir("generated/sevenZipAssets"))
-            assets.srcDir(layout.buildDirectory.dir("generated/ffmpegAssets"))
+            assets.srcDir(layout.buildDirectory.dir("generated/noticeAssets").get().asFile)
+            assets.srcDir(layout.buildDirectory.dir("generated/sevenZipAssets").get().asFile)
+            assets.srcDir(layout.buildDirectory.dir("generated/ffmpegAssets").get().asFile)
         }
         editions.forEach { (name, edition) ->
             getByName(name) {
                 // libmdm.so as this edition builds it (cargoBuild<Edition>, below).
-                jniLibs.srcDir(layout.buildDirectory.dir("generated/rust/$name"))
+                jniLibs.srcDir(layout.buildDirectory.dir("generated/rust/$name").get().asFile)
                 // The frozen yt-dlp (bundleYtDlp, below).
-                if (edition.bundledYtDlp) jniLibs.srcDir(layout.buildDirectory.dir("generated/ytdlpJniLibs"))
+                if (edition.bundledYtDlp) jniLibs.srcDir(layout.buildDirectory.dir("generated/ytdlpJniLibs").get().asFile)
             }
         }
     }
