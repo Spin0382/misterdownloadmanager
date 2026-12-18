@@ -7,7 +7,9 @@ name: M3E
 
 on:
   push:
-    branches: [main]
+    # main, and the design branches (m3e/design, ...): a push to one renders the screens
+    # without building the app (android.yml runs on main and pull requests only).
+    branches: [main, "m3e/**"]
     paths:
       - "android/m3e/**"
       - "android/build.gradle.kts"
