@@ -1,0 +1,93 @@
+# The Material 3 Expressive UI prototype (android/m3e): its Compose screens rendered to PNGs by
+# AGP's screenshot test suite (Compose Preview Screenshot Testing, Layoutlib on the JVM, engine
+# 0.0.1-alpha16). No emulator, no NDK, no Rust, no ffmpeg: the run builds :m3e only and uploads
+# the rendered reference images (android/m3e/src/screenshotTestDefaultDebug/reference).
+name: M3E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/m3e/**"
+      - "android/build.gradle.kts"
+      - "android/settings.gradle.kts"
+      - "android/gradle.properties"
+      - "android/licenses/**"
+      - ".github/workflows/m3e.yml"
+  pull_request:
+    paths:
+      - "android/m3e/**"
+      - "android/build.gradle.kts"
+      - "android/settings.gradle.kts"
+      - "android/gradle.properties"
+      - "android/licenses/**"
+      - ".github/workflows/m3e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: m3e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_VERSION: "9.9.4"
+
+jobs:
+  screens:
+    name: M3E screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      # Material 3 1.5.0 needs compileSdk 37.1 (platforms;android-37.1); AGP 9.5 needs
+      # build-tools 36.0.0.
+      - name: Android SDK 37.1
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+
+      # The suite's task names follow AGP's naming (suite-first or variant-first depending on
+      # the AGP version): find the update task instead of guessing it.
+      - name: Render M3E screenshots
+        run: |
+          set -euo pipefail
+          gradle -p android :m3e:tasks --all --console=plain --no-daemon > "$RUNNER_TEMP/m3e-tasks.txt"
+          task=$(awk 'NF && tolower($1) ~ /^updatescreenshottest/ {print $1; exit}' "$RUNNER_TEMP/m3e-tasks.txt")
+          if [ -z "$task" ]; then
+            echo "no updateScreenshotTest task in :m3e:" >&2
+            grep -i screenshot "$RUNNER_TEMP/m3e-tasks.txt" >&2 || true
+            exit 1
+          fi
+          echo "running :m3e:$task"
+          gradle -p android ":m3e:$task" --console=plain --no-daemon
+
+      - name: Screenshots
+        run: |
+          set -euo pipefail
+          find android/m3e/src -path '*reference*' -name '*.png' -print -exec ls -l {} +
+          count=$(find android/m3e/src -path '*reference*' -name '*.png' | wc -l)
+          echo "$count screenshot(s)"
+          test "$count" -ge 4
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: m3e-screens
+          path: |
+            android/m3e/src/**/reference
+            android/m3e/build/reports/tests
+          if-no-files-found: warn

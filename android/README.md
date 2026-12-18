@@ -29,10 +29,10 @@ Everything else is the same: files, torrents, queues, the Scheduler, the phone l
   `cargo install cargo-ndk --version 4.1.2 --locked`
 - JDK 21, and the Android SDK with NDK 28.2.13676358 (`sdkmanager "ndk;28.2.13676358"`);
   `ANDROID_HOME` (or `local.properties`' `sdk.dir`) set
-- [Gradle 8.14.3](https://gradle.org/releases/) (its SHA-256,
-  `bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531`, is published at
+- [Gradle 9.9.4](https://gradle.org/releases/) (its SHA-256,
+  `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`, is published at
   services.gradle.org beside it). The tree keeps no Gradle wrapper (no binaries in it); to make
-  one for yourself: `gradle wrapper --gradle-version 8.14.3 --gradle-distribution-sha256-sum bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531`
+  one for yourself: `gradle wrapper --gradle-version 9.9.4 --gradle-distribution-sha256-sum b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`
   (git ignores it)
 - Nothing else: 7-Zip is built from its source with the NDK, Python and QuickJS come from
   Maven Central at build time, and the Play edition's yt-dlp from its GitHub release (see
@@ -49,7 +49,7 @@ Everything else is the same: files, torrents, queues, the Scheduler, the phone l
   with them) and Git for Windows (its `sh` runs 7-Zip's makefile)
 
 `node tools/android/preflight.mjs` checks all of this and says what is missing; `--fix`
-downloads Gradle 8.14.3 (checked against the SHA-256 above) into `~/.gradle/mdm` and, on Linux
+downloads Gradle 9.9.4 (checked against the SHA-256 above) into `~/.gradle/mdm` and, on Linux
 and macOS, installs the NDK with `sdkmanager` (on Windows it says the `sdkmanager` command to
 type: it runs no batch file).
 

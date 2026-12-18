@@ -13,6 +13,7 @@ time.
 | QuickJS (`libqjs.so`) | `build.gradle.kts` (as youtubedl-android builds it) | MIT | `QuickJS.txt` |
 | yt-dlp | `build.gradle.kts`'s `ytDlpVersion` (frozen in the Play edition; the full edition installs its own) | Unlicense | `yt-dlp.txt` |
 | Kotlin standard library, AndroidX (appcompat, core-ktx, webkit, games-activity), rustls-platform-verifier | `build.gradle.kts` and `Cargo.lock` | Apache-2.0 | `Apache-2.0.txt` |
+| Google Sans Flex (the M3E prototype's font) | `android/m3e/build.gradle.kts` (`googleSansFlexSha256`, google/fonts `ofl/googlesansflex`) | SIL Open Font License 1.1 | `GoogleSansFlex.txt` |
 | AWS-LC (the TLS and hashing code inside `libmdm.so`, via `aws-lc-sys`) | `Cargo.lock` | Apache-2.0 OR ISC, with OpenSSL-derived parts | `AWS-LC.txt` |
 | LLVM libc++ (`libc++_shared.so`, from the NDK) | `build.gradle.kts`'s `ndkVersion` | Apache-2.0 WITH LLVM-exception | `LLVM-libc++.txt` |
 

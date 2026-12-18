@@ -3,7 +3,12 @@
 No prebuilt programs or libraries are kept in the tree: what the build needs comes from its
 official source and is checked against the checksum its source publishes.
 
-- **Gradle** 8.14.3 itself, installed by whoever builds (CI: `gradle/actions/setup-gradle`), from
+- **Google Sans Flex** (the M3E prototype's typeface): fetched by `android/m3e/build.gradle.kts`
+  (`fetchGoogleSansFlex`) from google/fonts (`ofl/googlesansflex`), checked against the file's
+  SHA-256 pinned there, and copied into the APK's resources; OFL 1.1
+  (`android/licenses/GoogleSansFlex.txt`). Bundled because Compose's downloadable fonts cannot
+  set variable-font axes (`android-design-modern`).
+- **Gradle** 9.9.4 itself, installed by whoever builds (CI: `gradle/actions/setup-gradle`), from
   services.gradle.org; its SHA-256 is the one Gradle publishes there (`android/README.md`). No
   wrapper is kept: its jar would be a binary in the tree.
 - **rustls-platform-verifier's Android component** (MIT OR Apache-2.0): from the Maven repository

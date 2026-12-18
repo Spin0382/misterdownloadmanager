@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MDM's dark page colour (crates/app/src/phonekit.rs DARK.surface). -->
+    <color name="mdm3e_page">#0C1A33</color>
+</resources>

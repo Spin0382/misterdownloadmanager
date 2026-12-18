@@ -24,7 +24,7 @@ All in `tools/android/`, plain Node (20.12 or later) with no packages to install
 - **`preflight.mjs`**: checks this computer has what a build needs and says how to get what
   is missing: a JDK 17 to 24 (`JAVA_HOME`, else Android Studio's own), the Android SDK
   (`ANDROID_HOME`, `android/local.properties`, else its default folder) with the NDK
-  `app/build.gradle.kts` names, Gradle 8.14.3, Rust's Android targets and cargo-ndk 4, and on
+  `app/build.gradle.kts` names, Gradle 9.9.4, Rust's Android targets and cargo-ndk 4, and on
   Windows the SDK's CMake with Ninja (BoringSSL) and Git's `sh` (7-Zip's makefile).
   `--release` checks the signing key too; `--fix` downloads Gradle (checked against its
   published SHA-256) into `~/.gradle/mdm` and, on Linux and macOS, installs the NDK with

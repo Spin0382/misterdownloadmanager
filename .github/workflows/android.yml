@@ -55,9 +55,9 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # The NDK android/app/build.gradle.kts names, and the Gradle it is built with (its published
-  # checksum: https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256).
+  # checksum: https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256).
   NDK_VERSION: "28.2.13676358"
-  GRADLE_VERSION: "8.14.3"
+  GRADLE_VERSION: "9.9.4"
 
 jobs:
   # Whether this run needs the Android app (.github/actions/affected, tools/ci/affected.py): on
