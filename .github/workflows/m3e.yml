@@ -13,6 +13,13 @@ on:
       - "android/settings.gradle.kts"
       - "android/gradle.properties"
       - "android/licenses/**"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/M3eActivity.kt"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/UiEngine.kt"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "crates/android/**"
+      - "crates/app/src/android.rs"
+      - "crates/app/src/app.rs"
       - ".github/workflows/m3e.yml"
   pull_request:
     paths:
@@ -21,6 +28,13 @@ on:
       - "android/settings.gradle.kts"
       - "android/gradle.properties"
       - "android/licenses/**"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/M3eActivity.kt"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/UiEngine.kt"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "crates/android/**"
+      - "crates/app/src/android.rs"
+      - "crates/app/src/app.rs"
       - ".github/workflows/m3e.yml"
   workflow_dispatch:
 
@@ -59,7 +73,7 @@ jobs:
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
+          "$sdkmanager" "platforms;android-37.1" "platforms;android-36" "build-tools;36.0.0"
 
       # AGP 9.5.3 names the suite's tasks variant-first (the AGP is pinned in
       # android/build.gradle.kts): one Gradle run renders every preview and records the
@@ -83,3 +97,32 @@ jobs:
             android/m3e/src/**/reference
             android/m3e/build/reports/tests
           if-no-files-found: warn
+
+  # The shipped app's Kotlin with the Compose M3E activity (M3eActivity, UiEngine): compiled on
+  # the JVM side of Gradle only (no NDK, no Rust: skipCargo), in parallel with the screens.
+  app:
+    name: App Kotlin compiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Android SDK 36 and 37.1
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;android-37.1" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Compile full debug Kotlin
+        run: gradle -p android :app:compileFullDebugKotlin -Pmdm.skipCargo=true -Pmdm.abis=x86_64 --console=plain --no-daemon

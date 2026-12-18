@@ -950,6 +950,132 @@ pub fn run_headless(at: i64, start: i64) -> Result<(), String> {
     Ok(())
 }
 
+/// The Compose UI's engine (android/…/UiEngine.kt, `M3eActivity`): the app runs without a
+/// window, ticked by this crate's own loop (as `headless::main` ticks the desktop's), while the
+/// activity draws MDM's screens in Jetpack Compose and asks the engine through [`ui_ask`].
+#[cfg(target_os = "android")]
+static UI_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// One egui context for the Compose UI's questions: they draw nothing, but actions look at the
+/// app's own context (`App::answer`).
+#[cfg(target_os = "android")]
+static UI_CTX: OnceLock<egui::Context> = OnceLock::new();
+
+/// A question from the Compose UI (android/…/UiEngine.kt): one JSON `ipc::Command`, answered with
+/// one JSON line as the automation API answers. Local, whatever the automation API's switch.
+#[cfg(target_os = "android")]
+pub fn ui_ask(line: &str) -> String {
+    use mdm_ipc::api::{ErrorAnswer, line as json_line};
+    let cmd: mdm_ipc::Command = match serde_json::from_str(line) {
+        Ok(cmd) => cmd,
+        Err(e) => {
+            return json_line(&ErrorAnswer {
+                error: format!("bad request: {e}"),
+                code: Some("bad-request".into()),
+            })
+        }
+    };
+    let app = RUNNING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(std::sync::Weak::upgrade);
+    let Some(app) = app else {
+        return json_line(&ErrorAnswer {
+            error: "the engine isn't running".into(),
+            code: Some("engine-off".into()),
+        });
+    };
+    let mut app = lock(&app);
+    let ctx = UI_CTX.get_or_init(egui::Context::default);
+    app.answer_ui(&cmd, ctx)
+}
+
+/// The Compose activity is going away: the engine loop saves and stops (its thread ends).
+#[cfg(target_os = "android")]
+pub fn stop_ui_engine() {
+    UI_STOP.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The app for the Compose UI, until [`stop_ui_engine`]: the same start-up as [`run`], with this
+/// crate's own tick loop instead of eframe's window loop.
+#[cfg(target_os = "android")]
+pub fn run_ui_engine() -> Result<(), String> {
+    let data = data_folder()?;
+    let Some(_one) = wait_for_previous_run(&ONE_RUN) else {
+        return Err("the previous screen hasn't ended".into());
+    };
+    ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
+    UI_STOP.store(false, std::sync::atomic::Ordering::SeqCst);
+    let Some(_instance) = mdm_ipc::instance_lock() else {
+        return Err("the data folder is in use".into());
+    };
+    crate::clock::start();
+    crate::theme::prepare_fonts();
+    let (tx, commands) = std::sync::mpsc::channel();
+    let (wake_tx, wake_rx) = std::sync::mpsc::sync_channel::<()>(1);
+    let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+        let _ = wake_tx.try_send(());
+    });
+    let sink = mdm_ipc::Sink::new(tx.clone(), wake.clone());
+    let _ = rfd::set_picker(Box::new(|kind, dir| {
+        let kind = match kind {
+            rfd::Pick::Folder => "folder",
+            rfd::Pick::File => "file",
+        };
+        let dir = dir.map(|d| d.to_string_lossy().into_owned());
+        host()?
+            .pick(kind, dir.as_deref())
+            .map(std::path::PathBuf::from)
+    }));
+    crate::app::phone::set_browser(Box::new(|url, entry| {
+        crate::phonebrowser::open(url.as_deref(), entry)
+    }));
+    crate::app::phone::set_browser_settings(Box::new(crate::phonebrowser::SettingsRows));
+    links_channel(Some((tx.clone(), wake.clone())));
+    if !crate::edition::SELF_UPDATE {
+        mdm_tools::freeze_helpers();
+    }
+    notices::start(Arc::new(HostTeller));
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let handle = rt.handle().clone();
+    let loaded = open_list(&data, "starting on Android (Compose UI)");
+    let z = crate::scale::startup(loaded.settings.interface_size);
+    crate::theme::init_smooth_text(loaded.settings.smooth_text);
+    crate::theme::set_ui_font(loaded.settings.interface_font.clone(), false, false);
+    crate::theme::init_text_size(loaded.settings.interface_text_size);
+    let _ = loaded.settings.for_disk();
+    let ctx = egui::Context::default();
+    let app = Arc::new(Mutex::new(crate::app::App::new(
+        &ctx,
+        handle,
+        commands,
+        sink,
+        loaded,
+        crate::Start::Shown,
+    )));
+    *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
+    loop {
+        {
+            let mut guard = lock(&app);
+            let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| guard.tick(ctx));
+            out.textures_delta.clear();
+            after_tick(&mut guard);
+            if guard.wants_exit() {
+                break;
+            }
+        }
+        if UI_STOP.load(std::sync::atomic::Ordering::SeqCst) {
+            break;
+        }
+        let _ = wake_rx.recv_timeout(Duration::from_millis(150));
+    }
+    tracing::info!("the Compose UI engine is stopping: the list is saved");
+    drop(app);
+    drop(rt);
+    Ok(())
+}
+
 /// The app on Android, until its activity ends: `crates/android`'s `android_main` calls it once
 /// the data folder is set (`mdm_ipc::set_data_dir`) and the [`Host`] given. As the desktop's
 /// start-up (lib.rs `app`), without the crash monitor's process (Android starts no second copy of

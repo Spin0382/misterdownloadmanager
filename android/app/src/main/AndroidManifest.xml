@@ -121,6 +121,15 @@
                 <data android:scheme="magnet" />
             </intent-filter>
         </activity>
+        <!-- The M3E prototype (M3eActivity.kt, :m3e): the same engine without a window
+             (UiEngine.kt), drawn in Jetpack Compose. Not the launcher yet: adb can start it
+             (`am start -n <pkg>/.M3eActivity`); MainActivity (egui) remains the app's screen. -->
+        <activity
+            android:name=".M3eActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
+            android:exported="true"
+            android:theme="@style/Theme.Mdm"
+            android:windowSoftInputMode="adjustResize" />
         <!-- The phone's browser (BrowserActivity.kt): WebView, over the app's screen, in its task.
              Opened by the app only. It takes the configuration changes itself, so its pages are
              not loaded again when the phone turns or goes dark. -->

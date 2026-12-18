@@ -2,7 +2,7 @@ import java.net.URI
 import java.security.MessageDigest
 
 plugins {
-    id("com.android.application")
+    id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -43,11 +43,7 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.misterdownloadmanager.android.m3e"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 1
-        versionName = "0.6.0-m3e"
     }
 
     compileOptions {
@@ -63,8 +59,6 @@ android {
         getByName("main") {
             // Google Sans Flex, fetched by fetchGoogleSansFlex above.
             res.srcDir(layout.buildDirectory.dir("generated/fontRes").get().asFile)
-            // The licence texts the module's APK carries (Google Sans Flex, Apache-2.0).
-            assets.srcDir(rootProject.file("licenses"))
         }
     }
 
@@ -85,12 +79,10 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
+    api(platform("androidx.compose:compose-bom:2026.11.01"))
+    api("androidx.compose.ui:ui")
+    api("androidx.compose.foundation:foundation")
+    api("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

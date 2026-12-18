@@ -12232,6 +12232,17 @@ impl App {
     /// A paired device's command (the remote control, #141) is answered while Options → Remote
     /// is on, whatever the automation API's switch: it may list, add and act, nothing else.
     fn answer(&mut self, cmd: &ipc::Command, ctx: &egui::Context) -> String {
+        self.answer_in(cmd, ctx, false)
+    }
+
+    /// The phone's own Compose interface (crates/app/src/android.rs `ui_ask`): local queries,
+    /// adds and actions, whatever the automation API's switch; `cmd.remote` stays off, so it
+    /// sees the folders and asks as the desktop's own window does.
+    pub(crate) fn answer_ui(&mut self, cmd: &ipc::Command, ctx: &egui::Context) -> String {
+        self.answer_in(cmd, ctx, true)
+    }
+
+    fn answer_in(&mut self, cmd: &ipc::Command, ctx: &egui::Context, ui: bool) -> String {
         use ipc::api::{ApiAnswer, ErrorAnswer, ListAnswer, line};
         // The aria2 RPC (#2171, its own server in this process): whatever the automation
         // API's switch, while Options → Remote → aria2 RPC... is on.
@@ -12274,6 +12285,9 @@ impl App {
                 return self.remote_add(cmd.clone());
             }
         }
+        if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
+            return self.remote_add(cmd.clone());
+        }
         if !cmd.remote
             && let Some(on) = cmd.api
         {
@@ -12288,7 +12302,7 @@ impl App {
         if !cmd.remote && cmd.url.is_some() && cmd.checksum.is_some() {
             return self.answer_add(cmd, ctx);
         }
-        if !cmd.remote && cmd.api.is_none() && !self.settings.automation_api {
+        if !cmd.remote && !ui && cmd.api.is_none() && !self.settings.automation_api {
             return line(&ErrorAnswer {
                 error: "the automation API is off (misterdownloadmanager-cli api on)".into(),
                 code: Some(ipc::api::API_OFF.into()),

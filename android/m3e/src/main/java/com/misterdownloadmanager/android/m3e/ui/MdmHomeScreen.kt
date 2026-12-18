@@ -150,12 +150,15 @@ private fun SummaryCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 ) {
                     Icon(
-                        painterResource(R.drawable.glyph_pause),
+                        painterResource(
+                            if (state.running > 0) R.drawable.glyph_pause
+                            else R.drawable.glyph_download
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Pause all")
+                    Text(if (state.running > 0) "Pause all" else "Resume all")
                 }
             }
         }

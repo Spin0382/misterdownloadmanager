@@ -6,6 +6,7 @@ import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val repoRoot: File = rootProject.projectDir.parentFile
@@ -197,6 +198,8 @@ android {
         prefab = false
         // BuildConfig.DEBUG: MainActivity's smoke-test extra, in debug builds only.
         buildConfig = true
+        // The M3E prototype (M3eActivity, :m3e).
+        compose = true
     }
 
     sourceSets {
@@ -244,6 +247,15 @@ dependencies {
     // the one android-activity supports (its README).
     implementation("androidx.games:games-activity:4.4.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
+    // The Material 3 Expressive Compose UI prototype (M3eActivity): the screens and theme in
+    // :m3e, its engine bridge in UiEngine.kt.
+    implementation(project(":m3e"))
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.core:core-ktx:1.17.0")
     // The phone's browser (BrowserActivity): WebView's newer calls where the phone's WebView has
     // them (private tabs' own profile, the cosmetic filter's document-start script, dark pages).

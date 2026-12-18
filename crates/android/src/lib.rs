@@ -324,6 +324,79 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_Headless_nativeSta
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `UiEngine.nativeStart(context, platform)`: the Compose UI's engine (`M3eActivity`,
+/// android/…/UiEngine.kt): the app starts without a window on a thread of its own, ticking for
+/// the Compose screens. 1 once it is on its way, 0 when it couldn't start.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeStart<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    context: JObject<'local>,
+    platform: JObject<'local>,
+) -> jni::sys::jint {
+    android_logger::init_once(
+        android_logger::Config::default()
+            .with_max_level(log::LevelFilter::Info)
+            .with_tag("mdm"),
+    );
+    env.with_env(|env| -> jni::errors::Result<jni::sys::jint> {
+        let host = JavaHost {
+            vm: env.get_java_vm()?,
+            platform: env.new_global_ref(&platform)?,
+        };
+        mdm_app::android::set_host(std::sync::Arc::new(host));
+        let data = files_dir(env, &context)?.join("mdm");
+        let folders = match context_folders(env, context, data)? {
+            Ok(f) => f,
+            Err(e) => {
+                log::error!("the app's folders, for the Compose UI: {e}");
+                return Ok(0);
+            }
+        };
+        use_folders(&folders);
+        let spawned = std::thread::Builder::new()
+            .name("ui-engine".into())
+            .spawn(move || {
+                let outcome = std::panic::catch_unwind(mdm_app::android::run_ui_engine);
+                match outcome {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => log::error!("the Compose UI's engine didn't start: {e}"),
+                    Err(p) => log::error!(
+                        "the Compose UI's engine panicked: {}",
+                        panic_text(p.as_ref())
+                    ),
+                }
+            });
+        Ok(jni::sys::jint::from(spawned.is_ok()))
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `UiEngine.nativeStop()`: the Compose activity is going away; its engine saves and stops.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeStop(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::stop_ui_engine();
+}
+
+/// `UiEngine.nativeAsk(json)`: one JSON command for the running engine, answered with one JSON
+/// line (the automation API's shapes, local to the app; crates/app/src/android.rs `ui_ask`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeAsk<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    line: JString<'local>,
+) -> jni::sys::jstring {
+    env.with_env(|env| -> jni::errors::Result<jni::sys::jstring> {
+        let line = line.try_to_string(env)?;
+        let answer = mdm_app::android::ui_ask(&line);
+        Ok(env.new_string(answer)?.into_raw())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `Headless.nativeAlarm(at, start)`: the Scheduler's alarm went off while the app runs in this
 /// process (its screen open or in the background): it is ticked through the start
 /// ([`mdm_app::android::alarm`]).

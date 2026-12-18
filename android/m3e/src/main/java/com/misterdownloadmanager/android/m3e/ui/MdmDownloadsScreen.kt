@@ -1,6 +1,5 @@
 package com.misterdownloadmanager.android.m3e.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 
-enum class MdmDownloadStatus { Active, Queued, Done, Failed }
+enum class MdmDownloadStatus { Active, Queued, Paused, Done, Failed }
 
 @Immutable
 data class MdmDownload(
@@ -47,7 +46,8 @@ data class MdmDownload(
     val status: MdmDownloadStatus,
     val detail: String,
     val progress: Float = 0f,
-    @DrawableRes val icon: Int = R.drawable.glyph_download,
+    /** `video`, `torrent`, `gallery`, or null for a plain file. */
+    val kind: String? = null,
 )
 
 private val MdmFilters = listOf("All", "Unfinished", "Finished", "Failed")
@@ -59,6 +59,7 @@ fun MdmDownloadsScreen(
     selectedFilter: String = "All",
     onTab: (MdmTab) -> Unit = {},
     onAddLink: () -> Unit = {},
+    onFilterChange: (String) -> Unit = {},
     onItemClick: (MdmDownload) -> Unit = {},
     onItemAction: (MdmDownload) -> Unit = {},
 ) {
@@ -87,7 +88,7 @@ fun MdmDownloadsScreen(
                 MdmFilters.forEach { filter ->
                     FilterChip(
                         selected = filter == selectedFilter,
-                        onClick = {},
+                        onClick = { onFilterChange(filter) },
                         label = { Text(filter) },
                         shapes = FilterChipDefaults.shapes(),
                     )
@@ -128,9 +129,16 @@ private fun DownloadRow(
     val tileColors =
         when (item.status) {
             MdmDownloadStatus.Active -> colors.primaryContainer to colors.onPrimaryContainer
-            MdmDownloadStatus.Queued -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+            MdmDownloadStatus.Queued, MdmDownloadStatus.Paused ->
+                colors.surfaceContainerHighest to colors.onSurfaceVariant
             MdmDownloadStatus.Done -> colors.secondaryContainer to colors.onSecondaryContainer
             MdmDownloadStatus.Failed -> colors.errorContainer to colors.onErrorContainer
+        }
+    val icon =
+        when {
+            item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn
+            item.kind == "video" -> R.drawable.glyph_video
+            else -> R.drawable.glyph_download
         }
     SegmentedListItem(
         onClick = onClick,
@@ -148,7 +156,7 @@ private fun DownloadRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painterResource(item.icon),
+                        painterResource(icon),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                     )
@@ -178,16 +186,22 @@ private fun DownloadRow(
         },
         trailingContent = {
             IconButton(onClick = onAction) {
-                if (item.status == MdmDownloadStatus.Active) {
-                    Icon(
-                        painterResource(R.drawable.glyph_pause),
-                        contentDescription = "Pause ${item.name}",
-                    )
-                } else {
-                    Icon(
-                        painterResource(R.drawable.glyph_close),
-                        contentDescription = "Cancel ${item.name}",
-                    )
+                when (item.status) {
+                    MdmDownloadStatus.Active ->
+                        Icon(
+                            painterResource(R.drawable.glyph_pause),
+                            contentDescription = "Pause ${item.name}",
+                        )
+                    MdmDownloadStatus.Queued, MdmDownloadStatus.Paused, MdmDownloadStatus.Failed ->
+                        Icon(
+                            painterResource(R.drawable.glyph_download),
+                            contentDescription = "Start ${item.name}",
+                        )
+                    MdmDownloadStatus.Done ->
+                        Icon(
+                            painterResource(R.drawable.glyph_close),
+                            contentDescription = "Remove ${item.name}",
+                        )
                 }
             }
         },

@@ -4,12 +4,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.ui.MdmDownload
+import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
+
+private fun sampleHome(): MdmHomeState = MdmHomeState()
+
+private fun sampleDownloads(): List<MdmDownload> =
+    listOf(
+        MdmDownload(
+            id = 1,
+            name = "sintel-4k.mp4",
+            status = MdmDownloadStatus.Active,
+            detail = "Video · 4.2 MB/s · 62% · 3 min left",
+            progress = 0.62f,
+            kind = "video",
+        ),
+        MdmDownload(
+            id = 2,
+            name = "ubuntu-24.04.2-desktop-amd64.iso",
+            status = MdmDownloadStatus.Queued,
+            detail = "Disk image · waiting in Main queue",
+        ),
+        MdmDownload(
+            id = 3,
+            name = "debian-12.5.0-amd64-netinst.iso",
+            status = MdmDownloadStatus.Done,
+            detail = "Disk image · Finished · 642 MB",
+        ),
+        MdmDownload(
+            id = 4,
+            name = "project-archive.tar.gz",
+            status = MdmDownloadStatus.Failed,
+            detail = "Failed · not enough free space",
+        ),
+    )
 
 @PreviewTest
 @Preview(name = "Home light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
