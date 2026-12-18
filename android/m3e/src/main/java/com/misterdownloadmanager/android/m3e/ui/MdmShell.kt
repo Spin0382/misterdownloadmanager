@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -39,7 +40,8 @@ import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-internal val MdmBadgeShape = MaterialShapes.Cookie12Sided.toShape()
+internal val MdmBadgeShape: Shape
+    @Composable get() = MaterialShapes.Cookie12Sided.toShape()
 
 /** MDM's five destinations, as the phone's bottom bar names them (crates/app/src/phone.rs). */
 enum class MdmTab(val label: String, @DrawableRes val icon: Int) {

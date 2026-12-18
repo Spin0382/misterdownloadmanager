@@ -155,15 +155,16 @@ private fun DownloadRow(
             item.kind == "video" -> R.drawable.glyph_video
             else -> R.drawable.glyph_download
         }
-    val badgeShape =
+    val badgePolygon =
         remember(item.kind) {
             when (item.kind) {
                 "video" -> MaterialShapes.Cookie9Sided
                 "torrent" -> MaterialShapes.Cookie4Sided
                 "gallery" -> MaterialShapes.Flower
                 else -> MaterialShapes.Cookie12Sided
-            }.toShape()
+            }
         }
+    val badgeShape = badgePolygon.toShape()
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
