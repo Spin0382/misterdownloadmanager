@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -137,7 +138,8 @@ private fun MdmFloatingNavBar(
         shadowElevation = 2.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MdmTab.entries.forEach { item ->
@@ -145,7 +147,6 @@ private fun MdmFloatingNavBar(
                     item = item,
                     selected = item == selected,
                     onClick = { onTab(item) },
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -181,9 +182,9 @@ private fun MdmFloatingNavItem(
     ) {
         Column(
             modifier =
-                Modifier.fillMaxWidth()
+                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
