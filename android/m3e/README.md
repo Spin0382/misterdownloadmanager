@@ -32,9 +32,10 @@ destroyed. The app's launcher is still `MainActivity` (egui).
 
 `.github/workflows/m3e.yml` runs AGP's Compose Preview screenshot test suite on the JVM
 (Layoutlib, no emulator): it renders every `@PreviewTest` to a PNG and uploads them as the
-`m3e-screens` artifact. The suite lives in `:app` because a library module's screenshot render
-classpath lacks the linked R.jar ComposeView needs. Locally (with Android SDK platform 37.1 and
-Gradle 9.9.4):
+`m3e-screens` artifact. A push to a design branch (any `m3e/**` branch) runs it; the branch
+saves its own Gradle cache after the first run, so later pushes skip the downloads. The suite
+lives in `:app` because a library module's screenshot render classpath lacks the linked R.jar
+ComposeView needs. Locally (with Android SDK platform 37.1 and Gradle 9.9.4):
 
 ```sh
 gradle -p android :app:updateFullDebugScreenshotTestDefaultTestSuite -Pmdm.skipCargo=true -Pmdm.abis=x86_64
