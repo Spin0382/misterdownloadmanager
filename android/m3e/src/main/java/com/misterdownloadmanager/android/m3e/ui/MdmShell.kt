@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal val MdmBadgeShape: Shape
@@ -84,27 +87,34 @@ fun MdmShell(
                 modifier =
                     Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                MdmFloatingNavBar(
-                    selected = tab,
-                    onTab = onTab,
-                    modifier = Modifier.align(Alignment.Center).widthIn(max = 480.dp),
-                )
-            }
-        },
-        floatingActionButton = {
-            if (onAddLink != null) {
-                MediumExtendedFloatingActionButton(
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    text = { Text("Add link") },
-                    icon = {
-                        Icon(painterResource(R.drawable.glyph_add), contentDescription = null)
-                    },
-                    onClick = onAddLink,
-                    containerColor = extra.go,
-                    contentColor = extra.onGo,
-                )
+                Column(
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    if (onAddLink != null) {
+                        MediumExtendedFloatingActionButton(
+                            text = { Text("Add link") },
+                            icon = {
+                                Icon(
+                                    painterResource(R.drawable.glyph_add),
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = onAddLink,
+                            containerColor = extra.go,
+                            contentColor = extra.onGo,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    MdmFloatingNavBar(
+                        selected = tab,
+                        onTab = onTab,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
         content = content,
@@ -184,7 +194,7 @@ private fun MdmFloatingNavItem(
             )
             Text(
                 item.label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.mdmNarrow(),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

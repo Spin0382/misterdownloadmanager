@@ -115,7 +115,7 @@ fun MdmHomeScreen(
                 }
                 CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
                 FactsSection(state = state)
-                Spacer(Modifier.height(112.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
     }

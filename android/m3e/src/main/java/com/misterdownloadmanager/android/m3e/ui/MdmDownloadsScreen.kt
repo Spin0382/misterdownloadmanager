@@ -131,7 +131,7 @@ fun MdmDownloadsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(112.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
     }

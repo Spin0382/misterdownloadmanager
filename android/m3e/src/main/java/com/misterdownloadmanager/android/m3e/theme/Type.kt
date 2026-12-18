@@ -46,6 +46,10 @@ fun TextStyle.mdmNumeral(weight: Int, width: Float = 50f): TextStyle =
     voice(R.font.google_sans_flex, weight, FontVariation.width(width))
         .copy(fontFeatureSettings = "tnum")
 
+/** A slightly condensed label voice for tight slots such as the five-item bottom bar. */
+fun TextStyle.mdmNarrow(weight: Int = 500, width: Float = 85f): TextStyle =
+    voice(R.font.google_sans_flex, weight, FontVariation.width(width))
+
 private val base = Typography()
 
 /**

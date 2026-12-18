@@ -88,7 +88,7 @@ fun MdmQueuesScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(112.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -253,7 +253,7 @@ fun MdmPlaceholderScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(112.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
