@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           gradle -p android :m3e:tasks --all --console=plain --no-daemon > "$RUNNER_TEMP/m3e-tasks.txt"
-          task=$(awk 'NF && tolower($1) ~ /^updatescreenshottest/ {print $1; exit}' "$RUNNER_TEMP/m3e-tasks.txt")
+          task=$(awk 'NF && tolower($1) ~ /^update.*screenshottest/ {print $1; exit}' "$RUNNER_TEMP/m3e-tasks.txt")
           if [ -z "$task" ]; then
             echo "no updateScreenshotTest task in :m3e:" >&2
             grep -i screenshot "$RUNNER_TEMP/m3e-tasks.txt" >&2 || true
