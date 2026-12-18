@@ -57,8 +57,9 @@ jobs:
       # build-tools 36.0.0.
       - name: Android SDK 37.1
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
 
       # The suite's task names follow AGP's naming (suite-first or variant-first depending on
       # the AGP version): find the update task instead of guessing it.
