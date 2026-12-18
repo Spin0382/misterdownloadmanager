@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -17,12 +20,12 @@ val fetchGoogleSansFlex by tasks.registering {
     doLast {
         val file = outputDir.get().file("google_sans_flex.ttf").asFile
         fun sha256(bytes: ByteArray): String =
-            java.security.MessageDigest.getInstance("SHA-256")
+            MessageDigest.getInstance("SHA-256")
                 .digest(bytes)
                 .joinToString("") { "%02x".format(it) }
         if (file.isFile && sha256(file.readBytes()) == googleSansFlexSha256) return@doLast
         file.parentFile.mkdirs()
-        java.net.URI(googleSansFlexUrl).toURL().openStream().use { input ->
+        URI(googleSansFlexUrl).toURL().openStream().use { input ->
             file.outputStream().use { output -> input.copyTo(output) }
         }
         val got = sha256(file.readBytes())
