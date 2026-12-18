@@ -61,20 +61,11 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null
           "$sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
 
-      # The suite's task names follow AGP's naming (suite-first or variant-first depending on
-      # the AGP version): find the update task instead of guessing it.
+      # AGP 9.5.3 names the suite's tasks variant-first (the AGP is pinned in
+      # android/build.gradle.kts): one Gradle run renders every preview and records the
+      # reference PNGs the artifact carries.
       - name: Render M3E screenshots
-        run: |
-          set -euo pipefail
-          gradle -p android :m3e:tasks --all --console=plain --no-daemon > "$RUNNER_TEMP/m3e-tasks.txt"
-          task=$(awk 'NF && tolower($1) ~ /^update.*screenshottest/ {print $1; exit}' "$RUNNER_TEMP/m3e-tasks.txt")
-          if [ -z "$task" ]; then
-            echo "no updateScreenshotTest task in :m3e:" >&2
-            grep -i screenshot "$RUNNER_TEMP/m3e-tasks.txt" >&2 || true
-            exit 1
-          fi
-          echo "running :m3e:$task"
-          gradle -p android ":m3e:$task" --console=plain --no-daemon
+        run: gradle -p android :m3e:updateDebugScreenshotTestDefaultTestSuite --console=plain --no-daemon
 
       - name: Screenshots
         run: |
