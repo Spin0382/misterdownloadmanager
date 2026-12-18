@@ -62,21 +62,6 @@ android {
         }
     }
 
-    testOptions {
-        // Renders every @PreviewTest in src/screenshotTest with Layoutlib on the JVM; no
-        // emulator, no native library (`.github/workflows/m3e.yml`).
-        screenshotTests.create("screenshotTest") {
-            engineVersion = "0.0.1-alpha16"
-            targetVariants.add("debug")
-
-            dependencies {
-                implementation("androidx.compose.ui:ui-tooling")
-                implementation("androidx.compose.ui:ui-tooling-preview")
-                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
-            }
-        }
-    }
-}
 
 dependencies {
     api(platform("androidx.compose:compose-bom:2026.11.01"))

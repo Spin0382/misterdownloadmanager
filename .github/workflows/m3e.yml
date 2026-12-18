@@ -77,15 +77,16 @@ jobs:
 
       # AGP 9.5.3 names the suite's tasks variant-first (the AGP is pinned in
       # android/build.gradle.kts): one Gradle run renders every preview and records the
-      # reference PNGs the artifact carries.
+      # reference PNGs the artifact carries. The suite lives in :app (linked R.jar for
+      # ComposeView); skipCargo keeps it to Kotlin and Layoutlib.
       - name: Render M3E screenshots
-        run: gradle -p android :m3e:updateDebugScreenshotTestDefaultTestSuite --console=plain --no-daemon
+        run: gradle -p android :app:updateFullDebugScreenshotTestDefaultTestSuite -Pmdm.skipCargo=true -Pmdm.abis=x86_64 --console=plain --no-daemon
 
       - name: Screenshots
         run: |
           set -euo pipefail
-          find android/m3e/src -path '*reference*' -name '*.png' -print -exec ls -l {} +
-          count=$(find android/m3e/src -path '*reference*' -name '*.png' | wc -l)
+          find android/app/src -path '*reference*' -name '*.png' -print -exec ls -l {} +
+          count=$(find android/app/src -path '*reference*' -name '*.png' | wc -l)
           echo "$count screenshot(s)"
           test "$count" -ge 4
 
@@ -94,8 +95,8 @@ jobs:
         with:
           name: m3e-screens
           path: |
-            android/m3e/src/**/reference
-            android/m3e/build/reports/tests
+            android/app/src/**/reference
+            android/app/build/reports/tests
           if-no-files-found: warn
 
   # The shipped app's Kotlin with the Compose M3E activity (M3eActivity, UiEngine): compiled on

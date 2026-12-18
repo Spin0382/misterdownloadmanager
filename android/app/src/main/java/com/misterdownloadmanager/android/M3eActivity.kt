@@ -12,7 +12,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -402,7 +401,7 @@ class M3eActivity : ComponentActivity() {
 
 @Composable
 private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
-    val field = rememberTextFieldState()
+    var url by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -410,7 +409,8 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
         text = {
             Column {
                 OutlinedTextField(
-                    state = field,
+                    value = url,
+                    onValueChange = { url = it },
                     label = { Text("Link") },
                     singleLine = true,
                     isError = error != null,
@@ -428,11 +428,11 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
         confirmButton = {
             TextButton(
                 onClick = {
-                    val url = field.text.toString().trim()
-                    if (url.isEmpty()) {
+                    val link = url.trim()
+                    if (link.isEmpty()) {
                         error = "Enter a link"
                     } else {
-                        val why = onAdd(url)
+                        val why = onAdd(link)
                         if (why == null) onDismiss() else error = why
                     }
                 }

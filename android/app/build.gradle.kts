@@ -126,7 +126,9 @@ val editions = mapOf(
 
 android {
     namespace = "com.misterdownloadmanager.android"
-    compileSdk = 36
+    // Material 3 1.5.0 (Compose BOM 2026.11.01, through :m3e) requires compileSdk 37.1.
+    compileSdk = 37
+    compileSdkMinor = 1
     // The NDK cargo-ndk builds libmdm.so with; AGP strips the libraries with its tools.
     ndkVersion = "28.2.13676358"
 
@@ -173,6 +175,22 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+        }
+    }
+
+    testOptions {
+        // The M3E prototype's @PreviewTest screens (:m3e); rendered by Layoutlib on the JVM
+        // (`.github/workflows/m3e.yml`). In :app because a library module's screenshot render
+        // classpath has no linked R.jar for ComposeView's poolingcontainer ids.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = "0.0.1-alpha16"
+            targetVariants.add("fullDebug")
+
+            dependencies {
+                implementation("androidx.compose.ui:ui-tooling")
+                implementation("androidx.compose.ui:ui-tooling-preview")
+                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+            }
         }
     }
 
