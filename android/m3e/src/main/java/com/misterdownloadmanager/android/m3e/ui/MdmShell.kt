@@ -117,6 +117,7 @@ fun MdmShell(
             if (onAddLink != null) {
                 FloatingActionButton(
                     onClick = onAddLink,
+                    modifier = Modifier.padding(bottom = 8.dp),
                     shape = CircleShape,
                     containerColor = extra.go,
                     contentColor = extra.onGo,
@@ -256,8 +257,8 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
                 item.label,
                 style =
                     MaterialTheme.typography.labelSmall.mdmNarrow().copy(
-                        fontSize = 9.sp,
-                        lineHeight = 11.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
                     ),
                 maxLines = 1,
             )

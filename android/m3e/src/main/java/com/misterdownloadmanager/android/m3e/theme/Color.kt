@@ -141,7 +141,7 @@ val LightExtraColors =
         onGo = Color(0xFF06210A),
         success = Color(0xFF1B7A26),
         warning = Color(0xFF8A5300),
-        progressTrack = Color(0xFFCBD8EF),
+        progressTrack = Color(0xFFC5D4EE),
     )
 
 val DarkExtraColors =
@@ -150,5 +150,5 @@ val DarkExtraColors =
         onGo = Color(0xFF06210A),
         success = Color(0xFF74DC7B),
         warning = Color(0xFFF4C56A),
-        progressTrack = Color(0xFF2B4167),
+        progressTrack = Color(0xFF4C6B9C),
     )

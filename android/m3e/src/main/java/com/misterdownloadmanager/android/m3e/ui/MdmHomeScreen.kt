@@ -230,7 +230,7 @@ private fun IdleCard() {
         ) {
             Surface(
                 modifier = Modifier.size(56.dp),
-                shape = MaterialShapes.Clover4Leaf.toShape(),
+                shape = MaterialShapes.SoftBurst.toShape(),
                 color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
             ) {
@@ -276,7 +276,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 "Finished",
                 state.finished,
                 MdmTheme.extraColors.success,
-                MaterialShapes.Cookie12Sided,
+                MaterialShapes.Clover4Leaf,
             ),
             MdmCount(
                 R.drawable.glyph_warn,

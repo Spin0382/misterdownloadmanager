@@ -67,7 +67,7 @@ fun MdmSettingsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         InfoRow(
                             label = "Save to",
-                            value = "Download/MisterDownloadManager",
+                            supporting = "Download/MisterDownloadManager",
                             shapes = ListItemDefaults.segmentedShapes(0, 3),
                             colors = rowColors,
                         )
@@ -162,21 +162,39 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun InfoRow(
     label: String,
-    value: String,
+    value: String? = null,
+    supporting: String? = null,
     shapes: androidx.compose.material3.ListItemShapes,
     colors: androidx.compose.material3.ListItemColors,
 ) {
     SegmentedListItem(
         shapes = shapes,
         colors = colors,
-        trailingContent = {
-            Text(
-                value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
-        },
+        supportingContent =
+            if (supporting != null) {
+                {
+                    Text(
+                        supporting,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
+        trailingContent =
+            if (value != null) {
+                {
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+            } else {
+                null
+            },
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
@@ -204,15 +222,18 @@ private fun SwitchRow(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
-                thumbContent = {
-                    Icon(
-                        painterResource(
-                            if (checked) R.drawable.glyph_check else R.drawable.glyph_close
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
+                thumbContent =
+                    if (checked) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.glyph_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
             )
         },
     ) {
