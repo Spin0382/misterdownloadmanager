@@ -61,7 +61,7 @@ android {
             res.srcDir(layout.buildDirectory.dir("generated/fontRes").get().asFile)
         }
     }
-
+}
 
 dependencies {
     api(platform("androidx.compose:compose-bom:2026.11.01"))
