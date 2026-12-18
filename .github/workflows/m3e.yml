@@ -1,7 +1,8 @@
 # The Material 3 Expressive UI prototype (android/m3e): its Compose screens rendered to PNGs by
 # AGP's screenshot test suite (Compose Preview Screenshot Testing, Layoutlib on the JVM, engine
-# 0.0.1-alpha16). No emulator, no NDK, no Rust, no ffmpeg: the run builds :m3e only and uploads
-# the rendered reference images (android/m3e/src/screenshotTestDefaultDebug/reference).
+# 0.0.1-alpha16), plus the shipped app's Kotlin with the prototype's Compose activity and engine
+# bridge compiled (skipCargo: no NDK, no Rust, no emulator, no ffmpeg). Uploads the rendered
+# reference images (android/app/src/screenshotTestDefaultFullDebug/reference).
 name: M3E
 
 on:
