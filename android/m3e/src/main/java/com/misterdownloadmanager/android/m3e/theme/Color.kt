@@ -116,3 +116,10 @@ val DarkColors: ColorScheme =
         onTertiaryFixed = Color(0xFF003546),
         onTertiaryFixedVariant = Color(0xFF144D63),
     )
+
+/** Dark theme with pure black background/surface (AMOLED), keeping the rest of the scale. */
+val DarkAmoledColors: ColorScheme =
+    DarkColors.copy(
+        background = Color(0xFF000000),
+        surface = Color(0xFF000000),
+    )

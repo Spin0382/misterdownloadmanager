@@ -67,10 +67,6 @@
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="mdm" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Share a link (a page's address, a text with links) to MDM. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -121,15 +117,19 @@
                 <data android:scheme="magnet" />
             </intent-filter>
         </activity>
-        <!-- The M3E prototype (M3eActivity.kt, :m3e): the same engine without a window
-             (UiEngine.kt), drawn in Jetpack Compose. Not the launcher yet: adb can start it
-             (`am start -n <pkg>/.M3eActivity`); MainActivity (egui) remains the app's screen. -->
+        <!-- The M3E Compose UI (M3eActivity.kt, :m3e): the same engine without a window
+             (UiEngine.kt), drawn in Jetpack Compose. The launcher: the app icon opens M3E. -->
         <activity
             android:name=".M3eActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
             android:exported="true"
             android:theme="@style/Theme.Mdm"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- The phone's browser (BrowserActivity.kt): WebView, over the app's screen, in its task.
              Opened by the app only. It takes the configuration changes itself, so its pages are
              not loaded again when the phone turns or goes dark. -->

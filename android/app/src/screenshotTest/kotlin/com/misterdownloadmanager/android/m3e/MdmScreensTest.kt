@@ -128,6 +128,29 @@ fun QueuesLightPreview() {
 }
 
 @PreviewTest
+@Preview(name = "Downloads empty", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun DownloadsEmptyPreview() {
+    MdmTheme(dark = false) { MdmDownloadsScreen(items = emptyList()) }
+}
+
+@PreviewTest
+@Preview(name = "Queues empty", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuesEmptyPreview() {
+    MdmTheme(dark = false) { MdmQueuesScreen(queues = emptyList()) }
+}
+
+@PreviewTest
+@Preview(name = "Settings appearance", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsAppearancePreview() {
+    MdmTheme(dark = true, amoled = true) {
+        MdmSettingsScreen(startSection = MdmSettingsSection.Appearance, amoled = true)
+    }
+}
+
+@PreviewTest
 @Preview(name = "Settings light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun SettingsLightPreview() {

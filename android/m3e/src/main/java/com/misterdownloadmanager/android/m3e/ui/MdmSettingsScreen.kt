@@ -15,9 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -50,6 +49,8 @@ enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
 fun MdmSettingsScreen(
     onTab: (MdmTab) -> Unit = {},
     startSection: MdmSettingsSection? = null,
+    amoled: Boolean = false,
+    onAmoledChange: (Boolean) -> Unit = {},
 ) {
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
@@ -57,8 +58,6 @@ fun MdmSettingsScreen(
     var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
-    val rowColors =
-        ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerHigh)
 
     if (section == null) {
         MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
@@ -77,46 +76,38 @@ fun MdmSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Spacer(Modifier.height(4.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        MdmSettingsSection.entries.forEachIndexed { index, item ->
-                            SegmentedListItem(
-                                onClick = { sectionName = item.name },
-                                shapes =
-                                    ListItemDefaults.segmentedShapes(
-                                        index,
-                                        MdmSettingsSection.entries.size,
-                                    ),
-                                colors = rowColors,
-                                leadingContent = {
-                                    Surface(
-                                        modifier = Modifier.size(36.dp),
-                                        shape = MaterialTheme.shapes.medium,
-                                        color = colors.secondaryContainer,
-                                        contentColor = colors.onSecondaryContainer,
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                painterResource(item.icon),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                },
-                                trailingContent = {
+                    MdmGroupedColumn(count = MdmSettingsSection.entries.size) { index, shape ->
+                        val item = MdmSettingsSection.entries[index]
+                        MdmCompactCard(onClick = { sectionName = item.name }, shape = shape) {
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = MaterialTheme.shapes.medium,
+                                color = colors.secondaryContainer,
+                                contentColor = colors.onSecondaryContainer,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painterResource(R.drawable.glyph_chevron),
+                                        painterResource(item.icon),
                                         contentDescription = null,
-                                        tint = colors.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp),
                                     )
-                                },
-                            ) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                }
                             }
+                            Text(
+                                item.title,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                color = colors.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                painterResource(R.drawable.glyph_chevron),
+                                contentDescription = null,
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
-                    Spacer(Modifier.height(96.dp))
+                    Spacer(Modifier.height(MdmFabClearance))
                 }
             }
         }
@@ -144,128 +135,124 @@ fun MdmSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Spacer(Modifier.height(4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    when (section) {
-                        MdmSettingsSection.Downloads -> {
-                            InfoRow(
-                                label = "Save to",
-                                supporting = "Download/MisterDownloadManager",
-                                shapes = ListItemDefaults.segmentedShapes(0, 3),
-                                colors = rowColors,
-                            )
-                            SwitchRow(
-                                label = "Ask where to save",
-                                checked = askWhereToSave,
-                                onCheckedChange = { askWhereToSave = it },
-                                shapes = ListItemDefaults.segmentedShapes(1, 3),
-                                colors = rowColors,
-                            )
-                            SwitchRow(
-                                label = "Download only on Wi-Fi",
-                                checked = wifiOnly,
-                                onCheckedChange = { wifiOnly = it },
-                                shapes = ListItemDefaults.segmentedShapes(2, 3),
-                                colors = rowColors,
-                            )
+                when (section) {
+                    MdmSettingsSection.Downloads ->
+                        MdmGroupedColumn(count = 3) { index, shape ->
+                            when (index) {
+                                0 ->
+                                    InfoRow(
+                                        label = "Save to",
+                                        supporting = "Download/MisterDownloadManager",
+                                        shape = shape,
+                                    )
+                                1 ->
+                                    SwitchRow(
+                                        label = "Ask where to save",
+                                        checked = askWhereToSave,
+                                        onCheckedChange = { askWhereToSave = it },
+                                        shape = shape,
+                                    )
+                                else ->
+                                    SwitchRow(
+                                        label = "Download only on Wi-Fi",
+                                        checked = wifiOnly,
+                                        onCheckedChange = { wifiOnly = it },
+                                        shape = shape,
+                                    )
+                            }
                         }
-                        MdmSettingsSection.Connection -> {
-                            InfoRow(
-                                label = "Speed limit",
-                                value = "Unlimited",
-                                shapes = ListItemDefaults.segmentedShapes(0, 2),
-                                colors = rowColors,
-                            )
-                            InfoRow(
-                                label = "Connections per file",
-                                value = "8",
-                                shapes = ListItemDefaults.segmentedShapes(1, 2),
-                                colors = rowColors,
-                            )
+                    MdmSettingsSection.Connection ->
+                        MdmGroupedColumn(count = 2) { index, shape ->
+                            when (index) {
+                                0 ->
+                                    InfoRow(
+                                        label = "Speed limit",
+                                        value = "Unlimited",
+                                        shape = shape,
+                                    )
+                                else ->
+                                    InfoRow(
+                                        label = "Connections per file",
+                                        value = "8",
+                                        shape = shape,
+                                    )
+                            }
                         }
-                        MdmSettingsSection.Appearance -> {
-                            InfoRow(
-                                label = "Theme",
-                                value = "System",
-                                shapes = ListItemDefaults.segmentedShapes(0, 1),
-                                colors = rowColors,
-                            )
+                    MdmSettingsSection.Appearance ->
+                        MdmGroupedColumn(count = 2) { index, shape ->
+                            when (index) {
+                                0 -> InfoRow(label = "Theme", value = "System", shape = shape)
+                                else ->
+                                    SwitchRow(
+                                        label = "Pure black (AMOLED)",
+                                        checked = amoled,
+                                        onCheckedChange = onAmoledChange,
+                                        shape = shape,
+                                    )
+                            }
                         }
-                        MdmSettingsSection.Browser -> {
-                            SwitchRow(
-                                label = "Block ads and trackers",
-                                checked = blockAds,
-                                onCheckedChange = { blockAds = it },
-                                shapes = ListItemDefaults.segmentedShapes(0, 2),
-                                colors = rowColors,
-                            )
-                            InfoRow(
-                                label = "Search engine",
-                                value = "Google",
-                                shapes = ListItemDefaults.segmentedShapes(1, 2),
-                                colors = rowColors,
-                            )
+                    MdmSettingsSection.Browser ->
+                        MdmGroupedColumn(count = 2) { index, shape ->
+                            when (index) {
+                                0 ->
+                                    SwitchRow(
+                                        label = "Block ads and trackers",
+                                        checked = blockAds,
+                                        onCheckedChange = { blockAds = it },
+                                        shape = shape,
+                                    )
+                                else ->
+                                    InfoRow(
+                                        label = "Search engine",
+                                        value = "Google",
+                                        shape = shape,
+                                    )
+                            }
                         }
-                        MdmSettingsSection.About -> {
-                            InfoRow(
-                                label = "Version",
-                                value = "0.6.0",
-                                shapes = ListItemDefaults.segmentedShapes(0, 2),
-                                colors = rowColors,
-                            )
-                            InfoRow(
-                                label = "Licence",
-                                value = "GPL-3.0",
-                                shapes = ListItemDefaults.segmentedShapes(1, 2),
-                                colors = rowColors,
-                            )
+                    MdmSettingsSection.About ->
+                        MdmGroupedColumn(count = 2) { index, shape ->
+                            when (index) {
+                                0 -> InfoRow(label = "Version", value = "0.6.0", shape = shape)
+                                else -> InfoRow(label = "Licence", value = "GPL-3.0", shape = shape)
+                            }
                         }
-                    }
                 }
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(MdmFabClearance))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InfoRow(
     label: String,
     value: String? = null,
     supporting: String? = null,
-    shapes: androidx.compose.material3.ListItemShapes,
-    colors: androidx.compose.material3.ListItemColors,
+    shape: Shape,
 ) {
-    SegmentedListItem(
-        shapes = shapes,
-        colors = colors,
-        supportingContent =
+    val colors = MaterialTheme.colorScheme
+    MdmCompactCard(shape = shape) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
-                {
-                    Text(
-                        supporting,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                null
-            },
-        trailingContent =
-            if (value != null) {
-                {
-                    Text(
-                        value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                    )
-                }
-            } else {
-                null
-            },
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+        if (value != null) {
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
     }
 }
 
@@ -275,37 +262,37 @@ private fun SwitchRow(
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    shapes: androidx.compose.material3.ListItemShapes,
-    colors: androidx.compose.material3.ListItemColors,
+    shape: Shape,
 ) {
-    SegmentedListItem(
+    MdmCompactCard(
         onClick = { onCheckedChange(!checked) },
         modifier =
             Modifier.semantics {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
             },
-        shapes = shapes,
-        colors = colors,
-        trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                thumbContent =
-                    if (checked) {
-                        {
-                            Icon(
-                                painterResource(R.drawable.glyph_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-            )
-        },
+        shape = shape,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            thumbContent =
+                if (checked) {
+                    {
+                        Icon(
+                            painterResource(R.drawable.glyph_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else {
+                    null
+                },
+        )
     }
 }

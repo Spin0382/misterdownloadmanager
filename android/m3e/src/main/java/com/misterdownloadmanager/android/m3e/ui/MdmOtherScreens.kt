@@ -16,11 +16,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -28,11 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 
 @Immutable
 data class MdmQueue(
@@ -71,70 +69,45 @@ fun MdmQueuesScreen(
             ) {
                 Spacer(Modifier.height(4.dp))
                 if (queues.isEmpty()) {
-                    EmptyQueues()
+                    EmptyQueues(onAddLink = onAddLink)
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        queues.forEach { queue ->
-                            QueueRow(
-                                queue = queue,
-                                onStart = { onStart(queue) },
-                                onStop = { onStop(queue) },
-                            )
-                        }
+                    MdmGroupedColumn(count = queues.size) { index, shape ->
+                        val queue = queues[index]
+                        QueueRow(
+                            queue = queue,
+                            shape = shape,
+                            onStart = { onStart(queue) },
+                            onStop = { onStop(queue) },
+                        )
                     }
                 }
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(MdmFabClearance))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EmptyQueues() {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = colors.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = MaterialShapes.Cookie6Sided.toShape(),
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.glyph_queues),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-            Text(
-                "No queues yet",
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-    }
+private fun EmptyQueues(onAddLink: () -> Unit) {
+    MdmEmptyState(
+        icon = R.drawable.glyph_queues,
+        title = "No queues yet",
+        subtitle = "Add a link to start a queue.",
+        buttonLabel = "Add link",
+        onButtonClick = onAddLink,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueRow(
     queue: MdmQueue,
+    shape: Shape,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard {
+    MdmCompactCard(shape = shape) {
         Surface(
             modifier = Modifier.size(36.dp),
             shape =
@@ -159,7 +132,7 @@ private fun QueueRow(
             Text(queue.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 "${queue.count} " + (if (queue.count == 1) "download" else "downloads"),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color = colors.onSurfaceVariant,
             )
         }

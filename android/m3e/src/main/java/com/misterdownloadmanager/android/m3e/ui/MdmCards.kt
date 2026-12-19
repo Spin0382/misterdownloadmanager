@@ -1,20 +1,78 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+
+/** Clearance under scrollable content so the round FAB never covers the last card. */
+internal val MdmFabClearance = 136.dp
+
+/**
+ * The grouped-list shape: 20dp on the outer corners of the block, 4dp elsewhere. Rows sit 2dp
+ * apart on `surface`, with no dividers or borders.
+ */
+fun mdmGroupedShape(index: Int, count: Int): Shape =
+    when {
+        count <= 1 -> RoundedCornerShape(20.dp)
+        index == 0 ->
+            RoundedCornerShape(
+                topStart = 20.dp,
+                topEnd = 20.dp,
+                bottomStart = 4.dp,
+                bottomEnd = 4.dp,
+            )
+        index == count - 1 ->
+            RoundedCornerShape(
+                topStart = 4.dp,
+                topEnd = 4.dp,
+                bottomStart = 20.dp,
+                bottomEnd = 20.dp,
+            )
+        else -> RoundedCornerShape(4.dp)
+    }
+
+/** A vertical group of rows with the grouped-list shapes and 2dp gaps between them. */
+@Composable
+fun MdmGroupedColumn(
+    count: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.(index: Int, shape: Shape) -> Unit,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        repeat(count) { index -> content(index, mdmGroupedShape(index, count)) }
+    }
+}
 
 /** The compact tonal card the redesigned lists use: one row, tight padding, one 20dp shape. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -39,5 +97,60 @@ internal fun MdmCompactCard(
         Surface(onClick = onClick, modifier = modifier, shape = shape, color = color) { row() }
     } else {
         Surface(modifier = modifier, shape = shape, color = color) { row() }
+    }
+}
+
+/** Centred empty state: a big icon in a soft diamond, bold title, short subtitle and tonal action. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun MdmEmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    subtitle: String,
+    buttonLabel: String,
+    onButtonClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(80.dp),
+            shape = MaterialShapes.Cookie4Sided.toShape(),
+            color = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp),
+                )
+            }
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Button(
+            onClick = onButtonClick,
+            colors = ButtonDefaults.filledTonalButtonColors(),
+            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+        ) {
+            Text(buttonLabel, style = MaterialTheme.typography.labelLargeEmphasized)
+        }
     }
 }

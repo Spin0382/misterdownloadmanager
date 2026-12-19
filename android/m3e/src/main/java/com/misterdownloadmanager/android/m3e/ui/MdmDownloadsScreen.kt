@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -41,10 +43,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 
 enum class MdmDownloadStatus { Active, Queued, Paused, Done, Failed }
 
@@ -113,7 +117,12 @@ fun MdmDownloadsScreen(
                                     softWrap = false,
                                 )
                             },
-                            shapes = FilterChipDefaults.shapes(),
+                            shapes =
+                                FilterChipDefaults.shapes(
+                                    shape = RoundedCornerShape(14.dp),
+                                    selectedShape = CircleShape,
+                                    pressedShape = RoundedCornerShape(14.dp),
+                                ),
                             colors =
                                 FilterChipDefaults.filterChipColors(
                                     containerColor = colors.surface,
@@ -132,27 +141,28 @@ fun MdmDownloadsScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 if (items.isEmpty()) {
-                    Text(
-                        "No downloads.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    MdmEmptyState(
+                        icon = R.drawable.glyph_download,
+                        title = "No downloads",
+                        subtitle = "Add a link or share one to start downloading.",
+                        buttonLabel = "Add link",
+                        onButtonClick = onAddLink,
                     )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items.forEach { item ->
-                            DownloadRow(
-                                item = item,
-                                onClick = { onItemClick(item) },
-                                onAction = { onItemAction(item) },
-                                onOpen = { onOpen(item) },
-                                onShare = { onShare(item) },
-                                onOpenFolder = { onOpenFolder(item) },
-                            )
-                        }
+                    MdmGroupedColumn(count = items.size) { index, shape ->
+                        val item = items[index]
+                        DownloadRow(
+                            item = item,
+                            shape = shape,
+                            onClick = { onItemClick(item) },
+                            onAction = { onItemAction(item) },
+                            onOpen = { onOpen(item) },
+                            onShare = { onShare(item) },
+                            onOpenFolder = { onOpenFolder(item) },
+                        )
                     }
                 }
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(MdmFabClearance))
             }
         }
     }
@@ -162,6 +172,7 @@ fun MdmDownloadsScreen(
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
+    shape: Shape,
     onClick: () -> Unit,
     onAction: () -> Unit,
     onOpen: () -> Unit,
@@ -186,17 +197,18 @@ private fun DownloadRow(
             else -> R.drawable.glyph_download
         }
     val badgePolygon =
-        remember(item.kind) {
-            when (item.kind) {
-                "video" -> MaterialShapes.Cookie9Sided
-                "torrent" -> MaterialShapes.Cookie4Sided
-                "gallery" -> MaterialShapes.Flower
-                else -> MaterialShapes.Cookie12Sided
+        remember(item.status) {
+            when (item.status) {
+                MdmDownloadStatus.Active -> MaterialShapes.Cookie9Sided
+                MdmDownloadStatus.Queued, MdmDownloadStatus.Paused -> MaterialShapes.Cookie12Sided
+                MdmDownloadStatus.Done -> MaterialShapes.Clover4Leaf
+                MdmDownloadStatus.Failed -> MaterialShapes.Cookie6Sided
             }
         }
     val badgeShape = badgePolygon.toShape()
     MdmCompactCard(
         onClick = onClick,
+        shape = shape,
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
     ) {
         Surface(
@@ -225,7 +237,7 @@ private fun DownloadRow(
             )
             Text(
                 item.detail,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color =
                     when (item.status) {
                         MdmDownloadStatus.Failed -> colors.error

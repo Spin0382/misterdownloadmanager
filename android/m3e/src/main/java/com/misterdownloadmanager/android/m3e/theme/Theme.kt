@@ -27,9 +27,10 @@ val MdmShapes: Shapes =
 @Composable
 fun MdmTheme(
     dark: Boolean = isSystemInDarkTheme(),
+    amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (dark) DarkColors else LightColors
+    val colors = if (!dark) LightColors else if (amoled) DarkAmoledColors else DarkColors
     MaterialExpressiveTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),

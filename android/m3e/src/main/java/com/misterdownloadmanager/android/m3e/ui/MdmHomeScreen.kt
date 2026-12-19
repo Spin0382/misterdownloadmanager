@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmNumeral
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 
 /** What the Home dashboard shows, all passed in: previews render it with no clock or device. */
 @Immutable
@@ -108,13 +109,13 @@ fun MdmHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (state.allDone) {
-                    IdleCard()
+                    IdleCard(onAddLink = onAddLink)
                 } else {
                     DownloadingCard(state = state, onPauseAll = onPauseAll)
                 }
                 CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
                 FactsSection(state = state)
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(MdmFabClearance))
             }
         }
     }
@@ -154,7 +155,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         unit,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.mdmTnum(),
                         modifier = Modifier.alignByBaseline(),
                     )
                 }
@@ -175,18 +176,27 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text("${state.running} running", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "${state.running} running",
+                        style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                    )
                     if (state.paused > 0) {
-                        Text("${state.paused} paused", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${state.paused} paused",
+                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                        )
                     }
                     if (state.waitingInQueue > 0) {
                         Text(
                             "${state.waitingInQueue} queued",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
                     if (state.summary.isNotBlank()) {
-                        Text(state.summary, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            state.summary,
+                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                        )
                     }
                 }
                 Button(
@@ -210,48 +220,15 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun IdleCard() {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        color = colors.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = MaterialShapes.SoftBurst.toShape(),
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.glyph_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Everything is downloaded",
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    "Add a link to start another download.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-    }
+private fun IdleCard(onAddLink: () -> Unit) {
+    MdmEmptyState(
+        icon = R.drawable.glyph_check,
+        title = "Everything is downloaded",
+        subtitle = "Add a link to start another download.",
+        buttonLabel = "Add link",
+        onButtonClick = onAddLink,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -279,7 +256,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 "Failed",
                 state.failed,
                 colors.error,
-                MaterialShapes.Cookie4Sided,
+                MaterialShapes.Cookie6Sided,
             ),
         )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -288,21 +265,20 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
             style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rows.forEach { row ->
-                MdmCompactCard(onClick = onOpenDownloads) {
-                    StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
-                    Text(
-                        row.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        row.value.toString(),
-                        style =
-                            MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(weight = 700),
-                    )
-                }
+        MdmGroupedColumn(count = rows.size) { index, shape ->
+            val row = rows[index]
+            MdmCompactCard(onClick = onOpenDownloads, shape = shape) {
+                StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
+                Text(
+                    row.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    row.value.toString(),
+                    style =
+                        MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(weight = 700),
+                )
             }
         }
     }
@@ -361,7 +337,7 @@ private fun FactsSection(state: MdmHomeState) {
                             )
                             Text(
                                 fact.value,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleSmall.mdmTnum(),
                             )
                         }
                     }
