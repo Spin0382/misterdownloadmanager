@@ -103,6 +103,11 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Keep private-window downloads in the list", "keep_private_downloads"),
                 SettingSpec.Toggle("Record download statistics", "stats_record"),
                 SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
+                SettingSpec.Toggle("Start with the system", "launch_on_startup"),
+                SettingSpec.Toggle("Minimize to the notification area", "minimize_to_tray"),
+                SettingSpec.Toggle("Close to the notification area", "close_to_tray"),
+                SettingSpec.Toggle("Tray panel on click", "tray_panel"),
+                SettingSpec.Toggle("Advanced integration", "advanced_integration"),
             ),
         MdmSettingsSection.Connection to
             listOf(
@@ -115,6 +120,10 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Number("Download limit (MB)", "limits_mb"),
                 SettingSpec.Number("Every (hours)", "limits_hours"),
                 SettingSpec.Toggle("Passive FTP", "ftp_passive"),
+                SettingSpec.Toggle("Allow more than 32 connections", "many_connections"),
+                SettingSpec.Toggle("Limit only while active", "global_only_active"),
+                SettingSpec.Toggle("Turn on limiter at startup", "limiter_on_startup"),
+                SettingSpec.Toggle("DNS fallback", "dns_fallback"),
             ),
         MdmSettingsSection.Torrents to
             listOf(
@@ -130,6 +139,14 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Number("Share ratio (%)", "torrent_stop_ratio"),
                 SettingSpec.Toggle("Pause on metered networks", "torrent_metered_pause"),
                 SettingSpec.Toggle("Add public trackers", "torrent_public_trackers"),
+                SettingSpec.Toggle("Stop after a time", "torrent_stop_minutes_on"),
+                SettingSpec.Number("Stop after (minutes)", "torrent_stop_minutes"),
+                SettingSpec.Toggle("Stop after seeds", "torrent_stop_seeds_on"),
+                SettingSpec.Number("Stop after (seeds)", "torrent_stop_seeds"),
+                SettingSpec.Toggle("Create a folder per torrent", "torrent_create_folder"),
+                SettingSpec.Toggle("Stop idle torrents", "torrent_stop_idle"),
+                SettingSpec.Toggle("Use proxy for torrents", "torrent_proxy"),
+                SettingSpec.Toggle("Quiet torrent watch folder", "torrent_watch_quiet"),
             ),
         MdmSettingsSection.Videos to
             listOf(
@@ -150,6 +167,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
             listOf(
                 SettingSpec.Toggle("Check links when they arrive", "grabber_check"),
                 SettingSpec.Toggle("Hide web pages", "grabber_hide_pages"),
+                SettingSpec.Toggle("Add files of a page", "add_url_page_files"),
                 SettingSpec.Number("Subfolder depth", "grabber_depth"),
             ),
         MdmSettingsSection.Proxy to
