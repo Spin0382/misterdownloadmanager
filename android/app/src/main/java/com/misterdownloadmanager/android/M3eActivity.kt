@@ -366,6 +366,13 @@ class M3eActivity : ComponentActivity() {
                     onThemeModeChange = onThemeModeChange,
                     settings = settings.value,
                     onSettingChange = { key, value -> setSetting(key, value) },
+                    onImportSettings = { raw ->
+                        executor.execute {
+                            UiEngine.ask(JSONObject().put("action", "import_settings").put("url", raw).toString())
+                            val sj = UiEngine.ask("""{"query":"settings"}""")
+                            runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
+                        }
+                    },
                     browserAdBlock = Browser.adBlock,
                     onBrowserAdBlockChange = {
                         Browser.set("adblock", if (it) "1" else "0")

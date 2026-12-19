@@ -3,6 +3,8 @@ package com.misterdownloadmanager.android.m3e.ui
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -60,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
@@ -124,6 +129,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Limit only while active", "global_only_active"),
                 SettingSpec.Toggle("Turn on limiter at startup", "limiter_on_startup"),
                 SettingSpec.Toggle("DNS fallback", "dns_fallback"),
+                SettingSpec.Text("User-Agent", "user_agent"),
             ),
         MdmSettingsSection.Torrents to
             listOf(
@@ -154,6 +160,8 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Split into chapters", "video_split_chapters"),
                 SettingSpec.Toggle("Thumbnail as audio cover", "video_cover"),
                 SettingSpec.Toggle("Video download panel", "video_panel"),
+                SettingSpec.Toggle("Use yt-dlp config", "ytdlp_config"),
+                SettingSpec.Text("Audio language", "video_sound_language"),
             ),
         MdmSettingsSection.Archives to
             listOf(
@@ -162,6 +170,8 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Extract in place", "extract_in_place"),
                 SettingSpec.Toggle("Test archives after download", "test_archives"),
                 SettingSpec.Number("Test archives larger than (GB)", "test_archives_gb"),
+                SettingSpec.Text("Archive passwords", "archive_passwords"),
+                SettingSpec.Text("7-Zip path", "seven_zip_path"),
             ),
         MdmSettingsSection.Grabber to
             listOf(
@@ -169,6 +179,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Hide web pages", "grabber_hide_pages"),
                 SettingSpec.Toggle("Add files of a page", "add_url_page_files"),
                 SettingSpec.Number("Subfolder depth", "grabber_depth"),
+                SettingSpec.Text("Only these file types", "grabber_types"),
             ),
         MdmSettingsSection.Proxy to
             listOf(
@@ -180,6 +191,8 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Text("Host", "proxy_host"),
                 SettingSpec.Text("Port", "proxy_port"),
                 SettingSpec.Text("User", "proxy_user"),
+                SettingSpec.Number("Proxy mode (0 none, 1 system, 2 script, 3 manual)", "proxy_mode"),
+                SettingSpec.Text("Script address", "proxy_script"),
             ),
     )
 
@@ -227,7 +240,28 @@ fun MdmSettingsScreen(
     onSettingChange: (String, String) -> Unit = { _, _ -> },
     browserAdBlock: Boolean = true,
     onBrowserAdBlockChange: (Boolean) -> Unit = {},
+    onImportSettings: (String) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val exportSettings =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null && settings != null) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                        it.write(settings.toString(2))
+                    }
+                }
+            }
+        }
+    val importSettings =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val text = runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+                if (!text.isNullOrBlank()) onImportSettings(text)
+            }
+        }
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -451,7 +485,7 @@ fun MdmSettingsScreen(
                         }
                     MdmSettingsSection.Notifications -> NotificationSettingsPage()
                     MdmSettingsSection.Logins ->
-                        CountPage("Saved logins", "site_logins", settings)
+                        LoginsPage(settings, onSettingChange)
                     MdmSettingsSection.Accounts ->
                         CountPage("Debrid accounts", "debrid_accounts", settings)
                     MdmSettingsSection.SiteRules ->
@@ -461,17 +495,39 @@ fun MdmSettingsScreen(
                     MdmSettingsSection.Transfer ->
                         MdmGroupedColumn(count = 2) { index, shape ->
                             if (index == 0) {
-                                InfoRow(
-                                    label = "Download list backup",
-                                    supporting = "Export and import from the desktop app",
+                                MdmCompactCard(
+                                    onClick = { exportSettings.launch("mdm-settings.json") },
                                     shape = shape,
-                                )
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.glyph_share),
+                                        contentDescription = null,
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        "Export settings",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             } else {
-                                InfoRow(
-                                    label = "Settings backup",
-                                    supporting = "Kept in the app's data folder",
+                                MdmCompactCard(
+                                    onClick = { importSettings.launch(arrayOf("application/json", "text/plain", "*/*")) },
                                     shape = shape,
-                                )
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.glyph_folder),
+                                        contentDescription = null,
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        "Import settings",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
                         }
                     else -> {
@@ -597,6 +653,95 @@ private fun TextSetting(
     }
 }
 
+
+@Composable
+private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val logins = settings?.optJSONArray("site_logins") ?: JSONArray()
+    var showDialog by remember { mutableStateOf(false) }
+    var site by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    fun save(arr: JSONArray) = onSettingChange("site_logins", arr.toString())
+    MdmGroupedColumn(count = logins.length() + 1) { index, shape ->
+        if (index == logins.length()) {
+            MdmCompactCard(onClick = { site = ""; user = ""; pass = ""; showDialog = true }, shape = shape) {
+                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                Text("Add login", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            }
+        } else {
+            val entry = logins.optJSONArray(index)
+            val host = entry?.optString(0).orEmpty()
+            val who = entry?.optString(1).orEmpty()
+            MdmCompactCard(shape = shape) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                    if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                IconButton(
+                    onClick = {
+                        val next = JSONArray()
+                        for (j in 0 until logins.length()) if (j != index) next.put(logins.get(j))
+                        save(next)
+                    },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = "Delete login", tint = colors.error, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Add login") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple(site, "Site", { v: String -> site = v }),
+                        Triple(user, "Username", { v: String -> user = v }),
+                        Triple(pass, "Password", { v: String -> pass = v }),
+                    ).forEach { (value, label, change) ->
+                        TextField(
+                            value = value,
+                            onValueChange = change,
+                            placeholder = { Text(label) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = colors.surfaceContainerHigh,
+                                unfocusedContainerColor = colors.surfaceContainerHigh,
+                                disabledContainerColor = colors.surfaceContainerHigh,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                cursorColor = colors.primary,
+                                focusedTextColor = colors.onSurface,
+                                unfocusedTextColor = colors.onSurface,
+                                focusedPlaceholderColor = colors.onSurfaceVariant,
+                                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = site.isNotBlank(),
+                    onClick = {
+                        val next = JSONArray()
+                        for (j in 0 until logins.length()) next.put(logins.get(j))
+                        next.put(JSONArray().put(site.trim()).put(user).put(pass))
+                        save(next)
+                        showDialog = false
+                    },
+                ) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } },
+        )
+    }
+}
 
 @Composable
 private fun CountPage(label: String, key: String, settings: JSONObject?) {

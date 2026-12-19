@@ -12323,6 +12323,18 @@ impl App {
                 Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
             }
         }
+        if ui && cmd.action.as_deref() == Some("import_settings") {
+            let raw = cmd.url.as_deref().unwrap_or_default();
+            match serde_json::from_str::<crate::settings::Settings>(raw) {
+                Ok(new_settings) => {
+                    self.settings = new_settings;
+                    self.dirty = true;
+                    let _ = self.settings.for_disk();
+                    return line(&ipc::api::ActAnswer::default());
+                }
+                Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
+            }
+        }
         if ui && cmd.action.as_deref() == Some("new_queue") {
             let name = cmd.queue.clone().unwrap_or_default().trim().to_owned();
             if name.is_empty() {
