@@ -1,6 +1,8 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,12 +37,12 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 
-enum class MdmSettingsSection(val title: String) {
-    Downloads("Downloads"),
-    Connection("Connection"),
-    Appearance("Appearance"),
-    Browser("Browser"),
-    About("About"),
+enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
+    Downloads("Downloads", R.drawable.glyph_download),
+    Connection("Connection", R.drawable.glyph_wifi),
+    Appearance("Appearance", R.drawable.glyph_sun),
+    Browser("Browser", R.drawable.glyph_globe),
+    About("About", R.drawable.glyph_info),
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -58,17 +61,6 @@ fun MdmSettingsScreen(
         ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerHigh)
 
     if (section == null) {
-        val summaries =
-            mapOf(
-                MdmSettingsSection.Downloads to
-                    if (askWhereToSave) "Asks where to save"
-                    else "Download/MisterDownloadManager",
-                MdmSettingsSection.Connection to "Unlimited speed, 8 connections",
-                MdmSettingsSection.Appearance to "System theme",
-                MdmSettingsSection.Browser to
-                    (if (blockAds) "Blocking on, Google" else "Blocking off, Google"),
-                MdmSettingsSection.About to "Version 0.6.0",
-            )
         MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
             Column(
                 modifier =
@@ -95,12 +87,21 @@ fun MdmSettingsScreen(
                                         MdmSettingsSection.entries.size,
                                     ),
                                 colors = rowColors,
-                                supportingContent = {
-                                    Text(
-                                        summaries.getValue(item),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant,
-                                    )
+                                leadingContent = {
+                                    Surface(
+                                        modifier = Modifier.size(36.dp),
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = colors.secondaryContainer,
+                                        contentColor = colors.onSecondaryContainer,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painterResource(item.icon),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
                                 },
                                 trailingContent = {
                                     Icon(

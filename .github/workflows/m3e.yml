@@ -50,6 +50,7 @@ permissions:
 
 env:
   GRADLE_VERSION: "9.9.4"
+  NDK_VERSION: "28.2.13676358"
 
 jobs:
   screens:
@@ -107,3 +108,69 @@ jobs:
             android/app/src/**/reference
             android/app/build/reports/tests
           if-no-files-found: warn
+
+  # Manual runs also leave an installable debug APK for a real phone (arm64-v8a): the full
+  # edition with its Rust engine and helper programs, built with the quick android-dev profile.
+  # Install it and open the prototype with:
+  #   adb install -r app-full-debug.apk
+  #   adb shell am start -n com.misterdownloadmanager.android.debug/com.misterdownloadmanager.android.M3eActivity
+  apk:
+    name: M3E debug APK (arm64-v8a)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: false
+
+      - name: SDK, NDK and Rust
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Linux packages
+        timeout-minutes: 20
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libclang-dev
+
+      - uses: ./.github/actions/ffmpeg-android
+        with:
+          abis: arm64-v8a
+
+      - name: Build debug APK
+        run: >-
+          gradle -p android assembleFullDebug
+          -Pmdm.abis=arm64-v8a
+          -Pmdm.cargoProfile=android-dev
+          --console=plain --no-daemon
+
+      - name: Verify APK
+        run: |
+          apk=android/app/build/outputs/apk/full/debug/app-full-debug.apk
+          ls -lh "$apk"
+          unzip -l "$apk" | grep -q "lib/arm64-v8a/libmdm.so"
+          unzip -l "$apk" | grep -q "lib/arm64-v8a/libffmpeg.so"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m3e-debug-apk-arm64
+          path: android/app/build/outputs/apk/full/debug/app-full-debug.apk
+          if-no-files-found: error
+          retention-days: 14
