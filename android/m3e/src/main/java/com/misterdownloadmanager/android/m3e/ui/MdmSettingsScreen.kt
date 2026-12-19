@@ -79,9 +79,10 @@ enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
 
 private sealed interface SettingSpec {
     val label: String
-    data class Toggle(override val label: String, val key: String) : SettingSpec
-    data class Number(override val label: String, val key: String) : SettingSpec
-    data class Text(override val label: String, val key: String) : SettingSpec
+    val key: String
+    data class Toggle(override val label: String, override val key: String) : SettingSpec
+    data class Number(override val label: String, override val key: String) : SettingSpec
+    data class Text(override val label: String, override val key: String) : SettingSpec
 }
 
 private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
