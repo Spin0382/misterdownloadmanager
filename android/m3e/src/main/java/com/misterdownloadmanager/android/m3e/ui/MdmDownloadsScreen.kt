@@ -94,7 +94,7 @@ fun MdmDownloadsScreen(
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally),
             ) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
@@ -117,7 +117,7 @@ fun MdmDownloadsScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 if (items.isEmpty()) {
                     Text(
                         "No downloads.",

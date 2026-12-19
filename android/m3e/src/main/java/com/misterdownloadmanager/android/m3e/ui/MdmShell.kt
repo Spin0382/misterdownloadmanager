@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -68,6 +69,8 @@ fun MdmShell(
     tab: MdmTab,
     onTab: (MdmTab) -> Unit,
     onAddLink: (() -> Unit)? = null,
+    back: (() -> Unit)? = null,
+    screenTitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val extra = MdmTheme.extraColors
@@ -76,21 +79,40 @@ fun MdmShell(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Image(
-                            painterResource(R.drawable.mdm_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(30.dp).clip(CircleShape),
-                        )
+                    if (back != null) {
                         Text(
-                            "Mister Download Manager",
-                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            screenTitle.orEmpty(),
+                            style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Image(
+                                painterResource(R.drawable.mdm_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(30.dp).clip(CircleShape),
+                            )
+                            Text(
+                                "Mister Download Manager",
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    if (back != null) {
+                        IconButton(onClick = back) {
+                            Icon(
+                                painterResource(R.drawable.glyph_back),
+                                contentDescription = "Back",
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

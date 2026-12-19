@@ -108,9 +108,8 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Spacer(Modifier.height(4.dp))
                 if (state.allDone) {
                     IdleCard()
                 } else {

@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -35,19 +34,100 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 
+enum class MdmSettingsSection(val title: String) {
+    Downloads("Downloads"),
+    Connection("Connection"),
+    Appearance("Appearance"),
+    Browser("Browser"),
+    About("About"),
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MdmSettingsScreen(
     onTab: (MdmTab) -> Unit = {},
+    startSection: MdmSettingsSection? = null,
 ) {
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
     var blockAds by rememberSaveable { mutableStateOf(true) }
+    var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
+    val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
     val rowColors =
         ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerHigh)
 
-    MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
+    if (section == null) {
+        val summaries =
+            mapOf(
+                MdmSettingsSection.Downloads to
+                    if (askWhereToSave) "Asks where to save"
+                    else "Download/MisterDownloadManager",
+                MdmSettingsSection.Connection to "Unlimited speed, 8 connections",
+                MdmSettingsSection.Appearance to "System theme",
+                MdmSettingsSection.Browser to
+                    (if (blockAds) "Blocking on, Google" else "Blocking off, Google"),
+                MdmSettingsSection.About to "Version 0.6.0",
+            )
+        MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(inner)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .widthIn(max = 560.dp)
+                            .align(Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Spacer(Modifier.height(4.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        MdmSettingsSection.entries.forEachIndexed { index, item ->
+                            SegmentedListItem(
+                                onClick = { sectionName = item.name },
+                                shapes =
+                                    ListItemDefaults.segmentedShapes(
+                                        index,
+                                        MdmSettingsSection.entries.size,
+                                    ),
+                                colors = rowColors,
+                                supportingContent = {
+                                    Text(
+                                        summaries.getValue(item),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                },
+                                trailingContent = {
+                                    Icon(
+                                        painterResource(R.drawable.glyph_chevron),
+                                        contentDescription = null,
+                                        tint = colors.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ) {
+                                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(96.dp))
+                }
+            }
+        }
+        return
+    }
+
+    MdmShell(
+        tab = MdmTab.Settings,
+        onTab = onTab,
+        back = { sectionName = null },
+        screenTitle = section.title,
+    ) { inner ->
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -60,101 +140,89 @@ fun MdmSettingsScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Spacer(Modifier.height(8.dp))
-                SettingsSection("Downloads") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        InfoRow(
-                            label = "Save to",
-                            supporting = "Download/MisterDownloadManager",
-                            shapes = ListItemDefaults.segmentedShapes(0, 3),
-                            colors = rowColors,
-                        )
-                        SwitchRow(
-                            label = "Ask where to save",
-                            checked = askWhereToSave,
-                            onCheckedChange = { askWhereToSave = it },
-                            shapes = ListItemDefaults.segmentedShapes(1, 3),
-                            colors = rowColors,
-                        )
-                        SwitchRow(
-                            label = "Download only on Wi-Fi",
-                            checked = wifiOnly,
-                            onCheckedChange = { wifiOnly = it },
-                            shapes = ListItemDefaults.segmentedShapes(2, 3),
-                            colors = rowColors,
-                        )
-                    }
-                }
-                SettingsSection("Connection") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        InfoRow(
-                            label = "Speed limit",
-                            value = "Unlimited",
-                            shapes = ListItemDefaults.segmentedShapes(0, 2),
-                            colors = rowColors,
-                        )
-                        InfoRow(
-                            label = "Connections per file",
-                            value = "8",
-                            shapes = ListItemDefaults.segmentedShapes(1, 2),
-                            colors = rowColors,
-                        )
-                    }
-                }
-                SettingsSection("Appearance") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        InfoRow(
-                            label = "Theme",
-                            value = "System",
-                            shapes = ListItemDefaults.segmentedShapes(0, 1),
-                            colors = rowColors,
-                        )
-                    }
-                }
-                SettingsSection("Browser") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        SwitchRow(
-                            label = "Block ads and trackers",
-                            checked = blockAds,
-                            onCheckedChange = { blockAds = it },
-                            shapes = ListItemDefaults.segmentedShapes(0, 2),
-                            colors = rowColors,
-                        )
-                        InfoRow(
-                            label = "Search engine",
-                            value = "Google",
-                            shapes = ListItemDefaults.segmentedShapes(1, 2),
-                            colors = rowColors,
-                        )
-                    }
-                }
-                SettingsSection("About") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        InfoRow(
-                            label = "Version",
-                            value = "0.6.0",
-                            shapes = ListItemDefaults.segmentedShapes(0, 1),
-                            colors = rowColors,
-                        )
+                Spacer(Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    when (section) {
+                        MdmSettingsSection.Downloads -> {
+                            InfoRow(
+                                label = "Save to",
+                                supporting = "Download/MisterDownloadManager",
+                                shapes = ListItemDefaults.segmentedShapes(0, 3),
+                                colors = rowColors,
+                            )
+                            SwitchRow(
+                                label = "Ask where to save",
+                                checked = askWhereToSave,
+                                onCheckedChange = { askWhereToSave = it },
+                                shapes = ListItemDefaults.segmentedShapes(1, 3),
+                                colors = rowColors,
+                            )
+                            SwitchRow(
+                                label = "Download only on Wi-Fi",
+                                checked = wifiOnly,
+                                onCheckedChange = { wifiOnly = it },
+                                shapes = ListItemDefaults.segmentedShapes(2, 3),
+                                colors = rowColors,
+                            )
+                        }
+                        MdmSettingsSection.Connection -> {
+                            InfoRow(
+                                label = "Speed limit",
+                                value = "Unlimited",
+                                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                                colors = rowColors,
+                            )
+                            InfoRow(
+                                label = "Connections per file",
+                                value = "8",
+                                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                                colors = rowColors,
+                            )
+                        }
+                        MdmSettingsSection.Appearance -> {
+                            InfoRow(
+                                label = "Theme",
+                                value = "System",
+                                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                                colors = rowColors,
+                            )
+                        }
+                        MdmSettingsSection.Browser -> {
+                            SwitchRow(
+                                label = "Block ads and trackers",
+                                checked = blockAds,
+                                onCheckedChange = { blockAds = it },
+                                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                                colors = rowColors,
+                            )
+                            InfoRow(
+                                label = "Search engine",
+                                value = "Google",
+                                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                                colors = rowColors,
+                            )
+                        }
+                        MdmSettingsSection.About -> {
+                            InfoRow(
+                                label = "Version",
+                                value = "0.6.0",
+                                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                                colors = rowColors,
+                            )
+                            InfoRow(
+                                label = "Licence",
+                                value = "GPL-3.0",
+                                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                                colors = rowColors,
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(96.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
-        )
-        content()
     }
 }
 

@@ -12,6 +12,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmSettingsSection
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
@@ -138,4 +139,13 @@ fun SettingsLightPreview() {
 @Composable
 fun SettingsDarkPreview() {
     MdmTheme(dark = true) { MdmSettingsScreen() }
+}
+
+@PreviewTest
+@Preview(name = "Settings downloads", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsDownloadsPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(startSection = MdmSettingsSection.Downloads)
+    }
 }
