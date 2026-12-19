@@ -485,7 +485,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             background = k.ripple(Glyph(Glyph.Kind.TABS, k.text, k.dp(24)).let { g ->
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
             }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
-            contentDescription = tr("Tabs")
+            contentDescription = rs(R.string.browser_tabs)
             setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false, push = true) } }
         }
         tabsCell.addView(tabsButton, FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.CENTER))
@@ -1190,7 +1190,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val web = url.startsWith("http://") || url.startsWith("https://")
         sheet { s ->
             sheetRow(s, Glyph.Kind.ADD, rs(R.string.browser_new_tab)) { show(openTab(Browser.home, false, null)) }
-            sheetRow(s, Glyph.Kind.PRIVATE, tr("New private tab")) { show(openTab("", true, null)); address.requestFocus() }
+            sheetRow(s, Glyph.Kind.PRIVATE, rs(R.string.browser_new_private_tab)) { show(openTab("", true, null)); address.requestFocus() }
             sheetRow(s, Glyph.Kind.HOME, tr("Home")) { t?.let { load(it, Browser.home) } }
             if (web) {
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }

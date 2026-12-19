@@ -69,7 +69,7 @@ enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
     Torrents("Torrents", R.drawable.glyph_share),
     Videos("Videos", R.drawable.glyph_video),
     Archives("Archives", R.drawable.glyph_folder),
-    Grabber("Link grabber", R.drawable.glyph_globe),
+    Grabber("Link grabber", R.drawable.glyph_search),
     Browser("Browser", R.drawable.glyph_globe),
     Notifications("Notifications", R.drawable.glyph_info),
     Appearance("Appearance", R.drawable.glyph_sun),
