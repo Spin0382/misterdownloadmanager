@@ -74,6 +74,11 @@ enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
     Notifications("Notifications", R.drawable.glyph_info),
     Appearance("Appearance", R.drawable.glyph_sun),
     Proxy("Proxy / Socks", R.drawable.glyph_wifi),
+    Logins("Site logins", R.drawable.glyph_share),
+    Accounts("Accounts", R.drawable.glyph_info),
+    SiteRules("Site rules", R.drawable.glyph_globe),
+    Certs("Allowed certificates", R.drawable.glyph_check),
+    Transfer("Export and import", R.drawable.glyph_folder),
     About("About", R.drawable.glyph_info),
 }
 
@@ -160,10 +165,32 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
             ),
     )
 
+private val sectionKeywords: Map<MdmSettingsSection, List<String>> =
+    mapOf(
+        MdmSettingsSection.General to listOf("clipboard", "delete", "confirm", "popup", "statistics", "exit"),
+        MdmSettingsSection.Downloads to listOf("save to", "folder", "wifi", "save", "retry", "download"),
+        MdmSettingsSection.Connection to listOf("speed", "limit", "connections", "ftp", "proxy"),
+        MdmSettingsSection.Torrents to listOf("share", "dht", "upnp", "upload", "magnet", "torrent"),
+        MdmSettingsSection.Videos to listOf("chapters", "cover", "video"),
+        MdmSettingsSection.Archives to listOf("extract", "zip", "rar", "archive"),
+        MdmSettingsSection.Grabber to listOf("links", "grabber", "pages"),
+        MdmSettingsSection.Browser to listOf("ads", "trackers", "search engine", "adblock"),
+        MdmSettingsSection.Notifications to listOf("notifications", "sound"),
+        MdmSettingsSection.Appearance to listOf("theme", "amoled", "dark", "light", "black", "look"),
+        MdmSettingsSection.Proxy to listOf("proxy", "socks", "dns", "host", "port"),
+        MdmSettingsSection.Logins to listOf("logins", "password", "site"),
+        MdmSettingsSection.Accounts to listOf("accounts", "debrid"),
+        MdmSettingsSection.SiteRules to listOf("rules", "site"),
+        MdmSettingsSection.Certs to listOf("certificates", "certs", "https"),
+        MdmSettingsSection.Transfer to listOf("export", "import", "backup"),
+        MdmSettingsSection.About to listOf("version", "license", "updates", "about"),
+    )
+
 private fun sectionMatches(section: MdmSettingsSection, query: String): Boolean {
     val q = query.trim()
     if (q.isEmpty()) return true
     if (section.title.contains(q, ignoreCase = true)) return true
+    if (sectionKeywords[section].orEmpty().any { it.contains(q, ignoreCase = true) }) return true
     return sectionSpecs[section].orEmpty().any {
         it.label.contains(q, ignoreCase = true) || it.key.contains(q, ignoreCase = true)
     }
@@ -397,6 +424,30 @@ fun MdmSettingsScreen(
                             }
                         }
                     MdmSettingsSection.Notifications -> NotificationSettingsPage()
+                    MdmSettingsSection.Logins ->
+                        CountPage("Saved logins", "site_logins", settings)
+                    MdmSettingsSection.Accounts ->
+                        CountPage("Debrid accounts", "debrid_accounts", settings)
+                    MdmSettingsSection.SiteRules ->
+                        CountPage("Site rules", "site_rules", settings)
+                    MdmSettingsSection.Certs ->
+                        CountPage("Allowed certificates", "allowed_certs", settings)
+                    MdmSettingsSection.Transfer ->
+                        MdmGroupedColumn(count = 2) { index, shape ->
+                            if (index == 0) {
+                                InfoRow(
+                                    label = "Download list backup",
+                                    supporting = "Export and import from the desktop app",
+                                    shape = shape,
+                                )
+                            } else {
+                                InfoRow(
+                                    label = "Settings backup",
+                                    supporting = "Kept in the app's data folder",
+                                    shape = shape,
+                                )
+                            }
+                        }
                     else -> {
                         val specs = sectionSpecs[section].orEmpty()
                         MdmGroupedColumn(count = specs.size) { index, shape ->
@@ -517,6 +568,15 @@ private fun TextSetting(
                 tint = colors.primary,
             )
         }
+    }
+}
+
+
+@Composable
+private fun CountPage(label: String, key: String, settings: JSONObject?) {
+    val count = settings?.optJSONArray(key)?.length() ?: 0
+    MdmGroupedColumn(count = 1) { _, shape ->
+        InfoRow(label = label, value = count.toString(), shape = shape)
     }
 }
 
