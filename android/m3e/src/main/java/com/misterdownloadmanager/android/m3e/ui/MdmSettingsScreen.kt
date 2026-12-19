@@ -361,7 +361,7 @@ fun MdmSettingsScreen(
                 Spacer(Modifier.height(4.dp))
                 when (section) {
                     MdmSettingsSection.Downloads ->
-                        MdmGroupedColumn(count = 9) { index, shape ->
+                        MdmGroupedColumn(count = 17) { index, shape ->
                             when (index) {
                                 0 ->
                                     InfoRow(
@@ -388,7 +388,15 @@ fun MdmSettingsScreen(
                                 5 -> ToggleSetting(SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"), settings, onSettingChange, shape)
                                 6 -> ToggleSetting(SettingSpec.Toggle("One folder for all downloads", "one_folder"), settings, onSettingChange, shape)
                                 7 -> ToggleSetting(SettingSpec.Toggle("Show download progress window", "show_progress"), settings, onSettingChange, shape)
-                                else -> NumberSetting(SettingSpec.Number("Retries for failed downloads", "retry_failed"), settings, onSettingChange, shape)
+                                8 -> NumberSetting(SettingSpec.Number("Retries for failed downloads", "retry_failed"), settings, onSettingChange, shape)
+                                9 -> ToggleSetting(SettingSpec.Toggle("Minimized progress window", "show_progress_minimized"), settings, onSettingChange, shape)
+                                10 -> ToggleSetting(SettingSpec.Toggle("Stack download windows", "stack_download_windows"), settings, onSettingChange, shape)
+                                11 -> ToggleSetting(SettingSpec.Toggle("Detailed progress", "progress_details"), settings, onSettingChange, shape)
+                                12 -> ToggleSetting(SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"), settings, onSettingChange, shape)
+                                13 -> ToggleSetting(SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"), settings, onSettingChange, shape)
+                                14 -> ToggleSetting(SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"), settings, onSettingChange, shape)
+                                15 -> ToggleSetting(SettingSpec.Toggle("Set creation date", "set_creation_date"), settings, onSettingChange, shape)
+                                else -> ToggleSetting(SettingSpec.Toggle("Mark downloaded files", "mark_downloads"), settings, onSettingChange, shape)
                             }
                         }
                     MdmSettingsSection.Appearance ->

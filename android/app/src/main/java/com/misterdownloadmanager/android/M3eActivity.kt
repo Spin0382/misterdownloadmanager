@@ -17,9 +17,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -191,9 +193,19 @@ class M3eActivity : ComponentActivity() {
             .onFailure { Toast.makeText(this, it.message ?: "Can't open", Toast.LENGTH_SHORT).show() }
     }
 
-    private fun addLink(url: String): String? {
-        val cmd = JSONObject().put("url", url).put("silent", true).toString()
-        val answer = UiEngine.ask(cmd)
+    private fun addLink(
+        url: String,
+        name: String = "",
+        later: Boolean = false,
+        queue: String? = null,
+    ): String? {
+        val obj = JSONObject().put("url", url).put("silent", !later)
+        if (name.isNotBlank()) obj.put("name", name.trim())
+        if (later) {
+            obj.put("later", true)
+            if (!queue.isNullOrBlank()) obj.put("queue", queue)
+        }
+        val answer = UiEngine.ask(obj.toString())
         val root = runCatching { JSONObject(answer) }.getOrNull() ?: return "No answer from the engine"
         return if (root.has("error")) root.optString("error") else null
     }
@@ -371,9 +383,10 @@ class M3eActivity : ComponentActivity() {
 
         if (showAdd) {
             AddLinkDialog(
+                queues = ui.queues.map { it.name },
                 onDismiss = { showAdd = false },
-                onAdd = { url ->
-                    val why = addLink(url)
+                onAdd = { url, name, later, queue ->
+                    val why = addLink(url, name, later, queue)
                     if (why == null) {
                         refreshNow()
                         showAdd = false
@@ -551,8 +564,15 @@ class M3eActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
+private fun AddLinkDialog(
+    queues: List<String>,
+    onDismiss: () -> Unit,
+    onAdd: (String, String, Boolean, String?) -> String?,
+) {
     var url by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var later by remember { mutableStateOf(false) }
+    var queue by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -561,7 +581,7 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
         if (link.isEmpty()) {
             error = "Enter a link"
         } else {
-            val why = onAdd(link)
+            val why = onAdd(link, name, later, queue)
             if (why == null) onDismiss() else error = why
         }
     }
@@ -630,6 +650,70 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
                     ),
                 modifier = Modifier.fillMaxWidth(),
             )
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = { Text("File name (optional)") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceContainerHigh,
+                        unfocusedContainerColor = colors.surfaceContainerHigh,
+                        disabledContainerColor = colors.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        cursorColor = colors.primary,
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedPlaceholderColor = colors.onSurfaceVariant,
+                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(false to "Start now", true to "Download later").forEach { (value, label) ->
+                    val selected = later == value
+                    Surface(
+                        onClick = { later = value },
+                        shape = RoundedCornerShape(percent = 50),
+                        color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+            if (later && queues.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    queues.forEach { q ->
+                        val selected = (queue ?: queues.first()) == q
+                        Surface(
+                            onClick = { queue = q },
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        ) {
+                            Text(
+                                q,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+            }
             error?.let {
                 Text(
                     it,
