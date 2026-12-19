@@ -1,10 +1,11 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,7 +66,7 @@ data class MdmDownload(
 
 private val MdmFilters = listOf("All", "Unfinished", "Finished", "Failed")
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MdmDownloadsScreen(
     items: List<MdmDownload>,
@@ -102,13 +103,12 @@ fun MdmDownloadsScreen(
                         .align(Alignment.CenterHorizontally),
             ) {
                 Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                val colors = MaterialTheme.colorScheme
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val colors = MaterialTheme.colorScheme
                     MdmFilters.forEach { filter ->
                         FilterChip(
                             selected = filter == selectedFilter,

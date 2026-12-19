@@ -76,6 +76,7 @@ fun MdmSettingsScreen(
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = section != null) { sectionName = null }
+    BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
 
     if (section == null) {
         MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->

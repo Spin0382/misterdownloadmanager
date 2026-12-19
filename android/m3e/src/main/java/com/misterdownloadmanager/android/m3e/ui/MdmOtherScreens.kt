@@ -37,6 +37,7 @@ data class MdmQueue(
     val name: String,
     val running: Boolean,
     val count: Int,
+    val items: List<String> = emptyList(),
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -135,10 +136,13 @@ private fun QueueRow(
         ) {
             Text(queue.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                ("${queue.count} " + (if (queue.count == 1) "download" else "downloads"))
+                (("${queue.count} " + (if (queue.count == 1) "download" else "downloads")) +
+                    if (queue.items.isNotEmpty()) " · " + queue.items.take(2).joinToString(", ") else "")
                     .ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
         if (queue.running) {

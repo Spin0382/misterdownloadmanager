@@ -441,11 +441,20 @@ class M3eActivity : ComponentActivity() {
         root.optJSONArray("queues")?.let { qa ->
             for (i in 0 until qa.length()) {
                 val q = qa.optJSONObject(i) ?: continue
+                val ids = q.optJSONArray("ids")
+                val names = ArrayList<String>()
+                if (ids != null) {
+                    for (j in 0 until ids.length()) {
+                        val id = ids.optLong(j).toInt()
+                        downloads.firstOrNull { it.id == id }?.let { names.add(it.name) }
+                    }
+                }
                 queues.add(
                     MdmQueue(
                         name = q.optString("name"),
                         running = q.optBoolean("running"),
-                        count = q.optJSONArray("ids")?.length() ?: 0,
+                        count = ids?.length() ?: 0,
+                        items = names,
                     )
                 )
             }
