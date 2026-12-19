@@ -1,5 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -46,7 +45,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
-import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 
 enum class MdmDownloadStatus { Active, Queued, Paused, Done, Failed }
 
@@ -102,6 +100,7 @@ fun MdmDownloadsScreen(
                             .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    val colors = MaterialTheme.colorScheme
                     MdmFilters.forEach { filter ->
                         FilterChip(
                             selected = filter == selectedFilter,
@@ -115,6 +114,19 @@ fun MdmDownloadsScreen(
                                 )
                             },
                             shapes = FilterChipDefaults.shapes(),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    containerColor = colors.surface,
+                                    labelColor = colors.onSurfaceVariant,
+                                    iconColor = colors.onSurfaceVariant,
+                                    selectedContainerColor = colors.secondaryContainer,
+                                    selectedLabelColor = colors.onSecondaryContainer,
+                                    selectedLeadingIconColor = colors.onSecondaryContainer,
+                                    selectedTrailingIconColor = colors.onSecondaryContainer,
+                                ),
+                            border =
+                                if (filter == selectedFilter) null
+                                else BorderStroke(1.dp, colors.outlineVariant),
                         )
                     }
                 }
@@ -162,8 +174,8 @@ private fun DownloadRow(
         when (item.status) {
             MdmDownloadStatus.Active -> colors.primaryContainer to colors.onPrimaryContainer
             MdmDownloadStatus.Queued, MdmDownloadStatus.Paused ->
-                colors.surfaceContainerHighest to colors.onSurfaceVariant
-            MdmDownloadStatus.Done -> colors.secondaryContainer to colors.onSecondaryContainer
+                colors.secondaryContainer to colors.onSecondaryContainer
+            MdmDownloadStatus.Done -> colors.surfaceContainerHigh to colors.primary
             MdmDownloadStatus.Failed -> colors.errorContainer to colors.onErrorContainer
         }
     val icon =
@@ -215,15 +227,18 @@ private fun DownloadRow(
                 item.detail,
                 style = MaterialTheme.typography.bodySmall,
                 color =
-                    if (item.status == MdmDownloadStatus.Failed) colors.error
-                    else colors.onSurfaceVariant,
+                    when (item.status) {
+                        MdmDownloadStatus.Failed -> colors.error
+                        MdmDownloadStatus.Done -> colors.primary
+                        else -> colors.onSurfaceVariant
+                    },
             )
             if (item.status == MdmDownloadStatus.Active) {
                 LinearWavyProgressIndicator(
                     progress = { item.progress },
                     modifier = Modifier.fillMaxWidth(),
                     color = colors.primary,
-                    trackColor = MdmTheme.extraColors.progressTrack,
+                    trackColor = colors.surfaceContainerHighest,
                 )
             }
         }

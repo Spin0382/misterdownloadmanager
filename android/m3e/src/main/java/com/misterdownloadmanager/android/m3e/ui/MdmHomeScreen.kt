@@ -22,10 +22,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -40,7 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.misterdownloadmanager.android.m3e.R
-import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.mdmNumeral
 
 /** What the Home dashboard shows, all passed in: previews render it with no clock or device. */
@@ -166,7 +163,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 progress = { state.progress },
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.primary,
-                trackColor = MdmTheme.extraColors.progressTrack,
+                trackColor = colors.surfaceContainerHighest,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -267,14 +264,14 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 R.drawable.glyph_clock,
                 "Unfinished",
                 state.unfinished,
-                MdmTheme.extraColors.warning,
+                colors.tertiary,
                 MaterialShapes.Cookie9Sided,
             ),
             MdmCount(
                 R.drawable.glyph_check,
                 "Finished",
                 state.finished,
-                MdmTheme.extraColors.success,
+                colors.primary,
                 MaterialShapes.Clover4Leaf,
             ),
             MdmCount(

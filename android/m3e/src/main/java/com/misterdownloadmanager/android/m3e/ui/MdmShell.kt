@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterdownloadmanager.android.m3e.R
-import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
 import kotlin.math.min
 
@@ -61,7 +60,7 @@ enum class MdmTab(val label: String, @DrawableRes val icon: Int) {
 /**
  * The frame every M3E screen shares: a compact top bar with MDM's logo and name, the floating
  * pill navigation bar with the browser button raised in the middle, and the one constructive
- * action (Add link, MDM's green) as a round floating button above it when the screen has one.
+ * action (Add link) as a round floating button above it when the screen has one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,7 +72,6 @@ fun MdmShell(
     screenTitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val extra = MdmTheme.extraColors
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -141,8 +139,8 @@ fun MdmShell(
                     onClick = onAddLink,
                     modifier = Modifier.padding(bottom = 8.dp),
                     shape = CircleShape,
-                    containerColor = extra.go,
-                    contentColor = extra.onGo,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
                     Icon(
                         painterResource(R.drawable.glyph_add),
@@ -167,7 +165,7 @@ private fun MdmFloatingNavBar(
         Surface(
             modifier = Modifier.fillMaxWidth().height(60.dp),
             shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = 2.dp,
         ) {}
@@ -268,15 +266,15 @@ private fun MdmFloatingNavItem(
     }
 }
 
-/** The browser stands proud of the bar in the brand blue, a size larger than its neighbours. */
+/** The browser stands proud of the bar in the tertiary tone, a size larger than its neighbours. */
 @Composable
 private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.size(64.dp).offset(y = (-6).dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        color = MaterialTheme.colorScheme.tertiary,
+        contentColor = MaterialTheme.colorScheme.onTertiary,
         shadowElevation = 6.dp,
     ) {
         Column(
