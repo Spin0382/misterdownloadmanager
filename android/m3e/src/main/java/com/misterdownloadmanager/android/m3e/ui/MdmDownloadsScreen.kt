@@ -35,15 +35,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +68,10 @@ data class MdmDownload(
     val kind: String? = null,
     val url: String = "",
     val path: String = "",
+    val size: Long = 0,
+    val downloaded: Long = 0,
+    val speed: Long = 0,
+    val added: String = "",
 )
 
 private val MdmFilters = listOf("All", "Unfinished", "Finished", "Failed")
@@ -84,6 +92,26 @@ fun MdmDownloadsScreen(
     onShare: (MdmDownload) -> Unit = {},
     onOpenFolder: (MdmDownload) -> Unit = {},
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf("Order added") }
+    val shown =
+        items
+            .filter {
+                query.isBlank() ||
+                    it.name.contains(query.trim(), ignoreCase = true) ||
+                    it.detail.contains(query.trim(), ignoreCase = true)
+            }
+            .let { list ->
+                when (sort) {
+                    "Name (A to Z)" -> list.sortedBy { it.name.lowercase() }
+                    "Name (Z to A)" -> list.sortedByDescending { it.name.lowercase() }
+                    "Largest first" -> list.sortedByDescending { it.size }
+                    "Smallest first" -> list.sortedBy { it.size }
+                    "Fastest first" -> list.sortedByDescending { it.speed }
+                    "Status" -> list.sortedBy { it.status.ordinal }
+                    else -> list
+                }
+            }
     MdmShell(
         tab = MdmTab.Downloads,
         onTab = onTab,
@@ -145,6 +173,66 @@ fun MdmDownloadsScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search downloads") },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.glyph_search),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors =
+                            TextFieldDefaults.colors(
+                                focusedContainerColor = colors.surfaceContainerHigh,
+                                unfocusedContainerColor = colors.surfaceContainerHigh,
+                                disabledContainerColor = colors.surfaceContainerHigh,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                cursorColor = colors.primary,
+                                focusedTextColor = colors.onSurface,
+                                unfocusedTextColor = colors.onSurface,
+                                focusedPlaceholderColor = colors.onSurfaceVariant,
+                                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                                focusedLeadingIconColor = colors.onSurfaceVariant,
+                                unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    var sortOpen by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { sortOpen = true }) {
+                            Icon(
+                                painterResource(R.drawable.glyph_sliders),
+                                contentDescription = "Sort downloads",
+                                tint = colors.onSurfaceVariant,
+                            )
+                        }
+                        DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                                listOf("Order added", "Name (A to Z)", "Name (Z to A)", "Largest first", "Smallest first", "Fastest first", "Status")
+                                    .forEachIndexed { i, option ->
+                                        DropdownMenuItem(
+                                            onClick = { sort = option; sortOpen = false },
+                                            text = { Text(option) },
+                                            shape = MenuDefaults.itemShape(i, 7).shape,
+                                        )
+                                    }
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 if (items.isEmpty()) {
                     MdmEmptyState(
@@ -154,9 +242,16 @@ fun MdmDownloadsScreen(
                         buttonLabel = "Add link",
                         onButtonClick = onAddLink,
                     )
+                } else if (shown.isEmpty()) {
+                    Text(
+                        "No downloads match",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                    )
                 } else {
-                    MdmGroupedColumn(count = items.size) { index, shape ->
-                        val item = items[index]
+                    MdmGroupedColumn(count = shown.size) { index, shape ->
+                        val item = shown[index]
                         DownloadRow(
                             item = item,
                             shape = shape,

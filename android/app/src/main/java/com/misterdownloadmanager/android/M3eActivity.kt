@@ -270,6 +270,7 @@ class M3eActivity : ComponentActivity() {
         val tab = selectedTab.value
         var filter by rememberSaveable { mutableStateOf("All") }
         var showAdd by rememberSaveable { mutableStateOf(false) }
+        var detailId by rememberSaveable { mutableStateOf<Int?>(null) }
         val filePicker =
             rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) importLinks(uri)
@@ -340,6 +341,7 @@ class M3eActivity : ComponentActivity() {
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
+                    onItemClick = { item -> detailId = item.id },
                     onItemAction = { item -> onDownloadAction(item) },
                     onOpen = { item -> openSystem("view", item.path) },
                     onShare = { item -> openSystem("share", item.path) },
@@ -387,6 +389,15 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
+        }
+
+        if (detailId != null) {
+            val item = ui.downloads.firstOrNull { it.id == detailId }
+            if (item == null) {
+                detailId = null
+            } else {
+                DownloadPropertiesSheet(item = item, onDismiss = { detailId = null })
+            }
         }
 
         if (showAdd) {
@@ -491,6 +502,10 @@ class M3eActivity : ComponentActivity() {
                     kind = kind,
                     url = o.optString("url"),
                     path = o.optString("path"),
+                    size = o.optLong("size"),
+                    downloaded = o.optLong("downloaded"),
+                    speed = o.optLong("speed"),
+                    added = o.optString("added"),
                 )
             )
         }
@@ -568,6 +583,53 @@ class M3eActivity : ComponentActivity() {
             seconds >= 60 -> "${seconds / 60} min left"
             else -> "$seconds s left"
         }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DownloadPropertiesSheet(item: MdmDownload, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val rows =
+        listOf(
+            "Name" to item.name,
+            "Status" to item.status.name,
+            "Details" to item.detail,
+            "Size" to if (item.size > 0) "${item.size / 1024 / 1024} MB" else "Unknown",
+            "Downloaded" to if (item.size > 0) "${(item.progress * 100).toInt()}%" else "",
+            "Saved to" to item.path,
+            "Address" to item.url,
+            "Added" to item.added,
+        ).filter { it.second.isNotBlank() }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Properties",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
+                }
+            }
+            rows.forEach { (label, value) ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
