@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -165,6 +166,9 @@ fun MdmFloatingNavBar(
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val compact = LocalConfiguration.current.screenWidthDp < 350
+    val edgePadding = if (compact) 10.dp else 14.dp
+    val browserGap = if (compact) 4.dp else 8.dp
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(60.dp),
@@ -174,7 +178,7 @@ fun MdmFloatingNavBar(
             shadowElevation = 2.dp,
         ) {}
         Row(
-            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 14.dp),
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = edgePadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val before = MdmTab.entries.takeWhile { it != MdmTab.Browser }
@@ -192,7 +196,7 @@ fun MdmFloatingNavBar(
                     )
                 }
             }
-            Box(modifier = Modifier.padding(horizontal = 6.dp)) {
+            Box(modifier = Modifier.padding(horizontal = browserGap)) {
                 MdmBrowserButton(item = MdmTab.Browser, onClick = { onTab(MdmTab.Browser) })
             }
             Row(
@@ -226,10 +230,10 @@ private fun MdmFloatingNavItem(
     val fontScale = LocalDensity.current.fontScale
     val labelScale = min(fontScale, if (label.length > 7) 1.0f else 1.15f)
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow().let {
+        MaterialTheme.typography.labelSmall.mdmNarrow(width = 75f).let {
             it.copy(
-                fontSize = (it.fontSize.value * labelScale / fontScale).sp,
-                lineHeight = (it.lineHeight.value * labelScale / fontScale).sp,
+                fontSize = (10f * labelScale / fontScale).sp,
+                lineHeight = (12f * labelScale / fontScale).sp,
             )
         }
     val container by
