@@ -185,15 +185,16 @@ fun MdmFloatingNavBar(
             val after = MdmTab.entries.dropWhile { it != MdmTab.Browser }.drop(1)
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 before.forEach { item ->
-                    MdmFloatingNavItem(
-                        item = item,
-                        selected = item == selected,
-                        onClick = { onTab(item) },
-                    )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        MdmFloatingNavItem(
+                            item = item,
+                            selected = item == selected,
+                            onClick = { onTab(item) },
+                        )
+                    }
                 }
             }
             Box(modifier = Modifier.padding(horizontal = browserGap)) {
@@ -201,15 +202,16 @@ fun MdmFloatingNavBar(
             }
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 after.forEach { item ->
-                    MdmFloatingNavItem(
-                        item = item,
-                        selected = item == selected,
-                        onClick = { onTab(item) },
-                    )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        MdmFloatingNavItem(
+                            item = item,
+                            selected = item == selected,
+                            onClick = { onTab(item) },
+                        )
+                    }
                 }
             }
         }
@@ -228,12 +230,14 @@ private fun MdmFloatingNavItem(
     // Adaptive cap: longer labels (Downloads) stay at base size so they never ellipsize even at
     // large system font scales; shorter ones may grow slightly.
     val fontScale = LocalDensity.current.fontScale
-    val labelScale = min(fontScale, if (label.length > 7) 1.0f else 1.15f)
+    val long = label.length > 7
+    val labelScale = min(fontScale, if (long) 1.0f else 1.15f)
+    val baseSize = if (long) 9f else 10f
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow(width = 75f).let {
+        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 65f else 75f).let {
             it.copy(
-                fontSize = (10f * labelScale / fontScale).sp,
-                lineHeight = (12f * labelScale / fontScale).sp,
+                fontSize = (baseSize * labelScale / fontScale).sp,
+                lineHeight = ((baseSize + 2f) * labelScale / fontScale).sp,
             )
         }
     val container by
