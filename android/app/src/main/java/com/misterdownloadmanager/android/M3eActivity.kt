@@ -182,6 +182,15 @@ class M3eActivity : ComponentActivity() {
         executor.execute { UiEngine.ask(json) }
     }
 
+    private fun openSystem(kind: String, path: String) {
+        if (path.isBlank()) {
+            Toast.makeText(this, "Nothing to open", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching { Opener.open(this, kind, path) }
+            .onFailure { Toast.makeText(this, it.message ?: "Can't open", Toast.LENGTH_SHORT).show() }
+    }
+
     private fun addLink(url: String): String? {
         val cmd = JSONObject().put("url", url).put("silent", true).toString()
         val answer = UiEngine.ask(cmd)
@@ -319,6 +328,9 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
                     onItemAction = { item -> onDownloadAction(item) },
+                    onOpen = { item -> openSystem("view", item.path) },
+                    onShare = { item -> openSystem("share", item.path) },
+                    onOpenFolder = { item -> openSystem("folder", item.path.substringBeforeLast('/', "")) },
                 )
             MdmTab.Queues ->
                 MdmQueuesScreen(
@@ -329,6 +341,8 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
+                    onNewQueue = { name -> command(JSONObject().put("action", "new_queue").put("queue", name).toString()); refreshNow() },
+                    onDeleteQueue = { queue -> command(JSONObject().put("action", "delete_queue").put("queue", queue.name).toString()); refreshNow() },
                 )
             MdmTab.Settings ->
                 MdmSettingsScreen(
@@ -454,6 +468,8 @@ class M3eActivity : ComponentActivity() {
                     detail = detail,
                     progress = progress,
                     kind = kind,
+                    url = o.optString("url"),
+                    path = o.optString("path"),
                 )
             )
         }

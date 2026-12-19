@@ -62,6 +62,8 @@ data class MdmDownload(
     val progress: Float = 0f,
     /** `video`, `torrent`, `gallery`, or null for a plain file. */
     val kind: String? = null,
+    val url: String = "",
+    val path: String = "",
 )
 
 private val MdmFilters = listOf("All", "Unfinished", "Finished", "Failed")

@@ -12323,6 +12323,32 @@ impl App {
                 Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
             }
         }
+        if ui && cmd.action.as_deref() == Some("new_queue") {
+            let name = cmd.queue.clone().unwrap_or_default().trim().to_owned();
+            if name.is_empty() {
+                return line(&ErrorAnswer { error: "empty queue name".into(), code: Some("bad-request".into()) });
+            }
+            if self.queues.iter().any(|q| q.name == name) {
+                return line(&ErrorAnswer { error: "another queue has this name".into(), code: Some("bad-request".into()) });
+            }
+            self.edit_queues(|qs| qs.push(crate::queue::Queue::new(&name, false)));
+            self.dirty = true;
+            return line(&ipc::api::ActAnswer::default());
+        }
+        if ui && cmd.action.as_deref() == Some("delete_queue") {
+            let Some(name) = cmd.queue.as_deref() else {
+                return line(&ErrorAnswer { error: "missing queue".into(), code: Some("bad-request".into()) });
+            };
+            let Some(q) = self.queues.iter().position(|q| q.name == name) else {
+                return line(&ErrorAnswer { error: "no such queue".into(), code: Some("unknown-queue".into()) });
+            };
+            if q < 2 || self.queues[q].running {
+                return line(&ErrorAnswer { error: "the queue can't be deleted".into(), code: Some("bad-request".into()) });
+            }
+            self.delete_queue(q);
+            self.dirty = true;
+            return line(&ipc::api::ActAnswer::default());
+        }
         if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
             return self.remote_add(cmd.clone());
         }
