@@ -12285,6 +12285,44 @@ impl App {
                 return self.remote_add(cmd.clone());
             }
         }
+        if ui && cmd.query.as_deref() == Some("settings") {
+            return serde_json::to_string(&self.settings).unwrap_or_else(|_| "{}".into());
+        }
+        if ui && cmd.action.as_deref() == Some("set_setting") {
+            let Some(key) = cmd.name.as_deref() else {
+                return line(&ErrorAnswer { error: "missing setting name".into(), code: Some("bad-request".into()) });
+            };
+            let raw = cmd.url.as_deref().unwrap_or_default();
+            let mut json = serde_json::to_value(&self.settings).unwrap_or(serde_json::Value::Null);
+            let Some(slot) = json.get_mut(key) else {
+                return line(&ErrorAnswer { error: format!("unknown setting: {key}"), code: Some("unknown-setting".into()) });
+            };
+            let next = match slot {
+                serde_json::Value::Bool(_) => match raw {
+                    "1" | "true" | "on" => serde_json::Value::Bool(true),
+                    "0" | "false" | "off" => serde_json::Value::Bool(false),
+                    _ => return line(&ErrorAnswer { error: format!("not a boolean: {raw}"), code: Some("bad-request".into()) }),
+                },
+                serde_json::Value::Number(_) => {
+                    let Ok(n) = raw.parse::<i64>() else {
+                        return line(&ErrorAnswer { error: format!("not a number: {raw}"), code: Some("bad-request".into()) });
+                    };
+                    serde_json::Value::Number(n.into())
+                }
+                serde_json::Value::String(_) => serde_json::Value::String(raw.to_owned()),
+                _ => raw.parse::<serde_json::Value>().unwrap_or_else(|_| serde_json::Value::String(raw.to_owned())),
+            };
+            *slot = next;
+            match serde_json::from_value::<crate::settings::Settings>(json) {
+                Ok(new_settings) => {
+                    self.settings = new_settings;
+                    self.dirty = true;
+                    let _ = self.settings.for_disk();
+                    return line(&ipc::api::ActAnswer::default());
+                }
+                Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
+            }
+        }
         if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
             return self.remote_add(cmd.clone());
         }

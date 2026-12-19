@@ -1,5 +1,7 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -12,13 +14,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,12 +37,15 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,18 +53,119 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
+import org.json.JSONObject
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
+    General("General", R.drawable.glyph_sliders),
     Downloads("Downloads", R.drawable.glyph_download),
     Connection("Connection", R.drawable.glyph_wifi),
-    Appearance("Appearance", R.drawable.glyph_sun),
+    Torrents("Torrents", R.drawable.glyph_share),
+    Videos("Videos", R.drawable.glyph_video),
+    Archives("Archives", R.drawable.glyph_folder),
+    Grabber("Link grabber", R.drawable.glyph_globe),
     Browser("Browser", R.drawable.glyph_globe),
+    Notifications("Notifications", R.drawable.glyph_info),
+    Appearance("Appearance", R.drawable.glyph_sun),
+    Proxy("Proxy / Socks", R.drawable.glyph_wifi),
     About("About", R.drawable.glyph_info),
+}
+
+private sealed interface SettingSpec {
+    val label: String
+    data class Toggle(override val label: String, val key: String) : SettingSpec
+    data class Number(override val label: String, val key: String) : SettingSpec
+    data class Text(override val label: String, val key: String) : SettingSpec
+}
+
+private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
+    mapOf(
+        MdmSettingsSection.General to
+            listOf(
+                SettingSpec.Toggle("Offer to download links copied to the clipboard", "clipboard_autostart"),
+                SettingSpec.Toggle("Confirm before deleting downloads", "confirm_delete"),
+                SettingSpec.Toggle("Show Download complete dialog", "show_complete"),
+                SettingSpec.Toggle("Hold pop-ups while full-screen", "hold_popups"),
+                SettingSpec.Toggle("Double-click opens the download", "double_click_open"),
+                SettingSpec.Toggle("Delete finished files permanently", "delete_for_good"),
+                SettingSpec.Toggle("Keep private-window downloads in the list", "keep_private_downloads"),
+                SettingSpec.Toggle("Record download statistics", "stats_record"),
+                SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
+            ),
+        MdmSettingsSection.Connection to
+            listOf(
+                SettingSpec.Number("Connections per download", "max_connections"),
+                SettingSpec.Toggle("Limit the download speed", "speed_limit_on"),
+                SettingSpec.Number("Speed limit (KB/s)", "speed_limit_kb"),
+                SettingSpec.Toggle("Limit all downloads together", "global_limit_on"),
+                SettingSpec.Number("Total speed limit (KB/s)", "global_limit_kb"),
+                SettingSpec.Toggle("Download limits", "limits_on"),
+                SettingSpec.Number("Download limit (MB)", "limits_mb"),
+                SettingSpec.Number("Every (hours)", "limits_hours"),
+                SettingSpec.Toggle("Passive FTP", "ftp_passive"),
+            ),
+        MdmSettingsSection.Torrents to
+            listOf(
+                SettingSpec.Toggle("Keep sharing after downloads finish", "torrent_keep_sharing"),
+                SettingSpec.Toggle("Accept incoming connections", "torrent_incoming"),
+                SettingSpec.Toggle("Map the port on the router (UPnP)", "torrent_upnp"),
+                SettingSpec.Toggle("Find peers through the DHT", "torrent_dht"),
+                SettingSpec.Toggle("Local peer discovery", "torrent_lsd"),
+                SettingSpec.Toggle("uTP connections", "torrent_utp"),
+                SettingSpec.Toggle("Limit upload speed", "torrent_upload_on"),
+                SettingSpec.Number("Upload limit (KB/s)", "torrent_upload_kb"),
+                SettingSpec.Toggle("Stop at share ratio", "torrent_stop_ratio_on"),
+                SettingSpec.Number("Share ratio (%)", "torrent_stop_ratio"),
+                SettingSpec.Toggle("Pause on metered networks", "torrent_metered_pause"),
+                SettingSpec.Toggle("Add public trackers", "torrent_public_trackers"),
+            ),
+        MdmSettingsSection.Videos to
+            listOf(
+                SettingSpec.Toggle("Embed chapters", "video_chapters"),
+                SettingSpec.Toggle("Split into chapters", "video_split_chapters"),
+                SettingSpec.Toggle("Thumbnail as audio cover", "video_cover"),
+                SettingSpec.Toggle("Video download panel", "video_panel"),
+            ),
+        MdmSettingsSection.Archives to
+            listOf(
+                SettingSpec.Toggle("Extract archives when downloads complete", "extract_auto"),
+                SettingSpec.Toggle("Delete archive after extraction", "extract_delete"),
+                SettingSpec.Toggle("Extract in place", "extract_in_place"),
+                SettingSpec.Toggle("Test archives after download", "test_archives"),
+                SettingSpec.Number("Test archives larger than (GB)", "test_archives_gb"),
+            ),
+        MdmSettingsSection.Grabber to
+            listOf(
+                SettingSpec.Toggle("Check links when they arrive", "grabber_check"),
+                SettingSpec.Toggle("Hide web pages", "grabber_hide_pages"),
+                SettingSpec.Number("Subfolder depth", "grabber_depth"),
+            ),
+        MdmSettingsSection.Proxy to
+            listOf(
+                SettingSpec.Toggle("Use proxy from browser request", "proxy_from_browser"),
+                SettingSpec.Toggle("HTTP proxy", "proxy_http"),
+                SettingSpec.Toggle("HTTPS proxy", "proxy_https"),
+                SettingSpec.Toggle("FTP proxy", "proxy_ftp"),
+                SettingSpec.Toggle("Resolve DNS through the proxy", "proxy_remote_dns"),
+                SettingSpec.Text("Host", "proxy_host"),
+                SettingSpec.Text("Port", "proxy_port"),
+                SettingSpec.Text("User", "proxy_user"),
+            ),
+    )
+
+private fun sectionMatches(section: MdmSettingsSection, query: String): Boolean {
+    val q = query.trim()
+    if (q.isEmpty()) return true
+    if (section.title.contains(q, ignoreCase = true)) return true
+    return sectionSpecs[section].orEmpty().any {
+        it.label.contains(q, ignoreCase = true) || it.key.contains(q, ignoreCase = true)
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -67,10 +177,13 @@ fun MdmSettingsScreen(
     onAmoledChange: (Boolean) -> Unit = {},
     themeMode: MdmThemeMode = MdmThemeMode.System,
     onThemeModeChange: (MdmThemeMode) -> Unit = {},
+    settings: JSONObject? = null,
+    onSettingChange: (String, String) -> Unit = { _, _ -> },
+    browserAdBlock: Boolean = true,
+    onBrowserAdBlockChange: (Boolean) -> Unit = {},
 ) {
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
-    var blockAds by rememberSaveable { mutableStateOf(true) }
     var query by rememberSaveable { mutableStateOf("") }
     var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
@@ -132,9 +245,7 @@ fun MdmSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val visibleSections =
-                        MdmSettingsSection.entries.filter {
-                            query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)
-                        }
+                        MdmSettingsSection.entries.filter { sectionMatches(it, query) }
                     if (visibleSections.isEmpty()) {
                         Text(
                             "No settings found",
@@ -145,7 +256,7 @@ fun MdmSettingsScreen(
                     }
                     MdmGroupedColumn(count = visibleSections.size) { index, shape ->
                         val item = visibleSections[index]
-                        MdmCompactCard(onClick = { sectionName = item.name }, shape = shape) {
+                        MdmCompactCard(onClick = { sectionName = item.name; query = "" }, shape = shape) {
                             Surface(
                                 modifier = Modifier.size(36.dp),
                                 shape = MaterialShapes.Cookie12Sided.toShape(),
@@ -204,7 +315,7 @@ fun MdmSettingsScreen(
                 Spacer(Modifier.height(4.dp))
                 when (section) {
                     MdmSettingsSection.Downloads ->
-                        MdmGroupedColumn(count = 3) { index, shape ->
+                        MdmGroupedColumn(count = 9) { index, shape ->
                             when (index) {
                                 0 ->
                                     InfoRow(
@@ -219,30 +330,19 @@ fun MdmSettingsScreen(
                                         onCheckedChange = { askWhereToSave = it },
                                         shape = shape,
                                     )
-                                else ->
+                                2 ->
                                     SwitchRow(
                                         label = "Download only on Wi-Fi",
                                         checked = wifiOnly,
                                         onCheckedChange = { wifiOnly = it },
                                         shape = shape,
                                     )
-                            }
-                        }
-                    MdmSettingsSection.Connection ->
-                        MdmGroupedColumn(count = 2) { index, shape ->
-                            when (index) {
-                                0 ->
-                                    InfoRow(
-                                        label = "Speed limit",
-                                        value = "Unlimited",
-                                        shape = shape,
-                                    )
-                                else ->
-                                    InfoRow(
-                                        label = "Connections per file",
-                                        value = "8",
-                                        shape = shape,
-                                    )
+                                3 -> ToggleSetting(SettingSpec.Toggle("Ask before each download", "show_start_dialog"), settings, onSettingChange, shape)
+                                4 -> ToggleSetting(SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"), settings, onSettingChange, shape)
+                                5 -> ToggleSetting(SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"), settings, onSettingChange, shape)
+                                6 -> ToggleSetting(SettingSpec.Toggle("One folder for all downloads", "one_folder"), settings, onSettingChange, shape)
+                                7 -> ToggleSetting(SettingSpec.Toggle("Show download progress window", "show_progress"), settings, onSettingChange, shape)
+                                else -> NumberSetting(SettingSpec.Number("Retries for failed downloads", "retry_failed"), settings, onSettingChange, shape)
                             }
                         }
                     MdmSettingsSection.Appearance ->
@@ -269,8 +369,8 @@ fun MdmSettingsScreen(
                                 0 ->
                                     SwitchRow(
                                         label = "Block ads and trackers",
-                                        checked = blockAds,
-                                        onCheckedChange = { blockAds = it },
+                                        checked = browserAdBlock,
+                                        onCheckedChange = onBrowserAdBlockChange,
                                         shape = shape,
                                     )
                                 else ->
@@ -282,15 +382,166 @@ fun MdmSettingsScreen(
                             }
                         }
                     MdmSettingsSection.About ->
-                        MdmGroupedColumn(count = 2) { index, shape ->
+                        MdmGroupedColumn(count = 3) { index, shape ->
                             when (index) {
                                 0 -> InfoRow(label = "Version", value = "0.6.0", shape = shape)
-                                else -> InfoRow(label = "License", value = "GPL-3.0", shape = shape)
+                                1 -> InfoRow(label = "License", value = "GPL-3.0", shape = shape)
+                                else ->
+                                    ToggleSetting(
+                                        SettingSpec.Toggle("Check for updates weekly", "update_check"),
+                                        settings,
+                                        onSettingChange,
+                                        shape,
+                                    )
                             }
                         }
+                    MdmSettingsSection.Notifications -> NotificationSettingsPage()
+                    else -> {
+                        val specs = sectionSpecs[section].orEmpty()
+                        MdmGroupedColumn(count = specs.size) { index, shape ->
+                            when (val spec = specs[index]) {
+                                is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
+                                is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
+                                is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(MdmFabClearance))
             }
+        }
+    }
+}
+
+@Composable
+private fun ToggleSetting(
+    spec: SettingSpec.Toggle,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val checked = settings?.optBoolean(spec.key, false) ?: false
+    SwitchRow(
+        label = spec.label,
+        checked = checked,
+        onCheckedChange = { onSettingChange(spec.key, it.toString()) },
+        shape = shape,
+    )
+}
+
+@Composable
+private fun NumberSetting(
+    spec: SettingSpec.Number,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val current = settings?.opt(spec.key)?.toString() ?: ""
+    var text by remember(spec.key, current) { mutableStateOf(current) }
+    val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    MdmCompactCard(shape = shape) {
+        Text(spec.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TextField(
+            value = text,
+            onValueChange = { v -> text = v.filter { it.isDigit() } },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.mdmTnum(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
+            shape = RoundedCornerShape(10.dp),
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = colors.surfaceContainerHigh,
+                    unfocusedContainerColor = colors.surfaceContainerHigh,
+                    disabledContainerColor = colors.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    cursorColor = colors.primary,
+                    focusedTextColor = colors.onSurface,
+                    unfocusedTextColor = colors.onSurface,
+                ),
+            modifier = Modifier.width(84.dp),
+        )
+        IconButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() }) {
+            Icon(
+                painterResource(R.drawable.glyph_check),
+                contentDescription = "Save",
+                tint = colors.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TextSetting(
+    spec: SettingSpec.Text,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val current = settings?.optString(spec.key, "") ?: ""
+    var text by remember(spec.key, current) { mutableStateOf(current) }
+    val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    MdmCompactCard(shape = shape) {
+        Text(spec.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
+            shape = RoundedCornerShape(10.dp),
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = colors.surfaceContainerHigh,
+                    unfocusedContainerColor = colors.surfaceContainerHigh,
+                    disabledContainerColor = colors.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    cursorColor = colors.primary,
+                    focusedTextColor = colors.onSurface,
+                    unfocusedTextColor = colors.onSurface,
+                ),
+            modifier = Modifier.width(120.dp),
+        )
+        IconButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() }) {
+            Icon(
+                painterResource(R.drawable.glyph_check),
+                contentDescription = "Save",
+                tint = colors.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsPage() {
+    val context = LocalContext.current
+    MdmGroupedColumn(count = 1) { _, shape ->
+        MdmCompactCard(
+            onClick = {
+                val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                runCatching { context.startActivity(i) }
+            },
+            shape = shape,
+        ) {
+            Text(
+                "Android notification settings",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painterResource(R.drawable.glyph_chevron),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -363,9 +614,7 @@ private fun ThemeSelectorRow(
                     Surface(
                         onClick = { onModeChange(option) },
                         modifier = Modifier.weight(1f),
-                        shape =
-                            if (selected) CircleShape
-                            else RoundedCornerShape(14.dp),
+                        shape = if (selected) CircleShape else RoundedCornerShape(14.dp),
                         color =
                             if (selected) colors.secondaryContainer
                             else colors.surfaceContainerHigh,

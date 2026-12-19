@@ -71,6 +71,7 @@ class M3eActivity : ComponentActivity() {
     }
 
     private val state = mutableStateOf(M3eUiState())
+    private val settings = mutableStateOf<JSONObject?>(null)
     private val selectedTab = mutableStateOf(MdmTab.Home)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
@@ -143,16 +144,29 @@ class M3eActivity : ComponentActivity() {
 
     private fun startPolling() {
         executor.execute {
+            var ticks = 0
             while (polling) {
                 val json = UiEngine.ask("""{"query":"list"}""")
                 val next = parseSnapshot(json)
                 if (next != null) main.post { state.value = next }
+                if (ticks++ % 5 == 0) {
+                    val sj = UiEngine.ask("""{"query":"settings"}""")
+                    runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
+                }
                 try {
                     Thread.sleep(400)
                 } catch (_: InterruptedException) {
                     return@execute
                 }
             }
+        }
+    }
+
+    private fun setSetting(key: String, value: String) {
+        executor.execute {
+            UiEngine.ask(JSONObject().put("action", "set_setting").put("name", key).put("url", value).toString())
+            val sj = UiEngine.ask("""{"query":"settings"}""")
+            runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
         }
     }
 
@@ -323,6 +337,12 @@ class M3eActivity : ComponentActivity() {
                     onAmoledChange = onAmoledChange,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
+                    settings = settings.value,
+                    onSettingChange = { key, value -> setSetting(key, value) },
+                    browserAdBlock = Browser.adBlock,
+                    onBrowserAdBlockChange = {
+                        Browser.set("adblock", if (it) "1" else "0")
+                    },
                 )
             MdmTab.Browser ->
                 MdmHomeScreen(
