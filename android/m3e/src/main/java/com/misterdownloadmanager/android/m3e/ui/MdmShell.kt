@@ -167,8 +167,8 @@ fun MdmFloatingNavBar(
     modifier: Modifier = Modifier,
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 350
-    val edgePadding = if (compact) 10.dp else 14.dp
-    val browserGap = if (compact) 4.dp else 8.dp
+    val edgePadding = if (compact) 8.dp else 12.dp
+    val browserGap = if (compact) 4.dp else 6.dp
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(60.dp),
@@ -232,9 +232,9 @@ private fun MdmFloatingNavItem(
     val fontScale = LocalDensity.current.fontScale
     val long = label.length > 7
     val labelScale = min(fontScale, if (long) 1.0f else 1.15f)
-    val baseSize = if (long) 9f else 10f
+    val baseSize = if (long) 8.7f else 10f
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 65f else 75f).let {
+        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 62f else 75f).let {
             it.copy(
                 fontSize = (baseSize * labelScale / fontScale).sp,
                 lineHeight = ((baseSize + 2f) * labelScale / fontScale).sp,
@@ -261,7 +261,7 @@ private fun MdmFloatingNavItem(
             modifier =
                 Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                    .padding(horizontal = 1.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -287,7 +287,7 @@ private fun MdmFloatingNavItem(
 private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(64.dp).offset(y = (-6).dp),
+        modifier = Modifier.size(60.dp).offset(y = (-4).dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.tertiary,
         contentColor = MaterialTheme.colorScheme.onTertiary,
@@ -301,7 +301,7 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
             Icon(
                 painterResource(item.icon),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
             Text(
                 stringResource(item.label),

@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** Clearance under scrollable content so the round FAB never covers the last card. */
-internal val MdmFabClearance = 140.dp
+internal val MdmFabClearance = 152.dp
 
 /** Left-to-right isolate for numbers with units in RTL text ("24.1 GB" stays "24.1 GB"). */
 internal fun String.ltrIsolated(): String = "\u2066$this\u2069"
