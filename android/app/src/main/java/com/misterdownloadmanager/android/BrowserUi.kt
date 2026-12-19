@@ -28,31 +28,49 @@ class Tokens(val context: Context) {
 
     private fun c(id: Int) = context.getColor(id)
 
-    // The design tokens (res/values/mdm_tokens.xml and colors.xml, values-night for dark),
-    // written by tools/android/phone-tokens.py from phonekit.rs and palette.rs.
+    // The "Bosque Profundo + Pistacho" design tokens (res/values/mdm_tokens.xml and colors.xml,
+    // values-night for dark), generated from phonekit.rs's LIGHT/DARK palettes. They mirror the
+    // MaterialTheme.colorScheme roles the Compose screens use (surface, surfaceContainer,
+    // surfaceContainerHigh, onSurface, onSurfaceVariant, secondaryContainer, onSecondaryContainer).
     val window = c(R.color.mdm_page)
     val surface = c(R.color.mdm_surface)
+    val surfaceContainerLow = c(R.color.mdm_container_low)
     val sheet = c(R.color.mdm_container)
-    val line = c(R.color.mdm_outline_variant)
     val grid = c(R.color.mdm_container_high)
+    val line = c(R.color.mdm_outline_variant)
     val text = c(R.color.mdm_on_surface)
     val muted = c(R.color.mdm_on_surface_variant)
     val accent = c(R.color.mdm_primary)
     val accentText = c(R.color.mdm_primary_text)
     val onAccent = c(R.color.mdm_on_primary)
-    val field = c(R.color.mdm_container)
+    val field = c(R.color.mdm_container_high)
     val secondary = c(R.color.mdm_secondary_container)
+    val onSecondary = c(R.color.mdm_on_secondary_container)
     val go = c(R.color.mdm_go)
     val onGo = c(R.color.mdm_on_go)
     val warn = c(R.color.mdm_error)
     val handle = c(R.color.mdm_outline)
+    val inverse = c(R.color.mdm_inverse)
+    val onInverse = c(R.color.mdm_on_inverse)
+    val inversePrimary = c(R.color.mdm_inverse_primary)
 
     fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics).toInt()
     fun dp(v: Int): Int = dp(v.toFloat())
 
     /** A pressed state (M3's 10 % layer) over `shape`'s area. */
-    fun ripple(content: Drawable?, mask: Drawable? = null): RippleDrawable =
-        RippleDrawable(ColorStateList.valueOf((text and 0x00FFFFFF) or 0x1A000000), content, mask ?: GradientDrawable().apply { setColor(-1) })
+    fun ripple(content: Drawable?, mask: Drawable? = null): RippleDrawable {
+        val pressed = android.graphics.Color.argb(
+            26,
+            android.graphics.Color.red(text),
+            android.graphics.Color.green(text),
+            android.graphics.Color.blue(text),
+        )
+        return RippleDrawable(
+            ColorStateList.valueOf(pressed),
+            content,
+            mask ?: GradientDrawable().apply { setColor(android.graphics.Color.WHITE) },
+        )
+    }
 
     fun round(fill: Int, radiusDp: Float, stroke: Int? = null): GradientDrawable = GradientDrawable().apply {
         setColor(fill)
@@ -66,6 +84,8 @@ class Tokens(val context: Context) {
             setTextColor(color)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            // Tabular figures everywhere: counts, sizes, percentages and times stay on one line.
+            fontFeatureSettings = "tnum"
             // Aligned as the interface reads (right in Arabic), whatever the text's own script.
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         }
@@ -75,7 +95,7 @@ class Tokens(val context: Context) {
         ImageButton(context).apply {
             setImageDrawable(Glyph(glyph, tint, dp(24)))
             contentDescription = description
-            background = ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
+            background = ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
             minimumWidth = dp(48)
             minimumHeight = dp(48)
             setPadding(dp(12), dp(12), dp(12), dp(12))

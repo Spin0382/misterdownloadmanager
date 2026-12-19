@@ -92,7 +92,7 @@ fun MdmHomeScreen(
     MdmShell(
         tab = MdmTab.Home,
         onTab = onTab,
-        onAddLink = onAddLink,
+        onAddLink = if (state.allDone) null else onAddLink,
     ) { inner ->
         Column(
             modifier =
@@ -143,7 +143,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
             )
             Row {
                 Text(
-                    figure,
+                    figure.ltrIsolated(),
                     style =
                         MaterialTheme.typography.displayLargeEmphasized.mdmNumeral(
                             weight = 800,
@@ -154,7 +154,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 if (unit.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        unit,
+                        unit.ltrIsolated(),
                         style = MaterialTheme.typography.titleLarge.mdmTnum(),
                         modifier = Modifier.alignByBaseline(),
                     )
@@ -177,24 +177,24 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "${state.running} running",
+                        "${state.running} running".ltrIsolated(),
                         style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                     )
                     if (state.paused > 0) {
                         Text(
-                            "${state.paused} paused",
+                            "${state.paused} paused".ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
                     if (state.waitingInQueue > 0) {
                         Text(
-                            "${state.waitingInQueue} queued",
+                            "${state.waitingInQueue} queued".ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
                     if (state.summary.isNotBlank()) {
                         Text(
-                            state.summary,
+                            state.summary.ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
@@ -336,7 +336,7 @@ private fun FactsSection(state: MdmHomeState) {
                                 color = colors.onSurfaceVariant,
                             )
                             Text(
-                                fact.value,
+                                fact.value.ltrIsolated(),
                                 style = MaterialTheme.typography.titleSmall.mdmTnum(),
                             )
                         }

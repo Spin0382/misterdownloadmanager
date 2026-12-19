@@ -221,11 +221,11 @@ impl Type {
     }
 }
 
-/// A page's tones: Material 3's colour roles, MDM's own palette (#2466). Fixed, light and dark:
-/// MDM's board blue (the logo's and the website's, #1F63D6) as primary, neutrals tinted toward
-/// the navy in both modes, MDM's green only for what starts a download. The desktop's theme (its
-/// accent, Classic's Windows blue) no longer recolours the phone. `tools/android/phone-tokens.py`
-/// copies these into Android's own views (`mdm_tokens.xml`); the test below measures every pair.
+/// A page's tones: Material 3's colour roles, MDM's own palette ("Bosque Profundo + Pistacho"):
+/// deep green surfaces and a pistachio primary in dark, green-tinted neutrals and a forest
+/// primary in light. The desktop's theme (its accent, Classic's Windows blue) doesn't recolour
+/// the phone. `tools/android/phone-tokens.py` copies these into Android's own views
+/// (`mdm_tokens.xml`); the test below measures every pair.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tones {
     /// The page's background, the app bar's, the list's.
@@ -290,68 +290,68 @@ const fn hex(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
-/// The light palette (`values/mdm_tokens.xml`).
+/// The light palette (`values/mdm_tokens.xml`), "Bosque Profundo + Pistacho".
 pub const LIGHT: Tones = Tones {
-    surface: hex(0xFBFCFE),
-    container_low: hex(0xF4F6FA),
-    container: hex(0xEEF1F6),
-    container_high: hex(0xE6EAF1),
-    container_highest: hex(0xDEE3EB),
-    on_surface: hex(0x111318),
-    on_surface_variant: hex(0x434956),
-    text_tertiary: hex(0x5F6676),
-    outline: hex(0x737A89),
-    outline_variant: hex(0xD5DAE3),
-    primary: hex(0x1F63D6),
+    surface: hex(0xF4F8F4),
+    container_low: hex(0xEDF3ED),
+    container: hex(0xE6EEE7),
+    container_high: hex(0xDDE7DF),
+    container_highest: hex(0xD2DED4),
+    on_surface: hex(0x161E18),
+    on_surface_variant: hex(0x414F43),
+    text_tertiary: hex(0x556357),
+    outline: hex(0x708072),
+    outline_variant: hex(0xBECBC0),
+    primary: hex(0x216336),
     on_primary: hex(0xFFFFFF),
-    primary_container: hex(0xDAE5FB),
-    on_primary_container: hex(0x0B2C69),
-    secondary_container: hex(0xDDE5F3),
-    on_secondary_container: hex(0x14294D),
-    go: hex(0x57CC5A),
-    on_go: hex(0x08200B),
-    success: hex(0x1B7A26),
-    warning: hex(0x8A5300),
+    primary_container: hex(0xC8EFCB),
+    on_primary_container: hex(0x05210E),
+    secondary_container: hex(0xCFE8D3),
+    on_secondary_container: hex(0x0D2112),
+    go: hex(0x216336),
+    on_go: hex(0xFFFFFF),
+    success: hex(0x216336),
+    warning: hex(0x2A647B),
     error: hex(0xB3261E),
     on_error: hex(0xFFFFFF),
-    error_container: hex(0xFCDAD6),
-    on_error_container: hex(0x5C0A05),
-    progress_track: hex(0xD3DDF0),
-    inverse: hex(0x2B303B),
-    on_inverse: hex(0xEEF1F6),
-    inverse_primary: hex(0xA9C6FF),
+    error_container: hex(0xF9DEDC),
+    on_error_container: hex(0x410E0B),
+    progress_track: hex(0xD2DED4),
+    inverse: hex(0x161E18),
+    on_inverse: hex(0xF4F8F4),
+    inverse_primary: hex(0x9ADBA5),
 };
 
-/// The dark palette, on MDM's navy (`values-night/mdm_tokens.xml`).
+/// The dark palette (`values-night/mdm_tokens.xml`), "Bosque Profundo + Pistacho".
 pub const DARK: Tones = Tones {
-    surface: hex(0x0C1A33),
-    container_low: hex(0x0F1F3C),
-    container: hex(0x142646),
-    container_high: hex(0x1A2E52),
-    container_highest: hex(0x21375E),
-    on_surface: hex(0xEEF1F6),
-    on_surface_variant: hex(0xC3CAD6),
-    text_tertiary: hex(0x98A1B1),
-    outline: hex(0x8590A4),
-    outline_variant: hex(0x2A3D63),
-    primary: hex(0x8DB5FF),
-    on_primary: hex(0x0A2A63),
-    primary_container: hex(0x1D4590),
-    on_primary_container: hex(0xDAE5FF),
-    secondary_container: hex(0x253A63),
-    on_secondary_container: hex(0xD9E3F8),
-    go: hex(0x57CC5A),
-    on_go: hex(0x08200B),
-    success: hex(0x6BDB6E),
-    warning: hex(0xF2C46B),
+    surface: hex(0x0D130E),
+    container_low: hex(0x141C16),
+    container: hex(0x19221B),
+    container_high: hex(0x222E25),
+    container_highest: hex(0x2D3C31),
+    on_surface: hex(0xE2EBE3),
+    on_surface_variant: hex(0xB5C7B8),
+    text_tertiary: hex(0x93A697),
+    outline: hex(0x7F9383),
+    outline_variant: hex(0x3B4A3E),
+    primary: hex(0x9ADBA5),
+    on_primary: hex(0x063919),
+    primary_container: hex(0x1E522B),
+    on_primary_container: hex(0xC2F8CA),
+    secondary_container: hex(0x354B39),
+    on_secondary_container: hex(0xD2E8D4),
+    go: hex(0x9ADBA5),
+    on_go: hex(0x063919),
+    success: hex(0x9ADBA5),
+    warning: hex(0x97D0EB),
     error: hex(0xFFB4AB),
     on_error: hex(0x690005),
-    error_container: hex(0x8C1D18),
+    error_container: hex(0x8C1D24),
     on_error_container: hex(0xFFDAD6),
-    progress_track: hex(0x2A4270),
-    inverse: hex(0xE3E8F1),
-    on_inverse: hex(0x1A2236),
-    inverse_primary: hex(0x1957C2),
+    progress_track: hex(0x2D3C31),
+    inverse: hex(0xE2EBE3),
+    on_inverse: hex(0x161E18),
+    inverse_primary: hex(0x216336),
 };
 
 /// The tones of the mode the app is in (Android's dark theme, or the desktop's when the phone's
@@ -4218,9 +4218,9 @@ mod tests {
     /// The phone's colours are MDM's own: the desktop's theme (Classic's Windows blue, Emerald's
     /// green...) doesn't reach them.
     #[test]
-    fn the_palette_is_mdms_blue() {
-        assert_eq!(LIGHT.primary, Color32::from_rgb(0x1F, 0x63, 0xD6));
-        assert_eq!(DARK.primary, Color32::from_rgb(0x8D, 0xB5, 0xFF));
+    fn the_palette_is_mdms_forest() {
+        assert_eq!(LIGHT.primary, Color32::from_rgb(0x21, 0x63, 0x36));
+        assert_eq!(DARK.primary, Color32::from_rgb(0x9A, 0xDB, 0xA5));
         assert_ne!(LIGHT.primary, crate::palette::CLASSIC.light.accent);
     }
 

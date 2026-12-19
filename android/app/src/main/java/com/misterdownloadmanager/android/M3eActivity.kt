@@ -12,15 +12,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,9 +34,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -40,18 +50,23 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
-import com.misterdownloadmanager.android.m3e.ui.mdmGroupedShape
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * The M3E prototype on the real engine: the same list, settings and downloads as [MainActivity],
- * with the engine running without a window ([UiEngine]) and drawn in Jetpack Compose (:m3e).
- * Not the launcher yet; open it with `adb shell am start -n <package>/.M3eActivity`.
+ * The app's Compose UI (M3E) on the real engine: the same list, settings and downloads as
+ * [MainActivity], with the engine running without a window ([UiEngine]) and drawn in Jetpack
+ * Compose (:m3e). It is the launcher (AndroidManifest).
  */
 class M3eActivity : ComponentActivity() {
+    companion object {
+        /** Browser bottom bar: which M3E tab to show when returning to the app. */
+        const val EXTRA_TAB = "com.misterdownloadmanager.android.M3E_TAB"
+    }
+
     private val state = mutableStateOf(M3eUiState())
+    private val selectedTab = mutableStateOf(MdmTab.Home)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -74,12 +89,44 @@ class M3eActivity : ComponentActivity() {
             },
         )
         startPolling()
+        selectIntentTab(intent)
         setContent {
             var amoled by rememberSaveable { mutableStateOf(false) }
-            MdmTheme(dark = isSystemInDarkTheme(), amoled = amoled) {
-                M3eContent(amoled = amoled, onAmoledChange = { amoled = it })
+            var themeMode by rememberSaveable { mutableStateOf(MdmThemeMode.System) }
+            val dark =
+                when (themeMode) {
+                    MdmThemeMode.System -> isSystemInDarkTheme()
+                    MdmThemeMode.Light -> false
+                    MdmThemeMode.Dark -> true
+                }
+            MdmTheme(dark = dark, amoled = amoled) {
+                M3eContent(
+                    amoled = amoled,
+                    onAmoledChange = { amoled = it },
+                    themeMode = themeMode,
+                    onThemeModeChange = { themeMode = it },
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        selectIntentTab(intent)
+    }
+
+    private fun selectIntentTab(intent: Intent?) {
+        val tab =
+            when (intent?.getStringExtra(EXTRA_TAB)?.lowercase()) {
+                "home" -> MdmTab.Home
+                "downloads" -> MdmTab.Downloads
+                "queues" -> MdmTab.Queues
+                "settings" -> MdmTab.Settings
+                else -> null
+            } ?: return
+        selectedTab.value = tab
+        intent?.removeExtra(EXTRA_TAB)
     }
 
     override fun onDestroy() {
@@ -132,8 +179,13 @@ class M3eActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun M3eContent(amoled: Boolean, onAmoledChange: (Boolean) -> Unit) {
-        var tab by rememberSaveable { mutableStateOf(MdmTab.Home) }
+    private fun M3eContent(
+        amoled: Boolean,
+        onAmoledChange: (Boolean) -> Unit,
+        themeMode: MdmThemeMode,
+        onThemeModeChange: (MdmThemeMode) -> Unit,
+    ) {
+        val tab = selectedTab.value
         var filter by rememberSaveable { mutableStateOf("All") }
         var showAdd by rememberSaveable { mutableStateOf(false) }
         val ui = state.value
@@ -142,7 +194,7 @@ class M3eActivity : ComponentActivity() {
             if (next == MdmTab.Browser) {
                 openBrowser()
             } else {
-                tab = next
+                selectedTab.value = next
             }
         }
 
@@ -213,6 +265,8 @@ class M3eActivity : ComponentActivity() {
                     onTab = { next -> handleTab(next) },
                     amoled = amoled,
                     onAmoledChange = onAmoledChange,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                 )
             MdmTab.Browser ->
                 MdmHomeScreen(
@@ -399,6 +453,15 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
     var error by remember { mutableStateOf<String?>(null) }
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    fun submit() {
+        val link = url.trim()
+        if (link.isEmpty()) {
+            error = "Enter a link"
+        } else {
+            val why = onAdd(link)
+            if (why == null) onDismiss() else error = why
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -412,17 +475,56 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
                     .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                "Add link",
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.primary,
-            )
-            OutlinedTextField(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Add link",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painterResource(R.drawable.glyph_close),
+                        contentDescription = "Close",
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            TextField(
                 value = url,
-                onValueChange = { url = it },
-                label = { Text("Link") },
+                onValueChange = {
+                    url = it
+                    if (error != null) error = null
+                },
+                placeholder = { Text("Link") },
+                leadingIcon = {
+                    Icon(
+                        painterResource(R.drawable.glyph_link),
+                        contentDescription = null,
+                    )
+                },
                 singleLine = true,
                 isError = error != null,
+                shape = RoundedCornerShape(16.dp),
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceContainerHigh,
+                        unfocusedContainerColor = colors.surfaceContainerHigh,
+                        disabledContainerColor = colors.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        cursorColor = colors.primary,
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedPlaceholderColor = colors.onSurfaceVariant,
+                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                        focusedLeadingIconColor = colors.onSurfaceVariant,
+                        unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             )
             error?.let {
@@ -432,40 +534,25 @@ private fun AddLinkDialog(onDismiss: () -> Unit, onAdd: (String) -> String?) {
                     color = colors.error,
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Surface(
-                    onClick = {
-                        val link = url.trim()
-                        if (link.isEmpty()) {
-                            error = "Enter a link"
-                        } else {
-                            val why = onAdd(link)
-                            if (why == null) onDismiss() else error = why
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = mdmGroupedShape(0, 2),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Text(
-                        "Add",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    )
-                }
-                Surface(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = mdmGroupedShape(1, 2),
-                    color = colors.surfaceContainer,
-                    contentColor = colors.onSurface,
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = colors.onSurfaceVariant,
+                        ),
                 ) {
-                    Text(
-                        "Cancel",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    )
+                    Text("Cancel")
+                }
+                Button(
+                    onClick = { submit() },
+                    shape = RoundedCornerShape(percent = 50),
+                ) {
+                    Text("Add")
                 }
             }
         }

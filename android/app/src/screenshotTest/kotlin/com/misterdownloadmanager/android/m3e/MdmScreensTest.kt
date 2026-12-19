@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -146,7 +147,11 @@ fun QueuesEmptyPreview() {
 @Composable
 fun SettingsAppearancePreview() {
     MdmTheme(dark = true, amoled = true) {
-        MdmSettingsScreen(startSection = MdmSettingsSection.Appearance, amoled = true)
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Appearance,
+            amoled = true,
+            themeMode = MdmThemeMode.Dark,
+        )
     }
 }
 

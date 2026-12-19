@@ -51,7 +51,7 @@ fun MdmQueuesScreen(
     MdmShell(
         tab = MdmTab.Queues,
         onTab = onTab,
-        onAddLink = onAddLink,
+        onAddLink = if (queues.isEmpty()) null else onAddLink,
     ) { inner ->
         Column(
             modifier =
@@ -131,7 +131,8 @@ private fun QueueRow(
         ) {
             Text(queue.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                "${queue.count} " + (if (queue.count == 1) "download" else "downloads"),
+                ("${queue.count} " + (if (queue.count == 1) "download" else "downloads"))
+                    .ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color = colors.onSurfaceVariant,
             )
@@ -139,6 +140,7 @@ private fun QueueRow(
         if (queue.running) {
             OutlinedButton(
                 onClick = onStop,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
             ) {
@@ -147,6 +149,11 @@ private fun QueueRow(
         } else {
             Button(
                 onClick = onStart,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    ),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
             ) {

@@ -82,7 +82,7 @@ fun MdmDownloadsScreen(
     MdmShell(
         tab = MdmTab.Downloads,
         onTab = onTab,
-        onAddLink = onAddLink,
+        onAddLink = if (items.isEmpty()) null else onAddLink,
     ) { inner ->
         Column(
             modifier =
@@ -236,7 +236,7 @@ private fun DownloadRow(
                 overflow = TextOverflow.MiddleEllipsis,
             )
             Text(
-                item.detail,
+                item.detail.ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color =
                     when (item.status) {

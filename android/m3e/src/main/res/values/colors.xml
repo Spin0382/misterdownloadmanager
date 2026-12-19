@@ -2,5 +2,5 @@
 <resources>
     <!-- MDM's light page colour (crates/app/src/phonekit.rs LIGHT.surface): the launch window's
          background, before Compose draws. -->
-    <color name="mdm3e_page">#FBFCFE</color>
+    <color name="mdm3e_page">#F4F8F4</color>
 </resources>

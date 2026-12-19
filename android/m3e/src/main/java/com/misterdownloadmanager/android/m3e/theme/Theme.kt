@@ -23,7 +23,10 @@ val MdmShapes: Shapes =
         extraExtraLarge = RoundedCornerShape(48.dp),
     )
 
-/** The app's fixed brand palettes; Android's dynamic colour is intentionally not used. */
+/** The app's theme choice in Appearance: follow the phone, or force light or dark. */
+enum class MdmThemeMode { System, Light, Dark }
+
+/** The app's fixed brand palettes; dynamic colour is off by default to keep the identity. */
 @Composable
 fun MdmTheme(
     dark: Boolean = isSystemInDarkTheme(),

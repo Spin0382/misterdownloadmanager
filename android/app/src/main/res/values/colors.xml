@@ -2,5 +2,5 @@
 <resources>
     <!-- The phone's page colour (phonekit.rs LIGHT.surface): the launch screen's and the
          window's background, the colour of the app's first frame. -->
-    <color name="mdm_page">#FBFCFE</color>
+    <color name="mdm_page">#F4F8F4</color>
 </resources>

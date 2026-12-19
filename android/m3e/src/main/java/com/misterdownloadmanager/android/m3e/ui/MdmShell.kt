@@ -1,6 +1,7 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,12 +51,12 @@ import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
 import kotlin.math.min
 
 /** MDM's five destinations, Home first and the browser button in the middle of the bar. */
-enum class MdmTab(val label: String, @DrawableRes val icon: Int) {
-    Home("Home", R.drawable.glyph_home),
-    Downloads("Downloads", R.drawable.glyph_download),
-    Browser("Browser", R.drawable.glyph_globe),
-    Queues("Queues", R.drawable.glyph_queues),
-    Settings("Settings", R.drawable.glyph_sliders),
+enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    Home(R.string.nav_home, R.drawable.glyph_home),
+    Downloads(R.string.nav_downloads, R.drawable.glyph_download),
+    Browser(R.string.nav_browser, R.drawable.glyph_globe),
+    Queues(R.string.nav_queues, R.drawable.glyph_queues),
+    Settings(R.string.nav_settings, R.drawable.glyph_sliders),
 }
 
 /**
@@ -119,18 +121,20 @@ fun MdmShell(
             )
         },
         bottomBar = {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                MdmFloatingNavBar(
-                    selected = tab,
-                    onTab = onTab,
-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-                )
+            if (back == null) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MdmFloatingNavBar(
+                        selected = tab,
+                        onTab = onTab,
+                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -156,7 +160,7 @@ fun MdmShell(
 
 /** The bottom bar lifted off the edge into its own pill; the browser sits proud in the middle. */
 @Composable
-private fun MdmFloatingNavBar(
+fun MdmFloatingNavBar(
     selected: MdmTab,
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
@@ -170,7 +174,7 @@ private fun MdmFloatingNavBar(
             shadowElevation = 2.dp,
         ) {}
         Row(
-            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp),
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val before = MdmTab.entries.takeWhile { it != MdmTab.Browser }
@@ -188,7 +192,9 @@ private fun MdmFloatingNavBar(
                     )
                 }
             }
-            MdmBrowserButton(item = MdmTab.Browser, onClick = { onTab(MdmTab.Browser) })
+            Box(modifier = Modifier.padding(horizontal = 6.dp)) {
+                MdmBrowserButton(item = MdmTab.Browser, onClick = { onTab(MdmTab.Browser) })
+            }
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -214,10 +220,11 @@ private fun MdmFloatingNavItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    // A capped scale keeps the five labels inside the pill at large system font sizes; they
-    // still grow up to 1.15x and ellipsize past it.
+    val label = stringResource(item.label)
+    // Adaptive cap: longer labels (Downloads) stay at base size so they never ellipsize even at
+    // large system font scales; shorter ones may grow slightly.
     val fontScale = LocalDensity.current.fontScale
-    val labelScale = min(fontScale, 1.15f)
+    val labelScale = min(fontScale, if (label.length > 7) 1.0f else 1.15f)
     val labelStyle =
         MaterialTheme.typography.labelSmall.mdmNarrow().let {
             it.copy(
@@ -246,7 +253,7 @@ private fun MdmFloatingNavItem(
             modifier =
                 Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                    .padding(horizontal = 2.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -256,10 +263,11 @@ private fun MdmFloatingNavItem(
                 modifier = Modifier.size(22.dp),
             )
             Text(
-                item.label,
+                label,
                 style = labelStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -288,13 +296,14 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
                 modifier = Modifier.size(24.dp),
             )
             Text(
-                item.label,
+                stringResource(item.label),
                 style =
                     MaterialTheme.typography.labelSmall.mdmNarrow().copy(
                         fontSize = 10.sp,
                         lineHeight = 12.sp,
                     ),
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }

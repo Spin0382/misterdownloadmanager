@@ -46,6 +46,18 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
+import com.misterdownloadmanager.android.m3e.theme.MdmTheme
+import com.misterdownloadmanager.android.m3e.ui.MdmFloatingNavBar
+import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -89,7 +101,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     /** The browser's own bar and MDM's bottom bar under it: hidden while the page scrolls down. */
     private lateinit var bars: LinearLayout
-    private lateinit var nav: LinearLayout
+    private lateinit var nav: View
     private var barsHidden = false
 
     /** Over a private tab: what it is, and Close private tabs. */
@@ -318,7 +330,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             minWidth = k.dp(48)
             maxWidth = k.dp(88)
             minHeight = k.dp(48)
-            background = k.ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
+            background = k.ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
             setOnClickListener { shieldSheet() }
         }
         // The bar's spacing on both sides of the address, as the lock has it (its 12 dp inside
@@ -345,8 +357,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             setBackgroundColor(k.secondary)
             setPaddingRelative(k.dp(16), k.dp(4), k.dp(8), k.dp(4))
             visibility = View.GONE
-            addView(ImageView(context).apply { setImageDrawable(Glyph(Glyph.Kind.PRIVATE, k.text, k.dp(20))) })
-            addView(k.label(tr("Private"), 14f, k.text, bold = true).apply { setPaddingRelative(k.dp(8), 0, 0, 0) },
+            addView(ImageView(context).apply { setImageDrawable(Glyph(Glyph.Kind.PRIVATE, k.onSecondary, k.dp(20))) })
+            addView(k.label(tr("Private"), 14f, k.onSecondary, bold = true).apply { setPaddingRelative(k.dp(8), 0, 0, 0) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(pillButton(tr("Close private tabs"), k.surface, k.text) { closePrivate() }.apply {
                 setCompoundDrawablesRelativeWithIntrinsicBounds(Glyph(Glyph.Kind.CLOSE, k.text, k.dp(18)), null, null, null)
@@ -436,7 +448,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         snack = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = k.round(if (k.dark) 0xFFE6E9F0.toInt() else 0xFF2B2B2B.toInt(), 8f)
+            background = k.round(k.inverse, 8f)
             setPaddingRelative(k.dp(16), k.dp(6), k.dp(8), k.dp(6))
             minimumHeight = k.dp(48)
             elevation = k.dp(6).toFloat()
@@ -451,7 +463,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(k.surface)
+            setBackgroundColor(k.sheet)
             minimumHeight = k.dp(56)
         }
         fun cell(v: View) = bottom.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -470,7 +482,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             background = k.ripple(Glyph(Glyph.Kind.TABS, k.text, k.dp(24)).let { g ->
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
-            }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
+            }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
             contentDescription = tr("Tabs")
             setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false, push = true) } }
         }
@@ -484,11 +496,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         })
         cell(backButton); cell(forwardButton); cell(reloadButton); cell(tabsCell)
         cell(k.iconButton(Glyph.Kind.MENU, tr("Menu")) { menuSheet() })
-        // MDM's own bottom bar under the browser's, as the app has it, Browser chosen: the other
-        // pages bring MDM's screen to the front there, the tabs kept as they are.
+        // The same floating pill navigation bar as the Compose screens (five tabs, Browser chosen):
+        // the other pages open M3E there, the tabs kept as they are.
         bars = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(k.surface) }
         bars.addView(bottom, k.matchWrap())
-        nav = navBar()
+        nav = browserNav()
         bars.addView(nav, k.matchWrap())
         column.addView(bars, k.matchWrap())
         // Edge to edge: the bars stand clear of the status and navigation bars and the keyboard.
@@ -510,56 +522,39 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         setContentView(root)
     }
 
-    /** MDM's bottom bar (phone.rs's nav_bar, its look): Downloads, Browser (chosen), Queues, Settings. */
-    private fun navBar(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setBackgroundColor(k.sheet)
-        minimumHeight = k.dp(80)
-        val dests = listOf(
-            Triple(Glyph.Kind.DOWNLOAD, tr("Downloads"), "downloads"),
-            Triple(Glyph.Kind.GLOBE, tr("Browser"), null),
-            Triple(Glyph.Kind.QUEUES, tr("Queues"), "queues"),
-            Triple(Glyph.Kind.SLIDERS, tr("Settings"), "settings"),
-        )
-        for ((glyph, label, tab) in dests) {
-            val on = tab == null
-            val ink = if (on) k.text else k.muted
-            val cell = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, k.dp(12), 0, k.dp(12))
-                contentDescription = label
-                isSelected = on
-                if (!on) {
-                    background = k.ripple(null)
-                    setOnClickListener { toApp(tab!!) }
+    /** The app's own floating pill bar (MdmFloatingNavBar): five tabs, localized by resources. */
+    private fun browserNav(): View = ComposeView(this).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        setContent {
+            MdmTheme(dark = k.dark) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MdmFloatingNavBar(
+                        selected = MdmTab.Browser,
+                        onTab = { tab -> if (tab != MdmTab.Browser) toApp(tab.name.lowercase()) },
+                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                    )
                 }
             }
-            cell.addView(ImageView(context).apply {
-                setImageDrawable(Glyph(glyph, ink, k.dp(24)))
-                scaleType = ImageView.ScaleType.CENTER
-                if (on) background = k.round(k.secondary, 16f)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(k.dp(64), k.dp(32)))
-            cell.addView(k.label(label, 12f, ink, bold = true).apply {
-                gravity = Gravity.CENTER
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-                setSingleLine()
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(k.dp(2), k.dp(4), k.dp(2), 0)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, k.matchWrap())
-            addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
     }
 
     /**
-     * MDM's page `tab` in front (its screen comes to the front there); the tabs stay as they
-     * are. Another of the app's sections: no push.
+     * Another of the app's M3E pages in front (`tab`: home, downloads, queues, settings); the
+     * browser's tabs stay as they are. The legacy engine is told too for non-M3E screens.
      */
     private fun toApp(tab: String) {
         BrowserNative.nativeShowTab(tab)
-        toMdm(Motion.SECTION)
+        saveTabs()
+        val i = Intent(this, M3eActivity::class.java)
+            .putExtra(M3eActivity.EXTRA_TAB, tab)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(i, Motion.SECTION.options(this, Browser.rtl))
+        finish()
     }
 
     /** Every private tab closed (their history and cookies with them), back to a usual tab. */
@@ -1515,12 +1510,12 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun snackbar(text: String, action: String?, onAction: (() -> Unit)?) {
         snack.removeAllViews()
-        val ink = if (k.dark) 0xFF1A1A1A.toInt() else 0xFFF2F2F2.toInt()
+        val ink = k.onInverse
         snack.addView(k.label(text, 14f, ink).apply { maxLines = 3 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(0, k.dp(8), 0, k.dp(8)) })
         if (action != null && onAction != null) {
             snack.addView(TextView(this).apply {
                 this.text = action
-                setTextColor(if (k.dark) 0xFF0067C0.toInt() else 0xFF60CDFF.toInt())
+                setTextColor(k.inversePrimary)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setPadding(k.dp(12), k.dp(12), k.dp(12), k.dp(12))
                 minHeight = k.dp(48)

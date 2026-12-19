@@ -33,7 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** Clearance under scrollable content so the round FAB never covers the last card. */
-internal val MdmFabClearance = 136.dp
+internal val MdmFabClearance = 140.dp
+
+/** Left-to-right isolate for numbers with units in RTL text ("24.1 GB" stays "24.1 GB"). */
+internal fun String.ltrIsolated(): String = "\u2066$this\u2069"
 
 /**
  * The grouped-list shape: 20dp on the outer corners of the block, 4dp elsewhere. Rows sit 2dp
@@ -113,12 +116,12 @@ internal fun MdmEmptyState(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
-            modifier = Modifier.size(80.dp),
+            modifier = Modifier.size(70.dp),
             shape = MaterialShapes.Cookie4Sided.toShape(),
             color = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,
@@ -127,7 +130,7 @@ internal fun MdmEmptyState(
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
@@ -143,7 +146,7 @@ internal fun MdmEmptyState(
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Button(
             onClick = onButtonClick,
             colors = ButtonDefaults.filledTonalButtonColors(),

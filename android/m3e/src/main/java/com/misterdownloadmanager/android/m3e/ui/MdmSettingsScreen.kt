@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,13 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +34,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
     Downloads("Downloads", R.drawable.glyph_download),
@@ -51,6 +61,8 @@ fun MdmSettingsScreen(
     startSection: MdmSettingsSection? = null,
     amoled: Boolean = false,
     onAmoledChange: (Boolean) -> Unit = {},
+    themeMode: MdmThemeMode = MdmThemeMode.System,
+    onThemeModeChange: (MdmThemeMode) -> Unit = {},
 ) {
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
@@ -73,15 +85,21 @@ fun MdmSettingsScreen(
                         Modifier.fillMaxWidth()
                             .widthIn(max = 560.dp)
                             .align(Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.nav_settings),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = colors.primary,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                     MdmGroupedColumn(count = MdmSettingsSection.entries.size) { index, shape ->
                         val item = MdmSettingsSection.entries[index]
                         MdmCompactCard(onClick = { sectionName = item.name }, shape = shape) {
                             Surface(
                                 modifier = Modifier.size(36.dp),
-                                shape = MaterialTheme.shapes.medium,
+                                shape = MaterialShapes.Cookie12Sided.toShape(),
                                 color = colors.secondaryContainer,
                                 contentColor = colors.onSecondaryContainer,
                             ) {
@@ -96,7 +114,7 @@ fun MdmSettingsScreen(
                             Text(
                                 item.title,
                                 style = MaterialTheme.typography.titleMediumEmphasized,
-                                color = colors.primary,
+                                color = colors.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(
@@ -132,7 +150,7 @@ fun MdmSettingsScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Spacer(Modifier.height(4.dp))
                 when (section) {
@@ -181,7 +199,12 @@ fun MdmSettingsScreen(
                     MdmSettingsSection.Appearance ->
                         MdmGroupedColumn(count = 2) { index, shape ->
                             when (index) {
-                                0 -> InfoRow(label = "Theme", value = "System", shape = shape)
+                                0 ->
+                                    ThemeSelectorRow(
+                                        mode = themeMode,
+                                        onModeChange = onThemeModeChange,
+                                        shape = shape,
+                                    )
                                 else ->
                                     SwitchRow(
                                         label = "Pure black (AMOLED)",
@@ -213,7 +236,7 @@ fun MdmSettingsScreen(
                         MdmGroupedColumn(count = 2) { index, shape ->
                             when (index) {
                                 0 -> InfoRow(label = "Version", value = "0.6.0", shape = shape)
-                                else -> InfoRow(label = "Licence", value = "GPL-3.0", shape = shape)
+                                else -> InfoRow(label = "License", value = "GPL-3.0", shape = shape)
                             }
                         }
                 }
@@ -239,7 +262,7 @@ private fun InfoRow(
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
                 Text(
-                    supporting,
+                    supporting.ltrIsolated(),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -247,11 +270,70 @@ private fun InfoRow(
         }
         if (value != null) {
             Text(
-                value,
-                style = MaterialTheme.typography.bodyMedium,
+                value.ltrIsolated(),
+                style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                 color = colors.onSurfaceVariant,
                 maxLines = 2,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemeSelectorRow(
+    mode: MdmThemeMode,
+    onModeChange: (MdmThemeMode) -> Unit,
+    shape: Shape,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = colors.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Theme", style = MaterialTheme.typography.bodyLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                MdmThemeMode.entries.forEach { option ->
+                    val selected = option == mode
+                    val label =
+                        stringResource(
+                            when (option) {
+                                MdmThemeMode.System -> R.string.theme_system
+                                MdmThemeMode.Light -> R.string.theme_light
+                                MdmThemeMode.Dark -> R.string.theme_dark
+                            }
+                        )
+                    Surface(
+                        onClick = { onModeChange(option) },
+                        modifier = Modifier.weight(1f),
+                        shape =
+                            if (selected) CircleShape
+                            else RoundedCornerShape(14.dp),
+                        color =
+                            if (selected) colors.secondaryContainer
+                            else colors.surfaceContainerHigh,
+                        contentColor =
+                            if (selected) colors.primary else colors.onSurfaceVariant,
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -264,6 +346,7 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     shape: Shape,
 ) {
+    val colors = MaterialTheme.colorScheme
     MdmCompactCard(
         onClick = { onCheckedChange(!checked) },
         modifier =
@@ -281,12 +364,24 @@ private fun SwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = null,
+            colors =
+                SwitchDefaults.colors(
+                    checkedThumbColor = colors.onPrimary,
+                    checkedTrackColor = colors.primary,
+                    checkedBorderColor = colors.primary,
+                    checkedIconColor = colors.primary,
+                    uncheckedThumbColor = colors.outline,
+                    uncheckedTrackColor = colors.surfaceContainerHighest,
+                    uncheckedBorderColor = colors.outline,
+                    uncheckedIconColor = colors.onSurfaceVariant,
+                ),
             thumbContent =
                 if (checked) {
                     {
                         Icon(
                             painterResource(R.drawable.glyph_check),
                             contentDescription = null,
+                            tint = colors.primary,
                             modifier = Modifier.size(16.dp),
                         )
                     }
