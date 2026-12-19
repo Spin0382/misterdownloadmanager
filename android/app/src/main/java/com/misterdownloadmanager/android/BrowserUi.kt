@@ -42,6 +42,8 @@ class Tokens(val context: Context) {
     val muted = c(R.color.mdm_on_surface_variant)
     val accent = c(R.color.mdm_primary)
     val accentText = c(R.color.mdm_primary_text)
+    val primaryContainer = c(R.color.mdm_primary_container)
+    val onPrimaryContainer = c(R.color.mdm_on_primary_container)
     val onAccent = c(R.color.mdm_on_primary)
     val field = c(R.color.mdm_container_high)
     val secondary = c(R.color.mdm_secondary_container)

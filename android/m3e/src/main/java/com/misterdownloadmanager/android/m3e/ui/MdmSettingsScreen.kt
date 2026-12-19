@@ -1,5 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,9 +71,11 @@ fun MdmSettingsScreen(
     var askWhereToSave by rememberSaveable { mutableStateOf(false) }
     var wifiOnly by rememberSaveable { mutableStateOf(false) }
     var blockAds by rememberSaveable { mutableStateOf(true) }
+    var query by rememberSaveable { mutableStateOf("") }
     var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
+    BackHandler(enabled = section != null) { sectionName = null }
 
     if (section == null) {
         MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
@@ -94,8 +100,50 @@ fun MdmSettingsScreen(
                         color = colors.primary,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
-                    MdmGroupedColumn(count = MdmSettingsSection.entries.size) { index, shape ->
-                        val item = MdmSettingsSection.entries[index]
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Buscar ajustes") },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.glyph_search),
+                                contentDescription = null,
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors =
+                            TextFieldDefaults.colors(
+                                focusedContainerColor = colors.surfaceContainerHigh,
+                                unfocusedContainerColor = colors.surfaceContainerHigh,
+                                disabledContainerColor = colors.surfaceContainerHigh,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                cursorColor = colors.primary,
+                                focusedTextColor = colors.onSurface,
+                                unfocusedTextColor = colors.onSurface,
+                                focusedPlaceholderColor = colors.onSurfaceVariant,
+                                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                                focusedLeadingIconColor = colors.onSurfaceVariant,
+                                unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                            ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val visibleSections =
+                        MdmSettingsSection.entries.filter {
+                            query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)
+                        }
+                    if (visibleSections.isEmpty()) {
+                        Text(
+                            "No settings found",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                    }
+                    MdmGroupedColumn(count = visibleSections.size) { index, shape ->
+                        val item = visibleSections[index]
                         MdmCompactCard(onClick = { sectionName = item.name }, shape = shape) {
                             Surface(
                                 modifier = Modifier.size(36.dp),

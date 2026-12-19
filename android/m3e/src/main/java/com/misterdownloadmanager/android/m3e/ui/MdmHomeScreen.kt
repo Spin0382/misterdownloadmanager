@@ -90,12 +90,16 @@ fun MdmHomeScreen(
     state: MdmHomeState = MdmHomeState(),
     onTab: (MdmTab) -> Unit = {},
     onAddLink: () -> Unit = {},
+    onAddClipboard: (() -> Unit)? = null,
+    onImportFile: (() -> Unit)? = null,
     onPauseAll: () -> Unit = {},
 ) {
     MdmShell(
         tab = MdmTab.Home,
         onTab = onTab,
         onAddLink = if (state.allDone) null else onAddLink,
+        onAddClipboard = if (state.allDone) null else onAddClipboard,
+        onImportFile = if (state.allDone) null else onImportFile,
     ) { inner ->
         Column(
             modifier =
@@ -117,7 +121,7 @@ fun MdmHomeScreen(
                     DownloadingCard(state = state, onPauseAll = onPauseAll)
                 }
                 CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
-                FactsSection(state = state)
+                Box(modifier = Modifier.padding(bottom = 20.dp)) { FactsSection(state = state) }
                 Spacer(Modifier.height(MdmFabClearance))
             }
         }

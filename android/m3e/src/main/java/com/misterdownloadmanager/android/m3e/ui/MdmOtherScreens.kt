@@ -45,6 +45,8 @@ fun MdmQueuesScreen(
     queues: List<MdmQueue>,
     onTab: (MdmTab) -> Unit = {},
     onAddLink: () -> Unit = {},
+    onAddClipboard: (() -> Unit)? = null,
+    onImportFile: (() -> Unit)? = null,
     onStart: (MdmQueue) -> Unit = {},
     onStop: (MdmQueue) -> Unit = {},
 ) {
@@ -52,6 +54,8 @@ fun MdmQueuesScreen(
         tab = MdmTab.Queues,
         onTab = onTab,
         onAddLink = if (queues.isEmpty()) null else onAddLink,
+        onAddClipboard = if (queues.isEmpty()) null else onAddClipboard,
+        onImportFile = if (queues.isEmpty()) null else onImportFile,
     ) { inner ->
         Column(
             modifier =

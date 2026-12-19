@@ -31,4 +31,15 @@
     <string name="startup_stage_recovering">الاستعادة</string>
     <string name="startup_stage_ready">جاهز</string>
     <string name="startup_stage_unknown">مرحلة غير معروفة</string>
+    <string name="browser_tabs">علامات التبويب</string>
+    <string name="browser_private">خاص</string>
+    <string name="browser_list">قائمة</string>
+    <string name="browser_grid">شبكة</string>
+    <string name="browser_close_all">إغلاق الكل</string>
+    <string name="browser_close_private_tabs">إغلاق علامات التبويب الخاصة</string>
+    <string name="browser_no_tabs">لا توجد علامات تبويب</string>
+    <string name="browser_new_tab">علامة تبويب جديدة</string>
+    <string name="browser_new_private_tab">علامة تبويب خاصة جديدة</string>
+    <string name="browser_close_tab">إغلاق علامة التبويب</string>
+    <string name="browser_blocked">%1$d محظور</string>
 </resources>

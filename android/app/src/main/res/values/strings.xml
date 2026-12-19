@@ -30,4 +30,15 @@
     <string name="startup_stage_recovering">recovering</string>
     <string name="startup_stage_ready">ready</string>
     <string name="startup_stage_unknown">an unknown stage</string>
+    <string name="browser_tabs">Tabs</string>
+    <string name="browser_private">Private</string>
+    <string name="browser_list">List</string>
+    <string name="browser_grid">Grid</string>
+    <string name="browser_close_all">Close all</string>
+    <string name="browser_close_private_tabs">Close private tabs</string>
+    <string name="browser_no_tabs">No tabs</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_new_private_tab">New private tab</string>
+    <string name="browser_close_tab">Close tab</string>
+    <string name="browser_blocked">%1$d blocked</string>
 </resources>

@@ -1,14 +1,19 @@
 package com.misterdownloadmanager.android
 
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -164,10 +169,51 @@ class M3eActivity : ComponentActivity() {
     }
 
     private fun addLink(url: String): String? {
-        val cmd = JSONObject().put("url", url).toString()
+        val cmd = JSONObject().put("url", url).put("silent", true).toString()
         val answer = UiEngine.ask(cmd)
         val root = runCatching { JSONObject(answer) }.getOrNull() ?: return "No answer from the engine"
         return if (root.has("error")) root.optString("error") else null
+    }
+
+    private fun linkFromText(text: String): String? {
+        val trimmed = text.trim()
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("ftp://") || trimmed.startsWith("magnet:?")) return trimmed
+        val m = Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""").find(text) ?: return null
+        return m.value.trimEnd('.', ',', ';', ')', ']')
+    }
+
+    private fun pasteFromClipboard() {
+        val cm = getSystemService(ClipboardManager::class.java)
+        val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        val link = linkFromText(text)
+        if (link == null) {
+            Toast.makeText(this, "No link in the clipboard", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val why = addLink(link)
+        if (why != null) Toast.makeText(this, why, Toast.LENGTH_LONG).show() else refreshNow()
+    }
+
+    private fun importLinks(uri: Uri) {
+        executor.execute {
+            val text = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
+            val links = Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""").findAll(text).map { it.value.trimEnd('.', ',', ';', ')', ']') }.toList()
+            if (links.isEmpty()) {
+                main.post { Toast.makeText(this, "No links found in the file", Toast.LENGTH_SHORT).show() }
+                return@execute
+            }
+            var added = 0
+            var error: String? = null
+            for (link in links) {
+                val why = addLink(link)
+                if (why == null) added++ else error = why
+            }
+            main.post {
+                val msg = if (added > 0) "Added $added link(s)" else error ?: "Nothing added"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                refreshNow()
+            }
+        }
     }
 
     private fun refreshNow() {
@@ -188,6 +234,10 @@ class M3eActivity : ComponentActivity() {
         val tab = selectedTab.value
         var filter by rememberSaveable { mutableStateOf("All") }
         var showAdd by rememberSaveable { mutableStateOf(false) }
+        val filePicker =
+            rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) importLinks(uri)
+            }
         val ui = state.value
 
         fun handleTab(next: MdmTab) {
@@ -241,6 +291,8 @@ class M3eActivity : ComponentActivity() {
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { showAdd = true },
+                    onAddClipboard = { pasteFromClipboard() },
+                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
             MdmTab.Downloads ->
@@ -249,6 +301,8 @@ class M3eActivity : ComponentActivity() {
                     selectedFilter = filter,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { showAdd = true },
+                    onAddClipboard = { pasteFromClipboard() },
+                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
                     onItemAction = { item -> onDownloadAction(item) },
                 )
@@ -257,6 +311,8 @@ class M3eActivity : ComponentActivity() {
                     queues = ui.queues,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { showAdd = true },
+                    onAddClipboard = { pasteFromClipboard() },
+                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
                 )
@@ -273,6 +329,8 @@ class M3eActivity : ComponentActivity() {
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { showAdd = true },
+                    onAddClipboard = { pasteFromClipboard() },
+                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
         }

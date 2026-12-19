@@ -72,6 +72,8 @@ fun MdmDownloadsScreen(
     selectedFilter: String = "All",
     onTab: (MdmTab) -> Unit = {},
     onAddLink: () -> Unit = {},
+    onAddClipboard: (() -> Unit)? = null,
+    onImportFile: (() -> Unit)? = null,
     onFilterChange: (String) -> Unit = {},
     onItemClick: (MdmDownload) -> Unit = {},
     onItemAction: (MdmDownload) -> Unit = {},
@@ -83,6 +85,8 @@ fun MdmDownloadsScreen(
         tab = MdmTab.Downloads,
         onTab = onTab,
         onAddLink = if (items.isEmpty()) null else onAddLink,
+        onAddClipboard = if (items.isEmpty()) null else onAddClipboard,
+        onImportFile = if (items.isEmpty()) null else onImportFile,
     ) { inner ->
         Column(
             modifier =

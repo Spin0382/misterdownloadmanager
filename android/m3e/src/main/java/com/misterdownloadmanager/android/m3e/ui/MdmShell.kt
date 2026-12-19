@@ -34,6 +34,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,10 +74,13 @@ fun MdmShell(
     tab: MdmTab,
     onTab: (MdmTab) -> Unit,
     onAddLink: (() -> Unit)? = null,
+    onAddClipboard: (() -> Unit)? = null,
+    onImportFile: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    var addExpanded by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -140,23 +146,66 @@ fun MdmShell(
         },
         floatingActionButton = {
             if (onAddLink != null) {
-                FloatingActionButton(
-                    onClick = onAddLink,
+                val hasMenu = onAddClipboard != null || onImportFile != null
+                Column(
                     modifier = Modifier.padding(bottom = 8.dp),
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        painterResource(R.drawable.glyph_add),
-                        contentDescription = "Add link",
-                        modifier = Modifier.size(24.dp),
-                    )
+                    if (addExpanded && hasMenu) {
+                        MdmFabMenuAction("Add link", R.drawable.glyph_add) {
+                            addExpanded = false
+                            onAddLink()
+                        }
+                        if (onAddClipboard != null) {
+                            MdmFabMenuAction("From clipboard", R.drawable.glyph_share) {
+                                addExpanded = false
+                                onAddClipboard()
+                            }
+                        }
+                        if (onImportFile != null) {
+                            MdmFabMenuAction("Import text file", R.drawable.glyph_folder) {
+                                addExpanded = false
+                                onImportFile()
+                            }
+                        }
+                    }
+                    FloatingActionButton(
+                        onClick = { if (hasMenu) addExpanded = !addExpanded else onAddLink() },
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Icon(
+                            painterResource(if (addExpanded) R.drawable.glyph_close else R.drawable.glyph_add),
+                            contentDescription = if (addExpanded) "Close menu" else "Add link",
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             }
         },
         content = content,
     )
+}
+
+@Composable
+private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }
 
 /** The bottom bar lifted off the edge into its own pill; the browser sits proud in the middle. */
@@ -168,7 +217,7 @@ fun MdmFloatingNavBar(
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 350
     val edgePadding = if (compact) 8.dp else 12.dp
-    val browserGap = if (compact) 4.dp else 6.dp
+    val browserGap = if (compact) 4.dp else 8.dp
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(60.dp),
@@ -232,12 +281,13 @@ private fun MdmFloatingNavItem(
     val fontScale = LocalDensity.current.fontScale
     val long = label.length > 7
     val labelScale = min(fontScale, if (long) 1.0f else 1.15f)
-    val baseSize = if (long) 8.7f else 10f
+    val baseSize = if (long) 8.2f else 9.8f
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 62f else 75f).let {
+        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 58f else 75f).let {
             it.copy(
                 fontSize = (baseSize * labelScale / fontScale).sp,
                 lineHeight = ((baseSize + 2f) * labelScale / fontScale).sp,
+                letterSpacing = (-0.15).sp,
             )
         }
     val container by
@@ -287,7 +337,7 @@ private fun MdmFloatingNavItem(
 private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(60.dp).offset(y = (-4).dp),
+        modifier = Modifier.size(58.dp).offset(y = (-4).dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.tertiary,
         contentColor = MaterialTheme.colorScheme.onTertiary,
