@@ -28,13 +28,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.misterdownloadmanager.android.m3e.R
@@ -141,23 +144,26 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.semantics { heading() },
             )
-            Row {
-                Text(
-                    figure.ltrIsolated(),
-                    style =
-                        MaterialTheme.typography.displayLargeEmphasized.mdmNumeral(
-                            weight = 800,
-                            width = 55f,
-                        ),
-                    modifier = Modifier.alignByBaseline(),
-                )
-                if (unit.isNotEmpty()) {
-                    Spacer(Modifier.width(8.dp))
+            // The speed figure and its unit always read left to right ("12.4 MB/s"), even in RTL.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row {
                     Text(
-                        unit.ltrIsolated(),
-                        style = MaterialTheme.typography.titleLarge.mdmTnum(),
+                        figure.ltrIsolated(),
+                        style =
+                            MaterialTheme.typography.displayLargeEmphasized.mdmNumeral(
+                                weight = 800,
+                                width = 55f,
+                            ),
                         modifier = Modifier.alignByBaseline(),
                     )
+                    if (unit.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            unit.ltrIsolated(),
+                            style = MaterialTheme.typography.titleLarge.mdmTnum(),
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
                 }
             }
             LinearWavyProgressIndicator(
