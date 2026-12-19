@@ -105,16 +105,19 @@ fun MdmShell(
                         }
                     }
                 },
-                navigationIcon = {
+                navigationIcon =
                     if (back != null) {
-                        IconButton(onClick = back) {
-                            Icon(
-                                painterResource(R.drawable.glyph_back),
-                                contentDescription = "Back",
-                            )
+                        {
+                            IconButton(onClick = back) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_back),
+                                    contentDescription = "Back",
+                                )
+                            }
                         }
-                    }
-                },
+                    } else {
+                        null
+                    },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),

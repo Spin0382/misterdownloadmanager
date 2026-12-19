@@ -73,15 +73,10 @@ fun MdmQueuesScreen(
                 if (queues.isEmpty()) {
                     EmptyQueues()
                 } else {
-                    Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                    ) {
-                        queues.forEachIndexed { index, queue ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        queues.forEach { queue ->
                             QueueRow(
                                 queue = queue,
-                                index = index,
-                                count = queues.size,
                                 onStart = { onStart(queue) },
                                 onStop = { onStop(queue) },
                             )
@@ -100,16 +95,16 @@ private fun EmptyQueues() {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = colors.surfaceContainerLow,
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(48.dp),
                 shape = MaterialShapes.Cookie6Sided.toShape(),
                 color = colors.secondaryContainer,
                 contentColor = colors.onSecondaryContainer,
@@ -118,7 +113,7 @@ private fun EmptyQueues() {
                     Icon(
                         painterResource(R.drawable.glyph_queues),
                         contentDescription = null,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -135,65 +130,55 @@ private fun EmptyQueues() {
 @Composable
 private fun QueueRow(
     queue: MdmQueue,
-    index: Int,
-    count: Int,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index, count),
-        colors =
-            ListItemDefaults.segmentedColors(
-                containerColor = colors.surfaceContainerHigh,
-            ),
-        leadingContent = {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape =
-                    if (queue.running) MaterialShapes.Cookie9Sided.toShape()
-                    else MaterialShapes.Cookie12Sided.toShape(),
-                color =
-                    if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
-                contentColor =
-                    if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.glyph_queues),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+    MdmCompactCard {
+        Surface(
+            modifier = Modifier.size(36.dp),
+            shape =
+                if (queue.running) MaterialShapes.Cookie9Sided.toShape()
+                else MaterialShapes.Cookie12Sided.toShape(),
+            color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
+            contentColor =
+                if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.glyph_queues),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
             }
-        },
-        supportingContent = {
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(queue.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 "${queue.count} " + (if (queue.count == 1) "download" else "downloads"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
-        },
-        trailingContent = {
-            if (queue.running) {
-                OutlinedButton(
-                    onClick = onStop,
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) {
-                    Text("Stop")
-                }
-            } else {
-                Button(
-                    onClick = onStart,
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) {
-                    Text("Start")
-                }
+        }
+        if (queue.running) {
+            OutlinedButton(
+                onClick = onStop,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+            ) {
+                Text("Stop")
             }
-        },
-    ) {
-        Text(queue.name, style = MaterialTheme.typography.titleMedium)
+        } else {
+            Button(
+                onClick = onStart,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+            ) {
+                Text("Start")
+            }
+        }
     }
 }

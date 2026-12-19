@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,15 +127,10 @@ fun MdmDownloadsScreen(
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                     )
                 } else {
-                    Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                    ) {
-                        items.forEachIndexed { index, item ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items.forEach { item ->
                             DownloadRow(
                                 item = item,
-                                index = index,
-                                count = items.size,
                                 onClick = { onItemClick(item) },
                                 onAction = { onItemAction(item) },
                                 onOpen = { onOpen(item) },
@@ -154,8 +150,6 @@ fun MdmDownloadsScreen(
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
-    index: Int,
-    count: Int,
     onClick: () -> Unit,
     onAction: () -> Unit,
     onOpen: () -> Unit,
@@ -189,142 +183,135 @@ private fun DownloadRow(
             }
         }
     val badgeShape = badgePolygon.toShape()
-    SegmentedListItem(
+    MdmCompactCard(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index, count),
-        colors =
-            ListItemDefaults.segmentedColors(
-                containerColor = colors.surfaceContainerHigh,
-            ),
-        leadingContent = {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = badgeShape,
-                color = tileColors.first,
-                contentColor = tileColors.second,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    item.detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        if (item.status == MdmDownloadStatus.Failed) colors.error
-                        else colors.onSurfaceVariant,
+        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = badgeShape,
+            color = tileColors.first,
+            contentColor = tileColors.second,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
                 )
-                if (item.status == MdmDownloadStatus.Active) {
-                    LinearWavyProgressIndicator(
-                        progress = { item.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = colors.primary,
-                        trackColor = MdmTheme.extraColors.progressTrack,
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                item.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            Text(
+                item.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color =
+                    if (item.status == MdmDownloadStatus.Failed) colors.error
+                    else colors.onSurfaceVariant,
+            )
+            if (item.status == MdmDownloadStatus.Active) {
+                LinearWavyProgressIndicator(
+                    progress = { item.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.primary,
+                    trackColor = MdmTheme.extraColors.progressTrack,
+                )
+            }
+        }
+        if (item.status == MdmDownloadStatus.Done) {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_more),
+                        contentDescription = "More actions for ${item.name}",
                     )
                 }
-            }
-        },
-        trailingContent = {
-            if (item.status == MdmDownloadStatus.Done) {
-                Box {
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.glyph_more),
-                            contentDescription = "More actions for ${item.name}",
-                        )
-                    }
-                    DropdownMenuPopup(
-                        expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
-                    ) {
-                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                            val actions =
-                                listOf(
-                                    Triple(R.drawable.glyph_open, "Open") {
-                                        menuOpen = false
-                                        onOpen()
-                                    },
-                                    Triple(R.drawable.glyph_share, "Share") {
-                                        menuOpen = false
-                                        onShare()
-                                    },
-                                    Triple(R.drawable.glyph_folder, "Open folder") {
-                                        menuOpen = false
-                                        onOpenFolder()
-                                    },
-                                )
-                            actions.forEachIndexed { i, (icon, label, action) ->
-                                DropdownMenuItem(
-                                    onClick = action,
-                                    text = { Text(label) },
-                                    leadingIcon = {
-                                        Icon(
-                                            painterResource(icon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    },
-                                    shape = MenuDefaults.itemShape(i, actions.size).shape,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
-                            DropdownMenuItem(
-                                onClick = {
+                DropdownMenuPopup(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                        val actions =
+                            listOf(
+                                Triple(R.drawable.glyph_open, "Open") {
                                     menuOpen = false
-                                    onAction()
+                                    onOpen()
                                 },
-                                text = { Text("Delete") },
+                                Triple(R.drawable.glyph_share, "Share") {
+                                    menuOpen = false
+                                    onShare()
+                                },
+                                Triple(R.drawable.glyph_folder, "Open folder") {
+                                    menuOpen = false
+                                    onOpenFolder()
+                                },
+                            )
+                        actions.forEachIndexed { i, (icon, label, action) ->
+                            DropdownMenuItem(
+                                onClick = action,
+                                text = { Text(label) },
                                 leadingIcon = {
                                     Icon(
-                                        painterResource(R.drawable.glyph_trash),
+                                        painterResource(icon),
                                         contentDescription = null,
-                                        tint = colors.error,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
-                                shape = MenuDefaults.itemShape(0, 1).shape,
+                                shape = MenuDefaults.itemShape(i, actions.size).shape,
                             )
                         }
                     }
-                }
-            } else {
-                IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
-                    when (item.status) {
-                        MdmDownloadStatus.Active ->
-                            Icon(
-                                painterResource(R.drawable.glyph_pause),
-                                contentDescription = "Pause ${item.name}",
-                            )
-                        MdmDownloadStatus.Queued,
-                        MdmDownloadStatus.Paused,
-                        MdmDownloadStatus.Failed ->
-                            Icon(
-                                painterResource(R.drawable.glyph_play),
-                                contentDescription = "Start ${item.name}",
-                            )
-                        MdmDownloadStatus.Done -> Unit
+                    Spacer(Modifier.height(8.dp))
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                        DropdownMenuItem(
+                            onClick = {
+                                menuOpen = false
+                                onAction()
+                            },
+                            text = { Text("Delete") },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.glyph_trash),
+                                    contentDescription = null,
+                                    tint = colors.error,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            shape = MenuDefaults.itemShape(0, 1).shape,
+                        )
                     }
                 }
             }
-        },
-    ) {
-        Text(
-            item.name,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.MiddleEllipsis,
-        )
+        } else {
+            IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
+                when (item.status) {
+                    MdmDownloadStatus.Active ->
+                        Icon(
+                            painterResource(R.drawable.glyph_pause),
+                            contentDescription = "Pause ${item.name}",
+                        )
+                    MdmDownloadStatus.Queued,
+                    MdmDownloadStatus.Paused,
+                    MdmDownloadStatus.Failed ->
+                        Icon(
+                            painterResource(R.drawable.glyph_play),
+                            contentDescription = "Start ${item.name}",
+                        )
+                    MdmDownloadStatus.Done -> Unit
+                }
+            }
+        }
     }
 }

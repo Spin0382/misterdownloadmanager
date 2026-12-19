@@ -135,8 +135,8 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
         contentColor = colors.onPrimaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 "Downloading now",
@@ -223,12 +223,12 @@ private fun IdleCard() {
         color = colors.surfaceContainerLow,
     ) {
         Row(
-            modifier = Modifier.padding(24.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(48.dp),
                 shape = MaterialShapes.SoftBurst.toShape(),
                 color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
@@ -237,7 +237,7 @@ private fun IdleCard() {
                     Icon(
                         painterResource(R.drawable.glyph_check),
                         contentDescription = null,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -285,35 +285,26 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 MaterialShapes.Cookie4Sided,
             ),
         )
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "Downloads",
             style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            rows.forEachIndexed { index, row ->
-                SegmentedListItem(
-                    onClick = onOpenDownloads,
-                    shapes = ListItemDefaults.segmentedShapes(index, rows.size),
-                    colors =
-                        ListItemDefaults.segmentedColors(
-                            containerColor = colors.surfaceContainerHigh,
-                        ),
-                    leadingContent = {
-                        StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
-                    },
-                    trailingContent = {
-                        Text(
-                            row.value.toString(),
-                            style =
-                                MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(
-                                    weight = 700
-                                ),
-                        )
-                    },
-                ) {
-                    Text(row.label, style = MaterialTheme.typography.titleMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rows.forEach { row ->
+                MdmCompactCard(onClick = onOpenDownloads) {
+                    StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
+                    Text(
+                        row.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        row.value.toString(),
+                        style =
+                            MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(weight = 700),
+                    )
                 }
             }
         }
@@ -325,7 +316,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
 private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolygon) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(38.dp),
         shape = polygon.toShape(),
         color = colors.surfaceContainerHighest,
         contentColor = tint,
@@ -334,7 +325,7 @@ private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolyg
             Icon(
                 painterResource(icon),
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -352,17 +343,17 @@ private fun FactsSection(state: MdmHomeState) {
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = colors.surfaceContainerLow,
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for (pair in facts.chunked(2)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     pair.forEach { fact ->
                         Column(modifier = Modifier.weight(1f)) {
