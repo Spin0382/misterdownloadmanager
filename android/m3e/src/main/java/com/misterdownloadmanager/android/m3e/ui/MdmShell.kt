@@ -151,16 +151,30 @@ private fun MdmFloatingNavBar(
         ) {}
         Row(
             modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MdmTab.entries.forEach { item ->
-                if (item == MdmTab.Browser) {
-                    MdmBrowserButton(
+            val before = MdmTab.entries.takeWhile { it != MdmTab.Browser }
+            val after = MdmTab.entries.dropWhile { it != MdmTab.Browser }.drop(1)
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                before.forEach { item ->
+                    MdmFloatingNavItem(
                         item = item,
+                        selected = item == selected,
                         onClick = { onTab(item) },
                     )
-                } else {
+                }
+            }
+            MdmBrowserButton(item = MdmTab.Browser, onClick = { onTab(MdmTab.Browser) })
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                after.forEach { item ->
                     MdmFloatingNavItem(
                         item = item,
                         selected = item == selected,
