@@ -105,8 +105,8 @@ fun MdmQueuesScreen(
     onNewQueue: (String) -> Unit = {},
     onDeleteQueue: (MdmQueue) -> Unit = {},
     onUpdateQueue: (String, String) -> Unit = { _, _ -> },
-    onRemoveMember: (String, Int) -> Unit = { _, _ -> },,
-    notice: (@Composable () -> Unit)? = null
+    onRemoveMember: (String, Int) -> Unit = { _, _ -> },
+    notice: (@Composable () -> Unit)? = null,
 ) {
     var showNewQueue by remember { mutableStateOf(false) }
     var newQueueName by remember { mutableStateOf("") }

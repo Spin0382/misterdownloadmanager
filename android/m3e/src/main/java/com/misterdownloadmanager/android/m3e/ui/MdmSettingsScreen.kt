@@ -258,8 +258,8 @@ fun MdmSettingsScreen(
     onSetLanguage: (String) -> Unit = {},
     onAccountSignin: (String) -> Unit = {},
     onAccountReset: () -> Unit = {},
-    onOpenBrowserSettings: () -> Unit = {},,
-    notice: (@Composable () -> Unit)? = null
+    onOpenBrowserSettings: () -> Unit = {},
+    notice: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var pendingImport by remember { mutableStateOf<String?>(null) }

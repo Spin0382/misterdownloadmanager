@@ -94,8 +94,8 @@ fun MdmHomeScreen(
     onImportFile: (() -> Unit)? = null,
     onBatch: (() -> Unit)? = null,
     onLinkGrabber: (() -> Unit)? = null,
-    onPauseAll: () -> Unit = {},,
-    notice: (@Composable () -> Unit)? = null
+    onPauseAll: () -> Unit = {},
+    notice: (@Composable () -> Unit)? = null,
 ) {
     MdmShell(
         tab = MdmTab.Home,

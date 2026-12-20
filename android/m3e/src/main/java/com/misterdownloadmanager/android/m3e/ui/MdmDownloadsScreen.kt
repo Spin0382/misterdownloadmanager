@@ -106,8 +106,8 @@ fun MdmDownloadsScreen(
     onMoveRename: (List<Int>) -> Unit = {},
     onRedownload: (List<Int>) -> Unit = {},
     onAddToQueue: (List<Int>, String) -> Unit = { _, _ -> },
-    onVerifyChecksum: (MdmDownload) -> Unit = {},,
-    notice: (@Composable () -> Unit)? = null
+    onVerifyChecksum: (MdmDownload) -> Unit = {},
+    notice: (@Composable () -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("Order added") }
