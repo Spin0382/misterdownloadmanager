@@ -10,6 +10,7 @@ import android.content.Context
  */
 object UiEngine {
     @Volatile private var loaded = false
+    @Volatile private var started = false
 
     @Synchronized
     private fun ensureLoaded() {
@@ -19,14 +20,31 @@ object UiEngine {
         }
     }
 
+    @Synchronized
     fun start(context: Context): Boolean {
         ensureLoaded()
-        return nativeStart(context, Platform) != 0
+        if (started) return true
+        started = nativeStart(context, Platform) != 0
+        return started
     }
 
+    @Synchronized
     fun stop() {
-        if (!loaded) return
+        if (!loaded || !started) return
+        started = false
         runCatching { nativeStop() }
+    }
+
+    /** The screen is open over the engine (again): it is no longer running detached. */
+    fun attached() {
+        if (!loaded || !started) return
+        runCatching { nativeAttached() }
+    }
+
+    /** The screen is destroyed while downloads run: the engine keeps ticking without it. */
+    fun detached() {
+        if (!loaded || !started) return
+        runCatching { nativeDetached() }
     }
 
     fun ask(json: String): String =
@@ -40,6 +58,10 @@ object UiEngine {
     private external fun nativeStart(context: Context, platform: Any): Int
 
     private external fun nativeStop()
+
+    private external fun nativeDetached()
+
+    private external fun nativeAttached()
 
     private external fun nativeAsk(json: String): String
 }

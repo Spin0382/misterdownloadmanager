@@ -88,7 +88,7 @@ class M3eActivity : ComponentActivity() {
         Platform.init(this)
         Browser.init(this)
         Notices.clearRunning(this)
-        if (!UiEngine.start(this)) Log.e("mdm", "the Compose UI's engine didn't start")
+        if (!UiEngine.start(this)) Log.e("mdm", "the Compose UI's engine didn't start") else UiEngine.attached()
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -141,7 +141,17 @@ class M3eActivity : ComponentActivity() {
     override fun onDestroy() {
         polling = false
         executor.shutdownNow()
-        UiEngine.stop()
+        if (!isChangingConfigurations && Transfers.wanted) {
+            // Downloads run: the screen goes, the engine keeps ticking without it (its ongoing
+            // notification and transfer job or service keep the process alive) and ends once
+            // nothing runs. Opened again before, it attaches to the same engine.
+            Log.i("mdm", "the Compose screen is closed while downloads run: they go on")
+            UiEngine.detached()
+        } else {
+            UiEngine.stop()
+            Notices.clearRunning(this)
+            Transfers.stop(this)
+        }
         super.onDestroy()
     }
 

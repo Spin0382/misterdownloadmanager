@@ -956,6 +956,24 @@ pub fn run_headless(at: i64, start: i64) -> Result<(), String> {
 #[cfg(target_os = "android")]
 static UI_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The Compose activity is gone while downloads run: the engine keeps ticking without a screen
+/// and ends once nothing runs, as `background::detached` does for the egui activity.
+#[cfg(target_os = "android")]
+static UI_DETACHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `UiEngine.nativeDetached`: the Compose activity is going while downloads run.
+#[cfg(target_os = "android")]
+pub fn ui_detached() {
+    tracing::info!("the Compose screen is closed: the downloads go on without it");
+    UI_DETACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// `UiEngine.nativeAttached`: the Compose activity is open again (or started) over the engine.
+#[cfg(target_os = "android")]
+pub fn ui_attached() {
+    UI_DETACHED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// The Compose UI's engine has ended (saved the list and stopped its thread); [`stop_ui_engine`]
 /// waits for it, bounded, from the activity's `onDestroy`.
 #[cfg(target_os = "android")]
@@ -1004,7 +1022,7 @@ pub fn ui_ask(line: &str) -> String {
             return json_line(&ErrorAnswer {
                 error: format!("bad request: {e}"),
                 code: Some("bad-request".into()),
-            })
+            });
         }
     };
     let app = RUNNING
@@ -1048,6 +1066,7 @@ pub fn run_ui_engine() -> Result<(), String> {
     };
     ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
     UI_STOP.store(false, std::sync::atomic::Ordering::SeqCst);
+    UI_DETACHED.store(false, std::sync::atomic::Ordering::SeqCst);
     let Some(_instance) = mdm_ipc::instance_lock() else {
         return Err("the data folder is in use".into());
     };
@@ -1104,14 +1123,39 @@ pub fn run_ui_engine() -> Result<(), String> {
         }
     }
     *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
+    let started = std::time::Instant::now();
+    let mut detached_since: Option<std::time::Instant> = None;
+    let mut detached_end = false;
     loop {
         {
             let mut guard = lock(&app);
             take_stops(&mut guard);
-            let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| guard.tick(ctx));
+            let mut raw = egui::RawInput::default();
+            raw.time = Some(started.elapsed().as_secs_f64());
+            let detached = UI_DETACHED.load(std::sync::atomic::Ordering::SeqCst);
+            let mut out = ctx.run_pass(raw, |ctx| {
+                guard.tick(ctx);
+                if !detached {
+                    guard.phone_system_tick(ctx);
+                }
+            });
             out.textures_delta.clear();
             after_tick(&mut guard);
-            if guard.wants_exit() {
+            if detached {
+                if guard.background_busy() {
+                    detached_since = None;
+                } else if detached_since
+                    .get_or_insert_with(std::time::Instant::now)
+                    .elapsed()
+                    >= Duration::from_secs(3)
+                {
+                    tracing::info!("no screen and nothing runs: the app ends in a moment");
+                    detached_end = true;
+                }
+            } else {
+                detached_since = None;
+            }
+            if detached_end || guard.wants_exit() {
                 break;
             }
         }
@@ -1123,6 +1167,12 @@ pub fn run_ui_engine() -> Result<(), String> {
     tracing::info!("the Compose UI engine is stopping: the list is saved");
     drop(app);
     drop(rt);
+    if detached_end {
+        mdm_crash::logs::flush(Duration::from_secs(2));
+        if let Some(h) = host() {
+            h.exit();
+        }
+    }
     Ok(())
 }
 

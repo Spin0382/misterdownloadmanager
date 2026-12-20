@@ -12242,6 +12242,15 @@ impl App {
         self.answer_in(cmd, ctx, true)
     }
 
+    /// Settings changed from the Compose UI (`set_setting` / `import_settings`): applied as the
+    /// phone's Settings pages apply them, not only kept in the file.
+    fn apply_ui_settings(&mut self, new: crate::settings::Settings, ctx: &egui::Context) {
+        let before = self.settings.clone();
+        self.phone_apply(new);
+        self.follow_look(&before, ctx);
+        let _ = self.settings.for_disk();
+    }
+
     fn answer_in(&mut self, cmd: &ipc::Command, ctx: &egui::Context, ui: bool) -> String {
         use ipc::api::{ApiAnswer, ErrorAnswer, ListAnswer, line};
         // The aria2 RPC (#2171, its own server in this process): whatever the automation
@@ -12290,58 +12299,86 @@ impl App {
         }
         if ui && cmd.action.as_deref() == Some("set_setting") {
             let Some(key) = cmd.name.as_deref() else {
-                return line(&ErrorAnswer { error: "missing setting name".into(), code: Some("bad-request".into()) });
+                return line(&ErrorAnswer {
+                    error: "missing setting name".into(),
+                    code: Some("bad-request".into()),
+                });
             };
             let raw = cmd.url.as_deref().unwrap_or_default();
             let mut json = serde_json::to_value(&self.settings).unwrap_or(serde_json::Value::Null);
             let Some(slot) = json.get_mut(key) else {
-                return line(&ErrorAnswer { error: format!("unknown setting: {key}"), code: Some("unknown-setting".into()) });
+                return line(&ErrorAnswer {
+                    error: format!("unknown setting: {key}"),
+                    code: Some("unknown-setting".into()),
+                });
             };
             let next = match slot {
                 serde_json::Value::Bool(_) => match raw {
                     "1" | "true" | "on" => serde_json::Value::Bool(true),
                     "0" | "false" | "off" => serde_json::Value::Bool(false),
-                    _ => return line(&ErrorAnswer { error: format!("not a boolean: {raw}"), code: Some("bad-request".into()) }),
+                    _ => {
+                        return line(&ErrorAnswer {
+                            error: format!("not a boolean: {raw}"),
+                            code: Some("bad-request".into()),
+                        });
+                    }
                 },
                 serde_json::Value::Number(_) => {
                     let Ok(n) = raw.parse::<i64>() else {
-                        return line(&ErrorAnswer { error: format!("not a number: {raw}"), code: Some("bad-request".into()) });
+                        return line(&ErrorAnswer {
+                            error: format!("not a number: {raw}"),
+                            code: Some("bad-request".into()),
+                        });
                     };
                     serde_json::Value::Number(n.into())
                 }
                 serde_json::Value::String(_) => serde_json::Value::String(raw.to_owned()),
-                _ => raw.parse::<serde_json::Value>().unwrap_or_else(|_| serde_json::Value::String(raw.to_owned())),
+                _ => raw
+                    .parse::<serde_json::Value>()
+                    .unwrap_or_else(|_| serde_json::Value::String(raw.to_owned())),
             };
             *slot = next;
             match serde_json::from_value::<crate::settings::Settings>(json) {
                 Ok(new_settings) => {
-                    self.settings = new_settings;
-                    self.dirty = true;
-                    let _ = self.settings.for_disk();
+                    self.apply_ui_settings(new_settings, ctx);
                     return line(&ipc::api::ActAnswer::default());
                 }
-                Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
+                Err(e) => {
+                    return line(&ErrorAnswer {
+                        error: e.to_string(),
+                        code: Some("bad-request".into()),
+                    });
+                }
             }
         }
         if ui && cmd.action.as_deref() == Some("import_settings") {
             let raw = cmd.url.as_deref().unwrap_or_default();
             match serde_json::from_str::<crate::settings::Settings>(raw) {
                 Ok(new_settings) => {
-                    self.settings = new_settings;
-                    self.dirty = true;
-                    let _ = self.settings.for_disk();
+                    self.apply_ui_settings(new_settings, ctx);
                     return line(&ipc::api::ActAnswer::default());
                 }
-                Err(e) => return line(&ErrorAnswer { error: e.to_string(), code: Some("bad-request".into()) }),
+                Err(e) => {
+                    return line(&ErrorAnswer {
+                        error: e.to_string(),
+                        code: Some("bad-request".into()),
+                    });
+                }
             }
         }
         if ui && cmd.action.as_deref() == Some("new_queue") {
             let name = cmd.queue.clone().unwrap_or_default().trim().to_owned();
             if name.is_empty() {
-                return line(&ErrorAnswer { error: "empty queue name".into(), code: Some("bad-request".into()) });
+                return line(&ErrorAnswer {
+                    error: "empty queue name".into(),
+                    code: Some("bad-request".into()),
+                });
             }
             if self.queues.iter().any(|q| q.name == name) {
-                return line(&ErrorAnswer { error: "another queue has this name".into(), code: Some("bad-request".into()) });
+                return line(&ErrorAnswer {
+                    error: "another queue has this name".into(),
+                    code: Some("bad-request".into()),
+                });
             }
             self.edit_queues(|qs| qs.push(crate::queue::Queue::new(&name, false)));
             self.dirty = true;
@@ -12349,13 +12386,22 @@ impl App {
         }
         if ui && cmd.action.as_deref() == Some("delete_queue") {
             let Some(name) = cmd.queue.as_deref() else {
-                return line(&ErrorAnswer { error: "missing queue".into(), code: Some("bad-request".into()) });
+                return line(&ErrorAnswer {
+                    error: "missing queue".into(),
+                    code: Some("bad-request".into()),
+                });
             };
             let Some(q) = self.queues.iter().position(|q| q.name == name) else {
-                return line(&ErrorAnswer { error: "no such queue".into(), code: Some("unknown-queue".into()) });
+                return line(&ErrorAnswer {
+                    error: "no such queue".into(),
+                    code: Some("unknown-queue".into()),
+                });
             };
             if q < 2 || self.queues[q].running {
-                return line(&ErrorAnswer { error: "the queue can't be deleted".into(), code: Some("bad-request".into()) });
+                return line(&ErrorAnswer {
+                    error: "the queue can't be deleted".into(),
+                    code: Some("bad-request".into()),
+                });
             }
             self.delete_queue(q);
             self.dirty = true;
@@ -12740,24 +12786,32 @@ impl App {
                 _ => {}
             }
         }
-        let name = mdm_engine::naming::sanitize(&mdm_engine::naming::file_name(None, &url));
+        let guessed = cmd.name.is_none();
+        let name = cmd
+            .name
+            .clone()
+            .unwrap_or_else(|| crate::model::browser_guess(&url, &cmd));
+        let name = mdm_engine::naming::sanitize(&name);
         let category = category.unwrap_or_else(|| Category::of_download(&name, url.as_str(), &cmd));
-        let dir = self.settings.save_dir(category, &self.downloads);
+        let dir = cmd
+            .dir
+            .clone()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.settings.save_dir(category, &self.downloads));
         // Numbered on as it starts if the name is taken then (#743): no disk here.
         let dest = mdm_engine::naming::guess(&dir, &name);
-        cmd.remote = false;
-        let id = self.push_item(
-            url,
-            dest,
-            category,
-            String::new(),
-            None,
-            None,
-            cmd,
+        let source = if cmd.remote {
             // i18n: where a download came from (its Properties): a phone or computer paired in Options → Remote
-            crate::i18n::mark("from a paired device"),
-        );
-        self.name_guessed(id, true);
+            crate::i18n::mark("from a paired device")
+        } else if cmd.referer.is_some() || cmd.cookies.is_some() {
+            crate::i18n::mark("from the browser")
+        } else {
+            crate::i18n::mark("with Add URL")
+        };
+        let size = cmd.size;
+        cmd.remote = false;
+        let id = self.push_item(url, dest, category, String::new(), size, None, cmd, source);
+        self.name_guessed(id, guessed);
         self.number_at_start(id);
         match queue {
             Some(q) => self.queues[q].items.push(id),
@@ -25205,6 +25259,60 @@ mod add_checksum_tests {
         assert_eq!(
             app.items[0].checksum,
             mdm_engine::verify::Hash::parse(sha256)
+        );
+    }
+
+    /// The Compose UI's add keeps the file name the person typed and puts it in the queue
+    /// chosen (Download later), as the desktop's add does.
+    #[test]
+    fn a_ui_add_keeps_its_name_and_queue() {
+        let mut app = app();
+        app.queues.push(crate::queue::Queue::new("Night", false));
+        let answer = app.answer_ui(
+            &ipc::Command {
+                url: Some("http://127.0.0.1:9/a.bin".into()),
+                name: Some("My Episode.mp4".into()),
+                later: true,
+                queue: Some("Night".into()),
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+        let added: ipc::api::AddAnswer = serde_json::from_str(&answer).unwrap();
+        assert!(added.id.is_some(), "{answer}");
+        assert_eq!(app.items.len(), 1);
+        assert_eq!(app.items[0].file_name, "My Episode.mp4");
+        assert!(app.items[0].dest.ends_with("My Episode.mp4"));
+        let id = app.items[0].id;
+        assert!(
+            app.queues
+                .iter()
+                .any(|q| q.name == "Night" && q.items.contains(&id)),
+            "the download is in the queue chosen"
+        );
+    }
+
+    /// `set_setting` applies the change as the phone's Settings pages do, not only stores it:
+    /// switching finished-torrent sharing on notes the person's own choice.
+    #[test]
+    fn a_ui_setting_is_applied_not_only_stored() {
+        let mut app = app();
+        assert!(!app.settings.torrent_keep_sharing);
+        assert!(!app.settings.torrent_share_asked);
+        let answer = app.answer_ui(
+            &ipc::Command {
+                action: Some("set_setting".into()),
+                name: Some("torrent_keep_sharing".into()),
+                url: Some("true".into()),
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+        assert!(!answer.contains("error"), "{answer}");
+        assert!(app.settings.torrent_keep_sharing);
+        assert!(
+            app.settings.torrent_share_asked,
+            "applied as the phone's page does"
         );
     }
 }

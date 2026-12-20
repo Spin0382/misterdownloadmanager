@@ -385,6 +385,26 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSto
     mdm_app::android::stop_ui_engine();
 }
 
+/// `UiEngine.nativeDetached()`: the Compose activity is destroyed while downloads run and the
+/// app goes on without a screen ([`mdm_app::android::ui_detached`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeDetached(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::ui_detached();
+}
+
+/// `UiEngine.nativeAttached()`: the Compose activity is open over the running engine again
+/// ([`mdm_app::android::ui_attached`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeAttached(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::ui_attached();
+}
+
 /// `UiEngine.nativeAsk(json)`: one JSON command for the running engine, answered with one JSON
 /// line (the automation API's shapes, local to the app; crates/app/src/android.rs `ui_ask`).
 #[unsafe(no_mangle)]
