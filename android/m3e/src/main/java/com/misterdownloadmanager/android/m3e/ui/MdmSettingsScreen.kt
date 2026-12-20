@@ -446,12 +446,12 @@ fun MdmSettingsScreen(
                                 else -> ToggleSetting(SettingSpec.Toggle("Mark downloaded files", "mark_downloads"), settings, onSettingChange, shape)
                             }
                         }
-                        Text(tr("Categories", style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.padding(horizontal = 4.dp))
+                        Text(tr("Categories"), style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.padding(horizontal = 4.dp))
                         MdmGroupedColumn(count = categories.length() + 1) { index, shape ->
                             if (index == categories.length()) {
                                 MdmCompactCard(onClick = { editCategory = JSONObject() }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Add category", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Add category"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                             } else {
                                 val c = categories.optJSONObject(index) ?: JSONObject()
@@ -517,7 +517,7 @@ fun MdmSettingsScreen(
                                 else ->
                                     MdmCompactCard(onClick = onOpenBrowserSettings, shape = shape) {
                                         Icon(painterResource(R.drawable.glyph_globe), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                        Text(tr("Browser settings", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                        Text(tr("Browser settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                     }
                             }
@@ -532,31 +532,31 @@ fun MdmSettingsScreen(
                                 1 -> InfoRow(label = "License", value = "GPL-3.0", shape = shape)
                                 2 -> MdmCompactCard(onClick = { helpOpen = true }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_info), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Help", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Help"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 3 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/releases") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_download), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Check for updates", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Check for updates"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 4 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_globe), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Home page", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Home page"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 5 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_share), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Source code", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Source code"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 6 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/blob/main/ATTRIBUTION.md") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_info), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Licenses and credits", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Licenses and credits"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 7 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/blob/main/SECURITY.md") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Privacy policy", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Privacy policy"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 8 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/issues/new?template=bug.yml") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_warn), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Report a problem", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Report a problem"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 else -> ToggleSetting(SettingSpec.Toggle("Check for updates weekly", "update_check"), settings, onSettingChange, shape)
                             }
@@ -575,7 +575,7 @@ fun MdmSettingsScreen(
                             when (index) {
                                 0 -> MdmCompactCard(onClick = { exportSettings.launch("mdm-settings.json") }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_share), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Export settings", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Export settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 1 -> MdmCompactCard(onClick = {
                                     val text = settings?.toString(2).orEmpty()
@@ -586,7 +586,7 @@ fun MdmSettingsScreen(
                                 }
                                 2 -> MdmCompactCard(onClick = { importSettings.launch(arrayOf("application/json", "text/plain", "*/*")) }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                    Text(tr("Import settings", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(tr("Import settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 else -> MdmCompactCard(onClick = {
                                     val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
@@ -902,7 +902,7 @@ private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String
         if (index == arr.length()) {
             MdmCompactCard(onClick = onAddAccount, shape = shape) {
                 Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add an account", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Add an account"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
         } else if (index == arr.length() + 1) {
             InfoRow(
@@ -959,7 +959,7 @@ private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, Strin
         if (index == arr.length()) {
             MdmCompactCard(onClick = { editing = JSONObject() }, shape = shape) {
                 Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add a rule", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Add a rule"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
         } else {
             val o = arr.optJSONObject(index) ?: JSONObject()
@@ -1117,7 +1117,7 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
                     for (j in 0 until arr.length()) if (j != at) next.put(arr.get(j))
                     onSettingChange("allowed_certs", next.toString())
                     removing = null
-                }) { Text(tr("Remove", color = colors.error) }
+                }) { Text(tr("Remove"), color = colors.error) }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
         )
@@ -1201,7 +1201,7 @@ private fun ThemeSelectorRow(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(tr("Theme", style = MaterialTheme.typography.bodyLarge)
+            Text(tr("Theme"), style = MaterialTheme.typography.bodyLarge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1325,7 +1325,7 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
         if (needle.isEmpty()) {
             MdmCompactCard(onClick = { onSetLanguage("") }, shape = RoundedCornerShape(14.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(tr("System default", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("System default"), style = MaterialTheme.typography.bodyLarge)
                     Text(system, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 if (current.isBlank()) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
@@ -1397,7 +1397,7 @@ private fun CategoryDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
         dismissButton = {
             Row {
                 if (key.isNotBlank() && editable) {
-                    TextButton(onClick = { onDelete(key) }) { Text(tr("Delete", color = colors.error) }
+                    TextButton(onClick = { onDelete(key) }) { Text(tr("Delete"), color = colors.error) }
                 }
                 TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
             }
@@ -1423,7 +1423,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
         title = { Text(tr("Add an account")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tr("Service", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(tr("Service"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1459,7 +1459,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                     ) { Text("Sign in with token") }
                 }
                 when (state) {
-                    "busy" -> Text(tr("Asking the service...", style = MaterialTheme.typography.bodyMedium)
+                    "busy" -> Text(tr("Asking the service..."), style = MaterialTheme.typography.bodyMedium)
                     "waiting" -> {
                         val code = status?.optString("code").orEmpty()
                         val page = status?.optString("page").orEmpty()
@@ -1494,7 +1494,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
         if (index == arr.length()) {
             MdmCompactCard(onClick = { editingIndex = -1; editing = JSONObject().put("host", "").put("count", 8) }, shape = shape) {
                 Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add an exception", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Add an exception"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
         } else {
             val pair = arr.optJSONArray(index)
@@ -1549,7 +1549,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                             for (j in 0 until arr.length()) if (j != editingIndex) next.put(arr.get(j))
                             onSettingChange("conn_exceptions", next.toString())
                             editing = null
-                        }) { Text(tr("Delete", color = colors.error) }
+                        }) { Text(tr("Delete"), color = colors.error) }
                     }
                     TextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
                 }
