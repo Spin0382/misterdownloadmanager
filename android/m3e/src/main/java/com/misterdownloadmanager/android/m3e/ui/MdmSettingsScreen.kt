@@ -258,7 +258,8 @@ fun MdmSettingsScreen(
     onSetLanguage: (String) -> Unit = {},
     onAccountSignin: (String) -> Unit = {},
     onAccountReset: () -> Unit = {},
-    onOpenBrowserSettings: () -> Unit = {},
+    onOpenBrowserSettings: () -> Unit = {},,
+    notice: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     var pendingImport by remember { mutableStateOf<String?>(null) }
@@ -297,7 +298,7 @@ fun MdmSettingsScreen(
     BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
 
     if (section == null) {
-        MdmShell(tab = MdmTab.Settings, onTab = onTab) { inner ->
+        MdmShell(tab = MdmTab.Settings, onTab = onTab, notice = notice) { inner ->
             Column(
                 modifier =
                     Modifier.fillMaxSize()

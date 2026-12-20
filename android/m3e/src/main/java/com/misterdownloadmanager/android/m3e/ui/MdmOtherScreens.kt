@@ -105,7 +105,8 @@ fun MdmQueuesScreen(
     onNewQueue: (String) -> Unit = {},
     onDeleteQueue: (MdmQueue) -> Unit = {},
     onUpdateQueue: (String, String) -> Unit = { _, _ -> },
-    onRemoveMember: (String, Int) -> Unit = { _, _ -> },
+    onRemoveMember: (String, Int) -> Unit = { _, _ -> },,
+    notice: (@Composable () -> Unit)? = null
 ) {
     var showNewQueue by remember { mutableStateOf(false) }
     var newQueueName by remember { mutableStateOf("") }
@@ -129,6 +130,7 @@ fun MdmQueuesScreen(
         MdmShell(
             tab = MdmTab.Queues,
             onTab = onTab,
+            notice = notice,
             onAddLink = if (queues.isEmpty()) null else onAddLink,
             onAddClipboard = if (queues.isEmpty()) null else onAddClipboard,
             onImportFile = if (queues.isEmpty()) null else onImportFile,

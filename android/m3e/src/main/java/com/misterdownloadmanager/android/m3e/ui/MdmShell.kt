@@ -81,12 +81,14 @@ fun MdmShell(
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    notice: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var addExpanded by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
+            Column {
             TopAppBar(
                 title = {
                     if (back != null) {
@@ -129,6 +131,8 @@ fun MdmShell(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
+            notice?.invoke()
+            }
         },
         bottomBar = {
             if (bottomBar != null) {
@@ -380,6 +384,36 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
                 maxLines = 1,
                 softWrap = false,
             )
+        }
+    }
+}
+
+/** A slim notice under the top bar (offline, notifications off), with an optional action. */
+@Composable
+fun MdmNoticeBar(
+    text: String,
+    icon: Int? = null,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            if (action != null && onAction != null) {
+                TextButton(onClick = onAction) { Text(action, style = MaterialTheme.typography.labelLarge) }
+            }
+            if (onDismiss != null) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Dismiss", modifier = Modifier.size(16.dp))
+                }
+            }
         }
     }
 }

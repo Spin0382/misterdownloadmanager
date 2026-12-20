@@ -68,6 +68,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmNoticeBar
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
@@ -123,6 +124,9 @@ class M3eActivity : ComponentActivity() {
     private val showWelcome = mutableStateOf(false)
     private val trashIds = mutableStateOf<List<Int>?>(null)
     private val trashFiles = mutableStateOf(false)
+    private val offline = mutableStateOf(false)
+    private val notifOff = mutableStateOf(false)
+    private val noticeDismissed = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -398,6 +402,9 @@ class M3eActivity : ComponentActivity() {
                         val sj2 = UiEngine.ask("""{"query":"settings"}""")
                         runCatching { JSONObject(sj2) }.getOrNull()?.let { s2 -> main.post { settings.value = s2 } }
                     }
+                    val on = Notify.online(this)
+                    val ns = Notify.state(this)
+                    main.post { offline.value = !on; notifOff.value = ns == "off" }
                 }
                 torrentId.value?.let { id ->
                     val tj = UiEngine.ask(JSONObject().put("query", "ui_torrent").put("ids", listOf(id)).toString())
@@ -667,9 +674,35 @@ class M3eActivity : ComponentActivity() {
             refreshNow()
         }
 
+        val notice: (@Composable () -> Unit)? =
+            when {
+                offline.value ->
+                    {
+                        {
+                            MdmNoticeBar(
+                                text = "You're offline. Downloads wait, and go on by themselves when you're connected again.",
+                                icon = R.drawable.glyph_globe,
+                            )
+                        }
+                    }
+                notifOff.value && !noticeDismissed.value ->
+                    {
+                        {
+                            MdmNoticeBar(
+                                text = "Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.",
+                                icon = R.drawable.glyph_warn,
+                                action = "Allow",
+                                onAction = { Opener.open(this@M3eActivity, "notifications", "") },
+                                onDismiss = { noticeDismissed.value = true },
+                            )
+                        }
+                    }
+                else -> null
+            }
         when (tab) {
             MdmTab.Home ->
                 MdmHomeScreen(
+                    notice = notice,
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
@@ -681,6 +714,7 @@ class M3eActivity : ComponentActivity() {
                 )
             MdmTab.Downloads ->
                 MdmDownloadsScreen(
+                    notice = notice,
                     items = ui.downloads,
                     categories = ui.categories,
                     queues = queues,
@@ -720,6 +754,7 @@ class M3eActivity : ComponentActivity() {
                 )
             MdmTab.Queues ->
                 MdmQueuesScreen(
+                    notice = notice,
                     queues = queues,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
@@ -742,6 +777,7 @@ class M3eActivity : ComponentActivity() {
                 )
             MdmTab.Settings ->
                 MdmSettingsScreen(
+                    notice = notice,
                     onTab = { next -> handleTab(next) },
                     amoled = amoled,
                     onAmoledChange = onAmoledChange,

@@ -106,7 +106,8 @@ fun MdmDownloadsScreen(
     onMoveRename: (List<Int>) -> Unit = {},
     onRedownload: (List<Int>) -> Unit = {},
     onAddToQueue: (List<Int>, String) -> Unit = { _, _ -> },
-    onVerifyChecksum: (MdmDownload) -> Unit = {},
+    onVerifyChecksum: (MdmDownload) -> Unit = {},,
+    notice: (@Composable () -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("Order added") }
@@ -171,6 +172,7 @@ fun MdmDownloadsScreen(
     MdmShell(
         tab = MdmTab.Downloads,
         onTab = onTab,
+        notice = notice,
         onAddLink = if (items.isEmpty() || selecting) null else onAddLink,
         onAddClipboard = if (items.isEmpty() || selecting) null else onAddClipboard,
         onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
