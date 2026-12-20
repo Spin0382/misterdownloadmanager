@@ -260,6 +260,7 @@ fun MdmSettingsScreen(
     onAccountReset: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var pendingImport by remember { mutableStateOf<String?>(null) }
     val exportSettings =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri != null && settings != null) {
@@ -285,7 +286,6 @@ fun MdmSettingsScreen(
                 .getOrNull() ?: "—"
         }
     var query by rememberSaveable { mutableStateOf("") }
-    var pendingImport by remember { mutableStateOf<String?>(null) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -456,7 +456,7 @@ fun MdmSettingsScreen(
                                 MdmCompactCard(onClick = { editCategory = c }, shape = shape) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(c.optString("name"), style = MaterialTheme.typography.bodyLarge)
-                                        val sub = listOf(c.optString("folder"), c.optString("types").takeIf { it.isNotBlank() }?.let { "tipos: $it" }).filter { it.isNotBlank() }.joinToString(" · ")
+                                        val sub = listOfNotNull(c.optString("folder").takeIf { it.isNotBlank() }, c.optString("types").takeIf { it.isNotBlank() }?.let { "tipos: $it" }).joinToString(" · ")
                                         if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     }
                                     Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -1453,8 +1453,8 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                             context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("code", code))
                         }) { Text("Copy code") }
                     }
-                    "failed" -> Text(status.optString("error"), style = MaterialTheme.typography.bodyMedium, color = colors.error)
-                    "done" -> Text("Signed in as ${status.optString("user")} (${status.optString("state_text")})", style = MaterialTheme.typography.bodyMedium, color = colors.primary)
+                    "failed" -> Text(status?.optString("error").orEmpty(), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+                    "done" -> Text("Signed in as ${status?.optString("user").orEmpty()} (${status?.optString("state_text").orEmpty()})", style = MaterialTheme.typography.bodyMedium, color = colors.primary)
                 }
             }
         },
