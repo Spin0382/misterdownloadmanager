@@ -12442,7 +12442,9 @@ impl App {
                 | "debrid_signin_reset"
                 | "delete_undoable"
                 | "undo_delete"
-                | "finalize_delete"),
+                | "finalize_delete"
+                | "torrent_priorities"
+                | "torrent_rename_file"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd, ctx);
@@ -12692,6 +12694,11 @@ impl App {
                                     "size": f.size,
                                     "wanted": wanted,
                                     "done": done,
+                                    "priority": spec
+                                        .and_then(|t| t.priorities.as_ref())
+                                        .and_then(|p| p.get(*i))
+                                        .copied()
+                                        .unwrap_or(0),
                                 })
                             })
                             .collect()
@@ -13065,6 +13072,54 @@ impl App {
                     let _ = self.act(act, &ids);
                     self.dirty = true;
                 }
+            }
+            "torrent_priorities" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let Some(levels) = patch.get("levels").and_then(|v| v.as_array()) else {
+                    return fail("bad-request", "missing levels");
+                };
+                let levels: Vec<u8> = levels
+                    .iter()
+                    .map(|v| v.as_u64().unwrap_or(0).min(2) as u8)
+                    .collect();
+                self.set_file_priorities(id, levels);
+                answer.done.push(id);
+            }
+            "torrent_rename_file" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let index = patch
+                    .get("index")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(u64::MAX) as usize;
+                let depth = patch.get("depth").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                let name = patch
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                if name.is_empty() || name.contains(['/', '\\']) {
+                    return fail("bad-request", "bad file name");
+                }
+                self.apply_files_change(
+                    id,
+                    crate::torrentfiles::FilesChange {
+                        chosen: None,
+                        priorities: None,
+                        rename: Some((index, depth, name)),
+                    },
+                );
+                answer.done.push(id);
             }
             "redownload" => {
                 for &id in &cmd.ids {

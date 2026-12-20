@@ -1579,6 +1579,8 @@ private fun TorrentSheet(
     var trackersOpen by remember { mutableStateOf(false) }
     var editTracker by remember { mutableStateOf<String?>(null) }
     var filesWanted by remember { mutableStateOf<Map<Int, Boolean>>(emptyMap()) }
+    var priorityFile by remember { mutableStateOf<JSONObject?>(null) }
+    var renameFile by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(json) {
         val files = json?.optJSONArray("files") ?: JSONArray()
         val map = HashMap<Int, Boolean>()
@@ -1673,6 +1675,13 @@ private fun TorrentSheet(
                                         color = if (on) colors.onSurface else colors.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
                                     )
+                                    TextButton(onClick = { priorityFile = f }) {
+                                        Text(
+                                            when (f.optInt("priority")) { 1 -> "High"; 2 -> "Max"; else -> "Normal" },
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                    TextButton(onClick = { renameFile = f }) { Text("Rename", style = MaterialTheme.typography.labelSmall) }
                                 }
                             }
                         }
@@ -1736,6 +1745,59 @@ private fun TorrentSheet(
                 TextButton(onClick = { onCopy(json.optString("magnet")) }) { Text("Copy magnet") }
             }
         }
+    }
+    priorityFile?.let { f ->
+        val files = json?.optJSONArray("files") ?: JSONArray()
+        AlertDialog(
+            onDismissRequest = { priorityFile = null },
+            title = { Text("File priority") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(0 to "Normal", 1 to "High", 2 to "Maximum").forEach { (level, label) ->
+                        TextButton(onClick = {
+                            val levels = JSONArray()
+                            for (i in 0 until files.length()) {
+                                val row = files.optJSONObject(i) ?: continue
+                                val idx = row.optInt("index")
+                                while (levels.length() <= idx) levels.put(0)
+                                levels.put(idx, if (idx == f.optInt("index")) level else row.optInt("priority"))
+                            }
+                            onPatch("torrent_priorities", JSONObject().put("levels", levels).toString())
+                            priorityFile = null
+                        }) { Text(label) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { priorityFile = null }) { Text("Cancel") } },
+        )
+    }
+    renameFile?.let { f ->
+        val path = f.optString("path")
+        val parts = path.split("/")
+        val depth = (parts.size - 1).coerceAtLeast(0)
+        var name by remember(f) { mutableStateOf(parts.lastOrNull() ?: path) }
+        AlertDialog(
+            onDismissRequest = { renameFile = null },
+            title = { Text("Rename file") },
+            text = { TextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        onPatch(
+                            "torrent_rename_file",
+                            JSONObject()
+                                .put("index", f.optInt("index"))
+                                .put("depth", depth)
+                                .put("name", name.trim())
+                                .toString(),
+                        )
+                        renameFile = null
+                    },
+                ) { Text("Rename") }
+            },
+            dismissButton = { TextButton(onClick = { renameFile = null }) { Text("Cancel") } },
+        )
     }
     if (shareOpen) {
         TorrentShareDialog(
