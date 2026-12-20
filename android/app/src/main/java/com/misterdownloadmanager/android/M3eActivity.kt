@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +67,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -93,6 +95,7 @@ class M3eActivity : ComponentActivity() {
     private val settings = mutableStateOf<JSONObject?>(null)
     private val selectedTab = mutableStateOf(MdmTab.Home)
     private val pendingLinks = mutableStateOf<List<String>>(emptyList())
+    private val uiQueuesRaw = mutableStateOf<String?>(null)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -313,6 +316,8 @@ class M3eActivity : ComponentActivity() {
                 if (ticks++ % 5 == 0) {
                     val sj = UiEngine.ask("""{"query":"settings"}""")
                     runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
+                    val qj = UiEngine.ask("""{"query":"ui_queues"}""")
+                    main.post { uiQueuesRaw.value = qj }
                 }
                 try {
                     Thread.sleep(400)
@@ -341,6 +346,21 @@ class M3eActivity : ComponentActivity() {
 
     private fun command(json: String) {
         executor.execute { UiEngine.ask(json) }
+    }
+
+    private fun pickFolder(start: String, onPicked: (String?) -> Unit) {
+        Thread {
+            val picked = runCatching { Picker.pick(this, "folder", start) }.getOrNull()
+            main.post { onPicked(picked) }
+        }.start()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!Picker.result(requestCode, resultCode, data)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     private fun openSystem(kind: String, path: String) {
@@ -430,6 +450,7 @@ class M3eActivity : ComponentActivity() {
         var showAdd by rememberSaveable { mutableStateOf(false) }
         var addPrefill by rememberSaveable { mutableStateOf("") }
         var detailId by rememberSaveable { mutableStateOf<Int?>(null) }
+        var moveIds by remember { mutableStateOf<List<Int>?>(null) }
 
         fun openAdd(url: String = "") {
             addPrefill = url
@@ -452,6 +473,7 @@ class M3eActivity : ComponentActivity() {
                 if (uri != null) importLinks(uri)
             }
         val ui = state.value
+        val queues = parseUiQueues(uiQueuesRaw.value, ui.downloads).ifEmpty { ui.queues }
 
         fun handleTab(next: MdmTab) {
             if (next == MdmTab.Browser) {
@@ -490,13 +512,10 @@ class M3eActivity : ComponentActivity() {
             refreshNow()
         }
 
-        val visible =
-            when (filter) {
-                "Unfinished" -> ui.downloads.filter { it.status != MdmDownloadStatus.Done }
-                "Finished" -> ui.downloads.filter { it.status == MdmDownloadStatus.Done }
-                "Failed" -> ui.downloads.filter { it.status == MdmDownloadStatus.Failed }
-                else -> ui.downloads
-            }
+        fun batch(action: String, ids: List<Int>) {
+            command(JSONObject().put("action", action).put("ids", ids).toString())
+            refreshNow()
+        }
 
         when (tab) {
             MdmTab.Home ->
@@ -510,22 +529,36 @@ class M3eActivity : ComponentActivity() {
                 )
             MdmTab.Downloads ->
                 MdmDownloadsScreen(
-                    items = visible,
+                    items = ui.downloads,
+                    categories = ui.categories,
+                    queues = queues,
                     selectedFilter = filter,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
-                    onItemClick = { item -> detailId = item.id },
+                    onItemClick = { item ->
+                        if (item.status == MdmDownloadStatus.Done) openSystem("view", item.path) else detailId = item.id
+                    },
                     onItemAction = { item -> onDownloadAction(item) },
                     onOpen = { item -> openSystem("view", item.path) },
                     onShare = { item -> openSystem("share", item.path) },
                     onOpenFolder = { item -> openSystem("folder", item.path.substringBeforeLast('/', "")) },
+                    onBatch = { action, ids -> batch(action, ids) },
+                    onMoveRename = { ids -> moveIds = ids },
+                    onAddToQueue = { ids, queue ->
+                        command(JSONObject().put("action", "add_to_queue").put("ids", ids).put("queue", queue).toString())
+                        refreshNow()
+                    },
+                    onRedownload = { ids ->
+                        command(JSONObject().put("action", "redownload").put("ids", ids).toString())
+                        refreshNow()
+                    },
                 )
             MdmTab.Queues ->
                 MdmQueuesScreen(
-                    queues = ui.queues,
+                    queues = queues,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
@@ -534,6 +567,14 @@ class M3eActivity : ComponentActivity() {
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
                     onNewQueue = { name -> command(JSONObject().put("action", "new_queue").put("queue", name).toString()); refreshNow() },
                     onDeleteQueue = { queue -> command(JSONObject().put("action", "delete_queue").put("queue", queue.name).toString()); refreshNow() },
+                    onUpdateQueue = { name, patch ->
+                        command(JSONObject().put("action", "queue_update").put("queue", name).put("url", patch).toString())
+                        refreshNow()
+                    },
+                    onRemoveMember = { name, id ->
+                        command(JSONObject().put("action", "queue_remove_member").put("queue", name).put("ids", listOf(id)).toString())
+                        refreshNow()
+                    },
                 )
             MdmTab.Settings ->
                 MdmSettingsScreen(
@@ -576,6 +617,26 @@ class M3eActivity : ComponentActivity() {
             }
         }
 
+        val moving = moveIds?.let { ids -> ui.downloads.filter { it.id in ids } }
+        if (moving != null && moving.isNotEmpty()) {
+            MoveRenameDialog(
+                items = moving,
+                onPickFolder = { start, cb -> pickFolder(start, cb) },
+                onDismiss = { moveIds = null },
+                onConfirm = { name, dir ->
+                    val cmd =
+                        JSONObject()
+                            .put("action", "move_rename")
+                            .put("ids", moving.map { it.id })
+                    if (name != null) cmd.put("name", name)
+                    if (!dir.isNullOrBlank()) cmd.put("dir", dir)
+                    command(cmd.toString())
+                    moveIds = null
+                    refreshNow()
+                },
+            )
+        }
+
         if (showAdd) {
             AddLinkDialog(
                 queues = ui.queues.map { it.name },
@@ -609,7 +670,86 @@ class M3eActivity : ComponentActivity() {
             ),
         val downloads: List<MdmDownload> = emptyList(),
         val queues: List<MdmQueue> = emptyList(),
+        val categories: List<Pair<String, String>> = emptyList(),
     )
+
+    private fun parseUiQueues(json: String?, downloads: List<MdmDownload>): List<MdmQueue> {
+        val arr = runCatching { JSONArray(json ?: return emptyList()) }.getOrNull() ?: return emptyList()
+        val out = ArrayList<MdmQueue>(arr.length())
+        for (i in 0 until arr.length()) {
+            val q = arr.optJSONObject(i) ?: continue
+            val idArray = q.optJSONArray("items")
+            val ids = ArrayList<Int>()
+            if (idArray != null) {
+                for (j in 0 until idArray.length()) ids.add(idArray.optInt(j))
+            }
+            val names = ArrayList<String>()
+            val states = ArrayList<String>()
+            var downloading = 0
+            var waiting = 0
+            val running = q.optBoolean("running")
+            for (id in ids) {
+                val item = downloads.firstOrNull { it.id == id }
+                if (item == null) {
+                    names.add("#$id")
+                    states.add("")
+                    continue
+                }
+                names.add(item.name)
+                states.add(
+                    when (item.status) {
+                        MdmDownloadStatus.Active -> {
+                            downloading++
+                            "Downloading ${(item.progress * 100).toInt()}%"
+                        }
+                        MdmDownloadStatus.Done -> "Done"
+                        MdmDownloadStatus.Failed -> item.detail
+                        else -> {
+                            waiting++
+                            if (running) "Waiting for its turn" else "Waiting for the queue to start"
+                        }
+                    },
+                )
+            }
+            val sched = q.optJSONObject("schedule")
+            fun timeOf(key: String): String? {
+                val a = sched?.optJSONArray(key) ?: return null
+                if (a.length() < 2) return null
+                return String.format(Locale.US, "%02d:%02d", a.optInt(0), a.optInt(1))
+            }
+            val days = ArrayList<Boolean>(7)
+            val d = sched?.optJSONArray("days")
+            for (k in 0 until 7) days.add(d?.optBoolean(k, true) ?: true)
+            val retries = if (sched != null && sched.has("retries") && !sched.isNull("retries")) sched.optInt("retries") else null
+            val stateLine =
+                buildString {
+                    append("${ids.size} " + if (ids.size == 1) "download" else "downloads")
+                    if (downloading > 0) append(" · $downloading downloading")
+                    else if (waiting > 0) append(" · $waiting waiting")
+                }
+            out.add(
+                MdmQueue(
+                    name = q.optString("name"),
+                    running = running,
+                    count = ids.size,
+                    items = names,
+                    filesAtOnce = q.optInt("files_at_once", 4),
+                    sync = q.optBoolean("sync"),
+                    startAt = timeOf("start_at"),
+                    stopAt = timeOf("stop_at"),
+                    days = days,
+                    startOnStartup = sched?.optBoolean("start_on_startup", false) ?: false,
+                    retries = retries,
+                    exitWhenDone = sched?.optBoolean("exit_when_done", false) ?: false,
+                    builtin = i < 2,
+                    stateLine = stateLine,
+                    itemIds = ids,
+                    itemStates = states,
+                )
+            )
+        }
+        return out
+    }
 
     private fun parseSnapshot(json: String): M3eUiState? {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
@@ -654,6 +794,7 @@ class M3eActivity : ComponentActivity() {
             val error = o.optString("error").takeIf { it.isNotEmpty() }
             val kind = o.optString("kind").takeIf { it.isNotEmpty() }
             val left = if (o.has("left") && !o.isNull("left")) o.optLong("left") else null
+            val exists = if (o.has("exists") && !o.isNull("exists")) o.optBoolean("exists") else null
             val detail =
                 when (status) {
                     MdmDownloadStatus.Active ->
@@ -680,6 +821,9 @@ class M3eActivity : ComponentActivity() {
                     downloaded = o.optLong("downloaded"),
                     speed = o.optLong("speed"),
                     added = o.optString("added"),
+                    category = o.optString("category"),
+                    exists = exists,
+                    redownload = o.optBoolean("redownload"),
                 )
             )
         }
@@ -726,7 +870,15 @@ class M3eActivity : ComponentActivity() {
                 nextRun = "None",
                 upload = "None",
             )
-        return M3eUiState(home = home, downloads = downloads, queues = queues)
+        val categories = ArrayList<Pair<String, String>>()
+        root.optJSONArray("categories")?.let { ca ->
+            for (i in 0 until ca.length()) {
+                val c = ca.optJSONObject(i) ?: continue
+                val key = c.optString("key")
+                if (key.isNotEmpty()) categories.add(key to c.optString("name").ifEmpty { key })
+            }
+        }
+        return M3eUiState(home = home, downloads = downloads, queues = queues, categories = categories)
     }
 
     private fun connectionLabel(): String {
@@ -989,4 +1141,58 @@ private fun AddLinkDialog(
             }
         }
     }
+}
+
+@Composable
+private fun MoveRenameDialog(
+    items: List<MdmDownload>,
+    onPickFolder: (String, (String?) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: (String?, String?) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val single = items.size == 1
+    val firstDir = items.firstOrNull()?.path?.substringBeforeLast('/', "") ?: ""
+    var name by remember { mutableStateOf(if (single) items[0].name else "") }
+    var dir by remember { mutableStateOf(firstDir) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (single) "Move/Rename" else "Move ${items.size} downloads") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (single) {
+                    TextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("File name") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                }
+                Surface(
+                    onClick = { onPickFolder(dir) { picked -> if (picked != null) dir = picked } },
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.surfaceContainerHigh,
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text("Folder", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text(dir.ifBlank { "Choose a folder" }, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = if (single) name.isNotBlank() else dir.isNotBlank(),
+                onClick = {
+                    onConfirm(
+                        if (single) name.trim().takeIf { it != items[0].name } else null,
+                        dir.trim().takeIf { it.isNotBlank() && it != firstDir },
+                    )
+                    if (single && name.trim() == items[0].name && dir == firstDir) onDismiss()
+                },
+            ) { Text("Move") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

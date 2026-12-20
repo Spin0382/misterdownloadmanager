@@ -12397,7 +12397,7 @@ impl App {
                     code: Some("unknown-queue".into()),
                 });
             };
-            if q < 2 || self.queues[q].running {
+            if q < 2 {
                 return line(&ErrorAnswer {
                     error: "the queue can't be deleted".into(),
                     code: Some("bad-request".into()),
@@ -12406,6 +12406,18 @@ impl App {
             self.delete_queue(q);
             self.dirty = true;
             return line(&ipc::api::ActAnswer::default());
+        }
+        if ui
+            && let Some(
+                action @ ("move_rename"
+                | "redownload"
+                | "add_to_queue"
+                | "remove_from_queue"
+                | "queue_update"
+                | "queue_remove_member"),
+            ) = cmd.action.as_deref()
+        {
+            return self.ui_action(action, cmd);
         }
         if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
             return self.remote_add(cmd.clone());
@@ -12461,6 +12473,23 @@ impl App {
             };
         }
         match cmd.query.as_deref() {
+            Some("ui_queues") if ui => {
+                let list: Vec<serde_json::Value> = self
+                    .queues
+                    .iter()
+                    .map(|q| {
+                        serde_json::json!({
+                            "name": q.name,
+                            "running": q.running,
+                            "sync": q.sync,
+                            "files_at_once": q.files_at_once,
+                            "items": q.items,
+                            "schedule": q.schedule,
+                        })
+                    })
+                    .collect();
+                serde_json::Value::Array(list).to_string()
+            }
             Some("list") => {
                 // A paired device sees no folder of the computer's (nor whether a file is
                 // there), nor a password in an address.
@@ -12716,6 +12745,175 @@ impl App {
     /// or a magnet link or .torrent file as Add torrent's Download Now with every file, in the
     /// category and queue it chose (by file type, and started now, when it chose none). No
     /// window opens. Answered with its id, or `pending` while a torrent's files are looked up.
+    /// Actions of the Compose UI beyond the automation API's (`pause`, `start`, `remove`,
+    /// `delete`): moving/renaming, downloading again, queues' membership and their settings.
+    fn ui_action(&mut self, action: &str, cmd: &ipc::Command) -> String {
+        use ipc::api::{ActAnswer, ErrorAnswer, line};
+        let fail = |code: &str, error: &str| {
+            line(&ErrorAnswer {
+                error: error.into(),
+                code: Some(code.into()),
+            })
+        };
+        let mut answer = ActAnswer::default();
+        match action {
+            "redownload" => {
+                for &id in &cmd.ids {
+                    if self.can_redownload(id) {
+                        self.redownload(id);
+                        answer.done.push(id);
+                    }
+                }
+            }
+            "move_rename" => {
+                let dir = cmd
+                    .dir
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(PathBuf::from);
+                let name = cmd.name.as_deref().map(str::trim).filter(|s| !s.is_empty());
+                if let Some(name) = name {
+                    let Some(&id) = cmd.ids.first() else {
+                        return fail("bad-request", "no download");
+                    };
+                    let Some(item) = self.items.iter().find(|i| i.id == id) else {
+                        return fail("no-such-download", "no such download");
+                    };
+                    if !can_move(item) {
+                        return fail("bad-request", "the download can't be moved now");
+                    }
+                    if name.contains(['/', '\\', '\0']) || !mdm_engine::folder::plain_name(name) {
+                        return fail("bad-request", "bad file name");
+                    }
+                    let parent = item
+                        .dest
+                        .parent()
+                        .unwrap_or(std::path::Path::new("."))
+                        .to_path_buf();
+                    let target = dir.unwrap_or(parent).join(name);
+                    self.start_move(id, target);
+                    answer.done.push(id);
+                } else if let Some(dir) = dir {
+                    let ids = cmd.ids.clone();
+                    self.move_many_to(ids.clone(), dir);
+                    answer.done = ids;
+                } else {
+                    return fail("bad-request", "missing folder");
+                }
+                self.dirty = true;
+            }
+            "add_to_queue" => {
+                let Some(q) = cmd
+                    .queue
+                    .as_deref()
+                    .and_then(|n| self.queues.iter().position(|q| q.name == n))
+                else {
+                    return fail("unknown-queue", "no such queue");
+                };
+                let moved = self.move_to_queue(&cmd.ids, q);
+                answer.done = cmd.ids.iter().take(moved).copied().collect();
+            }
+            "remove_from_queue" => {
+                for id in &cmd.ids {
+                    for q in &mut self.queues {
+                        q.items.retain(|x| x != id);
+                    }
+                }
+                self.dirty = true;
+            }
+            "queue_remove_member" => {
+                let Some(name) = cmd.queue.as_deref() else {
+                    return fail("bad-request", "missing queue");
+                };
+                let Some(q) = self.queues.iter_mut().find(|q| q.name == name) else {
+                    return fail("unknown-queue", "no such queue");
+                };
+                q.items.retain(|id| !cmd.ids.contains(id));
+                self.dirty = true;
+            }
+            "queue_update" => {
+                let Some(name) = cmd.queue.as_deref() else {
+                    return fail("bad-request", "missing queue");
+                };
+                let Some(idx) = self.queues.iter().position(|q| q.name == name) else {
+                    return fail("unknown-queue", "no such queue");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let new_name = match patch.get("new_name").and_then(|v| v.as_str()) {
+                    Some(raw) => {
+                        let t = raw.trim();
+                        if t.is_empty() {
+                            return fail("bad-request", "empty queue name");
+                        }
+                        if self
+                            .queues
+                            .iter()
+                            .enumerate()
+                            .any(|(i, q)| i != idx && q.name.eq_ignore_ascii_case(t))
+                        {
+                            return fail("bad-request", "another queue has this name");
+                        }
+                        Some(t.to_owned())
+                    }
+                    None => None,
+                };
+                let files = patch
+                    .get("files_at_once")
+                    .and_then(|v| v.as_u64())
+                    .map(|n| n.clamp(1, 99) as u32);
+                let sched = patch.get("schedule").cloned();
+                self.edit_queues(|qs| {
+                    let Some(q) = qs.get_mut(idx) else { return };
+                    if let Some(n) = new_name {
+                        q.name = n;
+                    }
+                    if let Some(f) = files {
+                        q.files_at_once = f;
+                    }
+                    if let Some(s) = sched {
+                        if let Some(v) = s.get("start_at") {
+                            q.schedule.start_at = if v.is_null() {
+                                None
+                            } else {
+                                serde_json::from_value(v.clone()).ok()
+                            };
+                        }
+                        if let Some(v) = s.get("stop_at") {
+                            q.schedule.stop_at = if v.is_null() {
+                                None
+                            } else {
+                                serde_json::from_value(v.clone()).ok()
+                            };
+                        }
+                        if let Some(v) = s.get("days")
+                            && let Ok(days) = serde_json::from_value::<[bool; 7]>(v.clone())
+                        {
+                            q.schedule.days = days;
+                        }
+                        if let Some(v) = s.get("start_on_startup").and_then(|v| v.as_bool()) {
+                            q.schedule.start_on_startup = v;
+                        }
+                        if let Some(v) = s.get("exit_when_done").and_then(|v| v.as_bool()) {
+                            q.schedule.exit_when_done = v;
+                        }
+                        if let Some(v) = s.get("retries") {
+                            q.schedule.retries = if v.is_null() {
+                                None
+                            } else {
+                                v.as_u64().map(|n| n as u32)
+                            };
+                        }
+                    }
+                });
+            }
+            _ => {}
+        }
+        line(&answer)
+    }
+
     fn remote_add(&mut self, mut cmd: ipc::Command) -> String {
         use ipc::api::{AddAnswer, ErrorAnswer, line};
         let fail = |code: &str, error: &str| {

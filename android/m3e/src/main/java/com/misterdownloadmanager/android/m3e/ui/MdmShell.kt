@@ -78,6 +78,7 @@ fun MdmShell(
     onImportFile: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var addExpanded by remember { mutableStateOf(false) }
@@ -128,7 +129,9 @@ fun MdmShell(
             )
         },
         bottomBar = {
-            if (back == null) {
+            if (bottomBar != null) {
+                bottomBar()
+            } else if (back == null) {
                 Box(
                     modifier =
                         Modifier.fillMaxWidth()

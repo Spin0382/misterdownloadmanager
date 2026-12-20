@@ -1,6 +1,7 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -36,9 +38,11 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,14 +76,19 @@ data class MdmDownload(
     val downloaded: Long = 0,
     val speed: Long = 0,
     val added: String = "",
+    val category: String = "",
+    val exists: Boolean? = null,
+    val redownload: Boolean = false,
 )
 
-private val MdmFilters = listOf("All", "Unfinished", "Finished", "Failed")
+private val MdmFilters = listOf("All", "Downloading", "Unfinished", "Finished", "Failed")
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MdmDownloadsScreen(
     items: List<MdmDownload>,
+    categories: List<Pair<String, String>> = emptyList(),
+    queues: List<MdmQueue> = emptyList(),
     selectedFilter: String = "All",
     onTab: (MdmTab) -> Unit = {},
     onAddLink: () -> Unit = {},
@@ -91,11 +100,33 @@ fun MdmDownloadsScreen(
     onOpen: (MdmDownload) -> Unit = onItemClick,
     onShare: (MdmDownload) -> Unit = {},
     onOpenFolder: (MdmDownload) -> Unit = {},
+    onBatch: (String, List<Int>) -> Unit = { _, _ -> },
+    onMoveRename: (List<Int>) -> Unit = {},
+    onRedownload: (List<Int>) -> Unit = {},
+    onAddToQueue: (List<Int>, String) -> Unit = { _, _ -> },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("Order added") }
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var deleteAsk by remember { mutableStateOf<List<MdmDownload>?>(null) }
+    LaunchedEffect(items) {
+        val ids = items.map { it.id }.toSet()
+        if (picked.any { it !in ids }) picked = picked.filter { it in ids }.toSet()
+        if (picked.isEmpty()) selecting = false
+    }
+    val filtered =
+        when {
+            selectedFilter == "All" -> items
+            selectedFilter == "Downloading" -> items.filter { it.status == MdmDownloadStatus.Active }
+            selectedFilter == "Unfinished" -> items.filter { it.status != MdmDownloadStatus.Done }
+            selectedFilter == "Finished" -> items.filter { it.status == MdmDownloadStatus.Done }
+            selectedFilter == "Failed" -> items.filter { it.status == MdmDownloadStatus.Failed }
+            selectedFilter.startsWith("cat:") -> items.filter { it.category == selectedFilter.removePrefix("cat:") }
+            else -> items
+        }
     val shown =
-        items
+        filtered
             .filter {
                 query.isBlank() ||
                     it.name.contains(query.trim(), ignoreCase = true) ||
@@ -112,12 +143,56 @@ fun MdmDownloadsScreen(
                     else -> list
                 }
             }
+    val pickedIds = picked.toList()
+    val pickedItems = items.filter { it.id in picked }
+    val chipFilters: List<Pair<String, String>> =
+        buildList {
+            addAll(
+                MdmFilters.map { f ->
+                    val n =
+                        when (f) {
+                            "All" -> items.size
+                            "Downloading" -> items.count { it.status == MdmDownloadStatus.Active }
+                            "Unfinished" -> items.count { it.status != MdmDownloadStatus.Done }
+                            "Finished" -> items.count { it.status == MdmDownloadStatus.Done }
+                            else -> items.count { it.status == MdmDownloadStatus.Failed }
+                        }
+                    f to "$f ($n)"
+                },
+            )
+            categories.forEach { (key, name) ->
+                val n = items.count { it.category == key }
+                if (n > 0 || selectedFilter == "cat:$key") add("cat:$key" to "$name ($n)")
+            }
+        }
     MdmShell(
         tab = MdmTab.Downloads,
         onTab = onTab,
-        onAddLink = if (items.isEmpty()) null else onAddLink,
-        onAddClipboard = if (items.isEmpty()) null else onAddClipboard,
-        onImportFile = if (items.isEmpty()) null else onImportFile,
+        onAddLink = if (items.isEmpty() || selecting) null else onAddLink,
+        onAddClipboard = if (items.isEmpty() || selecting) null else onAddClipboard,
+        onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
+        back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
+        screenTitle = if (selecting) "${picked.size} selected" else null,
+        bottomBar =
+            if (selecting) {
+                {
+                    SelectionBar(
+                        picked = pickedItems,
+                        allIds = shown.map { it.id },
+                        queues = queues,
+                        onSelectAll = { picked = shown.map { it.id }.toSet() },
+                        onPause = { onBatch("pause", pickedIds) },
+                        onResume = { onBatch("start", pickedIds) },
+                        onDelete = { deleteAsk = pickedItems },
+                        onMoveRename = { onMoveRename(pickedIds) },
+                        onRedownload = { onRedownload(pickedIds) },
+                        onAddToQueue = { q -> onAddToQueue(pickedIds, q) },
+                        onRemoveFromQueue = { onBatch("remove_from_queue", pickedIds) },
+                    )
+                }
+            } else {
+                null
+            },
     ) { inner ->
         Column(
             modifier =
@@ -134,18 +209,17 @@ fun MdmDownloadsScreen(
             ) {
                 Spacer(Modifier.height(4.dp))
                 val colors = MaterialTheme.colorScheme
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    MdmFilters.forEach { filter ->
+                    chipFilters.forEach { (key, label) ->
                         FilterChip(
-                            selected = filter == selectedFilter,
-                            onClick = { onFilterChange(filter) },
+                            selected = key == selectedFilter,
+                            onClick = { onFilterChange(key) },
                             label = {
                                 Text(
-                                    filter,
+                                    label,
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     softWrap = false,
@@ -168,7 +242,7 @@ fun MdmDownloadsScreen(
                                     selectedTrailingIconColor = colors.onSecondaryContainer,
                                 ),
                             border =
-                                if (filter == selectedFilter) null
+                                if (key == selectedFilter) null
                                 else BorderStroke(1.dp, colors.outlineVariant),
                         )
                     }
@@ -243,23 +317,41 @@ fun MdmDownloadsScreen(
                         onButtonClick = onAddLink,
                     )
                 } else if (shown.isEmpty()) {
-                    Text(
-                        "No downloads match",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            if (query.isNotBlank()) "No downloads match \"${query.trim()}\"" else "No downloads match",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                        if (query.isNotBlank()) {
+                            TextButton(onClick = { query = "" }) { Text("Clear search") }
+                        }
+                    }
                 } else {
                     MdmGroupedColumn(count = shown.size) { index, shape ->
                         val item = shown[index]
+                        val selected = item.id in picked
                         DownloadRow(
                             item = item,
                             shape = shape,
-                            onClick = { onItemClick(item) },
-                            onAction = { onItemAction(item) },
+                            selected = selected,
+                            onClick = {
+                                if (selecting) {
+                                    picked = if (selected) picked - item.id else picked + item.id
+                                } else {
+                                    onItemClick(item)
+                                }
+                            },
+                            onLongClick = {
+                                selecting = true
+                                picked = if (selected) picked - item.id else picked + item.id
+                            },
+                            onAction = { if (selecting) picked = picked + item.id else onItemAction(item) },
                             onOpen = { onOpen(item) },
                             onShare = { onShare(item) },
                             onOpenFolder = { onOpenFolder(item) },
+                            onDelete = { deleteAsk = listOf(item) },
                         )
                     }
                 }
@@ -267,6 +359,130 @@ fun MdmDownloadsScreen(
             }
         }
     }
+    val ask = deleteAsk
+    if (ask != null) {
+        DeleteDownloadsDialog(
+            items = ask,
+            onDismiss = { deleteAsk = null },
+            onConfirm = { files ->
+                onBatch(if (files) "delete" else "remove", ask.map { it.id })
+                picked = emptySet()
+                selecting = false
+                deleteAsk = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun SelectionBar(
+    picked: List<MdmDownload>,
+    allIds: List<Int>,
+    queues: List<MdmQueue>,
+    onSelectAll: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onDelete: () -> Unit,
+    onMoveRename: () -> Unit,
+    onRedownload: () -> Unit,
+    onAddToQueue: (String) -> Unit,
+    onRemoveFromQueue: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var more by remember { mutableStateOf(false) }
+    Surface(color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (picked.size < allIds.size) {
+                TextButton(onClick = onSelectAll) { Text("Select all") }
+            }
+            if (picked.any { it.status == MdmDownloadStatus.Active }) {
+                TextButton(onClick = onPause) { Text("Pause") }
+            }
+            if (picked.any { it.status != MdmDownloadStatus.Active && it.status != MdmDownloadStatus.Done }) {
+                TextButton(onClick = onResume) { Text("Resume") }
+            }
+            TextButton(onClick = onDelete, enabled = picked.any { it.status != MdmDownloadStatus.Active }) {
+                Text("Delete", color = colors.error)
+            }
+            Box {
+                IconButton(onClick = { more = true }) {
+                    Icon(painterResource(R.drawable.glyph_more), contentDescription = "More options")
+                }
+                DropdownMenuPopup(expanded = more, onDismissRequest = { more = false }) {
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                        if (picked.size == 1) {
+                            DropdownMenuItem(
+                                onClick = { more = false; onMoveRename() },
+                                text = { Text("Move or rename") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                        if (picked.any { it.redownload }) {
+                            DropdownMenuItem(
+                                onClick = { more = false; onRedownload() },
+                                text = { Text("Download again") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                        queues.forEach { q ->
+                            DropdownMenuItem(
+                                onClick = { more = false; onAddToQueue(q.name) },
+                                text = { Text("Move to ${q.name}") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                        DropdownMenuItem(
+                            onClick = { more = false; onRemoveFromQueue() },
+                            text = { Text("Remove from its queue") },
+                            shape = MenuDefaults.itemShape(0, 1).shape,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteDownloadsDialog(
+    items: List<MdmDownload>,
+    onDismiss: () -> Unit,
+    onConfirm: (Boolean) -> Unit,
+) {
+    var files by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val n = items.size
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (n == 1) "Delete this download?" else "Delete $n downloads?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (n == 1) Text(items[0].name, style = MaterialTheme.typography.bodyMedium)
+                listOf(false to "Remove from the list only", true to "Delete the file too").forEach { (value, label) ->
+                    Surface(
+                        onClick = { files = value },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (files == value) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            if (files == value) {
+                                Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(files) }) { Text("Delete", color = colors.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -274,11 +490,14 @@ fun MdmDownloadsScreen(
 private fun DownloadRow(
     item: MdmDownload,
     shape: Shape,
+    selected: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onAction: () -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
     onOpenFolder: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
@@ -292,6 +511,7 @@ private fun DownloadRow(
         }
     val icon =
         when {
+            selected -> R.drawable.glyph_check
             item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn
             item.status == MdmDownloadStatus.Done -> R.drawable.glyph_check
             item.kind == "video" -> R.drawable.glyph_video
@@ -309,6 +529,8 @@ private fun DownloadRow(
     val badgeShape = badgePolygon.toShape()
     MdmCompactCard(
         onClick = onClick,
+        onLongClick = onLongClick,
+        color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
         shape = shape,
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
     ) {
@@ -406,7 +628,7 @@ private fun DownloadRow(
                         DropdownMenuItem(
                             onClick = {
                                 menuOpen = false
-                                onAction()
+                                onDelete()
                             },
                             text = { Text("Delete") },
                             leadingIcon = {

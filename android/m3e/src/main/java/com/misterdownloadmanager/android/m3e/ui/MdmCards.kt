@@ -1,6 +1,8 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,11 +80,12 @@ fun MdmGroupedColumn(
 }
 
 /** The compact tonal card the redesigned lists use: one row, tight padding, one 20dp shape. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun MdmCompactCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.largeIncreased,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
@@ -96,7 +99,13 @@ internal fun MdmCompactCard(
             content = content,
         )
     }
-    if (onClick != null) {
+    if (onClick != null && onLongClick != null) {
+        Surface(
+            modifier = modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            shape = shape,
+            color = color,
+        ) { row() }
+    } else if (onClick != null) {
         Surface(onClick = onClick, modifier = modifier, shape = shape, color = color) { row() }
     } else {
         Surface(modifier = modifier, shape = shape, color = color) { row() }
