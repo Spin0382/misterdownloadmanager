@@ -836,7 +836,7 @@ pub fn log_panics_once() {
     if ONCE.set(()).is_ok() {
         let default_hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
-            log::error!(
+            tracing::error!(
                 "Rust panic: {info}\n{}",
                 std::backtrace::Backtrace::force_capture()
             );

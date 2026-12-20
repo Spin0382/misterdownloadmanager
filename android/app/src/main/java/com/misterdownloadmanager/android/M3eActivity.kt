@@ -77,6 +77,8 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -2298,6 +2300,8 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
     val colors = MaterialTheme.colorScheme
     var text by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var reading by remember { mutableStateOf(false) }
+    var readNote by remember { mutableStateOf("") }
     val links: List<String> =
         remember(text) {
             Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""")
@@ -2319,6 +2323,31 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
                     placeholder = { Text("Paste text or a link here") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                val pages = links.filter { isWebPage(it) }
+                if (pages.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            enabled = !reading,
+                            onClick = {
+                                reading = true
+                                readNote = "Reading ${pages.size} page(s)…"
+                                Thread {
+                                    val found = pages.take(4).flatMap { readPageLinks(it) }.distinct()
+                                    Handler(Looper.getMainLooper()).post {
+                                        if (found.isNotEmpty()) {
+                                            text = text.trimEnd() + "\n" + found.joinToString("\n")
+                                            readNote = "${found.size} link(s) found"
+                                        } else {
+                                            readNote = "No files found on the page(s)"
+                                        }
+                                        reading = false
+                                    }
+                                }.start()
+                            },
+                        ) { Text("Read page's files") }
+                        if (readNote.isNotBlank()) Text(readNote, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
                 if (links.isNotEmpty()) {
                     Text("${picked.size} of ${links.size} picked", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -2381,4 +2410,56 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
             }
         }
     }
+}
+
+
+private fun isWebPage(url: String): Boolean {
+    if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+    val seg = runCatching { URL(url).path.substringAfterLast('/') }.getOrDefault("")
+    if (seg.isBlank() || '.' !in seg) return true
+    val ext = seg.substringAfterLast('.').lowercase(Locale.ROOT)
+    return ext in setOf("htm", "html", "xhtml", "shtml", "php", "asp", "aspx", "jsp", "cgi", "pl")
+}
+
+private fun readPageLinks(page: String): List<String> {
+    val out = mutableListOf<String>()
+    runCatching {
+        val conn = (URL(page).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) MisterDownloadManager")
+        }
+        if (conn.responseCode !in 200..299) return@runCatching
+        val html = conn.inputStream.bufferedReader().use { reader ->
+            val b = StringBuilder()
+            val buf = CharArray(8192)
+            while (b.length < 512_000) {
+                val n = reader.read(buf)
+                if (n < 0) break
+                b.append(buf, 0, n)
+            }
+            b.toString()
+        }
+        val base = conn.url.toString()
+        val pageExt = setOf("htm", "html", "xhtml", "shtml", "php", "asp", "aspx", "jsp", "cgi", "pl")
+        Regex("""(?:href|src)\s*=\s*["']([^"'<>]+)["']""", RegexOption.IGNORE_CASE).findAll(html).forEach { m ->
+            val raw = m.groupValues[1].replace("&amp;", "&").trim()
+            if (raw.isBlank() || raw.startsWith("#") || raw.startsWith("javascript:") || raw.startsWith("mailto:") || raw.startsWith("data:")) return@forEach
+            val abs = runCatching { URL(URL(base), raw).toString() }.getOrNull() ?: return@forEach
+            if (!abs.startsWith("http://") && !abs.startsWith("https://") && !abs.startsWith("ftp://") && !abs.startsWith("magnet:")) return@forEach
+            if (abs.startsWith("magnet:")) {
+                out.add(abs)
+                return@forEach
+            }
+            val path = runCatching { URL(abs).path }.getOrDefault("")
+            val name = path.substringAfterLast('/')
+            if (name.isBlank() || '.' !in name) return@forEach
+            val ext = name.substringAfterLast('.').lowercase(Locale.ROOT)
+            if (ext in pageExt) return@forEach
+            out.add(abs)
+        }
+        conn.disconnect()
+    }
+    return out
 }
