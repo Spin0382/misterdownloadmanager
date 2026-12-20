@@ -30,6 +30,8 @@ fn android_main(app: AndroidApp) {
     // MainActivity gives only after this thread has started (a fast start drew its first frames
     // before it, and the old `ready` call through the Host found none and was lost: the launch
     // screen stayed, the blue window).
+    mdm_app::android::log_panics_once();
+    log::info!("android_main: setting up");
     install_reporter(&app);
     mdm_app::android::set_startup_reporter(Box::new(report));
     if let Some(reporter) = REPORTER.get() {
@@ -50,6 +52,7 @@ fn android_main(app: AndroidApp) {
 /// The app until the activity ends, as [`android_main`] runs it: every way it can stop is
 /// reported to the activity, so none of them leaves an empty window.
 fn start(app: AndroidApp) {
+    log::info!("android_main: folders");
     let folders = match folders(&app) {
         Ok(f) => f,
         Err(e) => {
@@ -65,7 +68,9 @@ fn start(app: AndroidApp) {
     };
     // The list, settings and logs: the app's private files; downloads: the phone's Download
     // folder; yt-dlp's Python, ffmpeg, QuickJS and 7-Zip from the APK, unpacked.
+    log::info!("android_main: use_folders");
     use_folders(&folders);
+    log::info!("android_main: run");
     report(mdm_app::android::StartupReport::Stage("ui-initializing"));
     if let Err(e) = mdm_app::android::run(app) {
         log::error!("the app stopped: {e}");
@@ -242,11 +247,14 @@ fn context_folders<'local>(
 /// private files, downloads in the phone's Download folder (MDM's own folder in it), and the
 /// helpers the APK carries unpacked on a thread of their own.
 fn use_folders(folders: &Folders) {
+    log::info!("use_folders: data dir");
     mdm_ipc::set_data_dir(folders.data.clone());
     if let Some(public) = &folders.downloads {
         mdm_app::android::set_downloads_dir(public.join("MisterDownloadManager"));
     }
+    log::info!("use_folders: tools init");
     mdm_tools::android::init(&folders.native_lib, &folders.data, &folders.cache);
+    log::info!("use_folders: done");
 }
 
 /// `context.getFilesDir().getAbsolutePath()`: android-activity's `internal_data_path`.
@@ -339,12 +347,15 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSta
             .with_max_level(log::LevelFilter::Info)
             .with_tag("mdm"),
     );
+    mdm_app::android::log_panics_once();
+    log::info!("UiEngine.nativeStart: enter");
     env.with_env(|env| -> jni::errors::Result<jni::sys::jint> {
         let host = JavaHost {
             vm: env.get_java_vm()?,
             platform: env.new_global_ref(&platform)?,
         };
         mdm_app::android::set_host(std::sync::Arc::new(host));
+        log::info!("UiEngine.nativeStart: host set");
         let data = files_dir(env, &context)?.join("mdm");
         let folders = match context_folders(env, context, data)? {
             Ok(f) => f,
@@ -353,7 +364,9 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSta
                 return Ok(0);
             }
         };
+        log::info!("UiEngine.nativeStart: use_folders");
         use_folders(&folders);
+        log::info!("UiEngine.nativeStart: spawn");
         mdm_app::android::ui_starting();
         let spawned = std::thread::Builder::new()
             .name("ui-engine".into())
@@ -371,6 +384,7 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeSta
         if spawned.is_err() {
             mdm_app::android::ui_start_failed();
         }
+        log::info!("UiEngine.nativeStart: return {}", spawned.is_ok());
         Ok(jni::sys::jint::from(spawned.is_ok()))
     })
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()

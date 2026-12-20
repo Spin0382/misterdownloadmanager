@@ -827,6 +827,24 @@ fn wait_for_previous_run(
 #[cfg(target_os = "android")]
 static ONE_RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Logs a Rust panic on the Android log before anything else has set the engine's own hook
+/// (a panic before the engine starts would otherwise vanish into stderr).
+#[cfg(target_os = "android")]
+pub fn log_panics_once() {
+    use std::sync::OnceLock;
+    static ONCE: OnceLock<()> = OnceLock::new();
+    if ONCE.set(()).is_ok() {
+        let default_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            log::error!(
+                "Rust panic: {info}\n{}",
+                std::backtrace::Backtrace::force_capture()
+            );
+            default_hook(info);
+        }));
+    }
+}
+
 /// The data folder (`mdm_ipc::set_data_dir`), made if need be, with panics written to its
 /// crash.log as on the desktop (and on to the default hook: logcat).
 #[cfg(target_os = "android")]
