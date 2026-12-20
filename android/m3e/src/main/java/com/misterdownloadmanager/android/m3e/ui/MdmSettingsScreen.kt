@@ -258,6 +258,7 @@ fun MdmSettingsScreen(
     onSetLanguage: (String) -> Unit = {},
     onAccountSignin: (String) -> Unit = {},
     onAccountReset: () -> Unit = {},
+    onOpenBrowserSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var pendingImport by remember { mutableStateOf<String?>(null) }
@@ -497,7 +498,7 @@ fun MdmSettingsScreen(
                             }
                         }
                     MdmSettingsSection.Browser ->
-                        MdmGroupedColumn(count = 2) { index, shape ->
+                        MdmGroupedColumn(count = 3) { index, shape ->
                             when (index) {
                                 0 ->
                                     SwitchRow(
@@ -506,12 +507,18 @@ fun MdmSettingsScreen(
                                         onCheckedChange = onBrowserAdBlockChange,
                                         shape = shape,
                                     )
-                                else ->
+                                1 ->
                                     InfoRow(
                                         label = "Search engine",
                                         value = "Google",
                                         shape = shape,
                                     )
+                                else ->
+                                    MdmCompactCard(onClick = onOpenBrowserSettings, shape = shape) {
+                                        Icon(painterResource(R.drawable.glyph_globe), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                        Text("Browser settings", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                    }
                             }
                         }
                     MdmSettingsSection.About ->

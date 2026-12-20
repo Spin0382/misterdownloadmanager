@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -756,6 +758,9 @@ class M3eActivity : ComponentActivity() {
                         command(JSONObject().put("action", "debrid_signin").put("url", patch).toString())
                     },
                     onAccountReset = { command(JSONObject().put("action", "debrid_signin_reset").toString()) },
+                    onOpenBrowserSettings = {
+                        startActivity(Intent(this@M3eActivity, BrowserActivity::class.java).putExtra(Browser.EXTRA_SHOW, "settings"))
+                    },
                 )
             MdmTab.Browser ->
                 MdmHomeScreen(
