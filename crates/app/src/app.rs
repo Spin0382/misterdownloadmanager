@@ -12449,7 +12449,7 @@ impl App {
         {
             return self.ui_action(action, cmd, ctx);
         }
-        if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
+        if ui && cmd.query.is_none() && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
             return self.remote_add(cmd.clone());
         }
         if !cmd.remote
