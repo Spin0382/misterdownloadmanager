@@ -134,6 +134,7 @@ class M3eActivity : ComponentActivity() {
     private val noticeDismissed = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
+    private val commands = Executors.newSingleThreadExecutor()
 
     @Volatile
     private var polling = true
@@ -367,6 +368,7 @@ class M3eActivity : ComponentActivity() {
     override fun onDestroy() {
         polling = false
         executor.shutdownNow()
+        commands.shutdownNow()
         if (!isChangingConfigurations && Transfers.wanted) {
             // Downloads run: the screen goes, the engine keeps ticking without it (its ongoing
             // notification and transfer job or service keep the process alive) and ends once
@@ -460,14 +462,14 @@ class M3eActivity : ComponentActivity() {
                 MdmThemeMode.Light -> false to false
                 MdmThemeMode.Dark -> true to true
             }
-        executor.execute {
+        commands.execute {
             UiEngine.ask(JSONObject().put("action", "set_setting").put("name", "dark_mode_support").put("url", support.toString()).toString())
             UiEngine.ask(JSONObject().put("action", "set_setting").put("name", "always_dark").put("url", always.toString()).toString())
         }
     }
 
     private fun setSetting(key: String, value: String) {
-        executor.execute {
+        commands.execute {
             UiEngine.ask(JSONObject().put("action", "set_setting").put("name", key).put("url", value).toString())
             val sj = UiEngine.ask("""{"query":"settings"}""")
             runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
@@ -483,7 +485,7 @@ class M3eActivity : ComponentActivity() {
     }
 
     private fun command(json: String) {
-        executor.execute { UiEngine.ask(json) }
+        commands.execute { UiEngine.ask(json) }
     }
 
     private fun pickFolder(start: String, onPicked: (String?) -> Unit) {
@@ -552,7 +554,7 @@ class M3eActivity : ComponentActivity() {
     }
 
     private fun importLinks(uri: Uri) {
-        executor.execute {
+        commands.execute {
             val text = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
             val links = Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""").findAll(text).map { it.value.trimEnd('.', ',', ';', ')', ']') }.toList()
             if (links.isEmpty()) {
@@ -574,7 +576,7 @@ class M3eActivity : ComponentActivity() {
     }
 
     private fun refreshNow() {
-        executor.execute {
+        commands.execute {
             val json = UiEngine.ask("""{"query":"list"}""")
             val next = parseSnapshot(json)
             if (next != null) main.post { state.value = next }
@@ -598,7 +600,7 @@ class M3eActivity : ComponentActivity() {
         var showGrabber by rememberSaveable { mutableStateOf(false) }
 
         fun addUrls(urls: List<String>) {
-            executor.execute {
+            commands.execute {
                 for (u in urls) {
                     UiEngine.ask(JSONObject().put("url", u).put("silent", true).toString())
                 }
@@ -806,7 +808,7 @@ class M3eActivity : ComponentActivity() {
                     settings = settings.value,
                     onSettingChange = { key, value -> setSetting(key, value) },
                     onImportSettings = { raw ->
-                        executor.execute {
+                        commands.execute {
                             UiEngine.ask(JSONObject().put("action", "import_settings").put("url", raw).toString())
                             val sj = UiEngine.ask("""{"query":"settings"}""")
                             runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
