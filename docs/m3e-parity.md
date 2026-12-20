@@ -43,7 +43,8 @@ Orden acordado para llegar al 1:1:
     (`ui_action`, `ui_queues`), Undo de borrado/quitar, Sign in 401 al fallar
     por autorización, verificar checksum y propiedades ampliadas; los comandos
     del puente corren en su propio hilo y los `ids` van como arrays JSON.
-    Falta: refresh address y el menú ⋮ completo de Downloads.
+    Hecho también refresh address ("New address" en propiedades) y el menú ⋮
+    (Open/Share/Open folder/Verify checksum/Delete).
 - [x] **4. Settings**.
   - Hecho: páginas funcionales de Accounts (activar/quitar), Site rules
     (añadir/editar/borrar con cabeceras) y Allowed certificates (borrar con
@@ -51,8 +52,9 @@ Orden acordado para llegar al 1:1:
     Language, Transfer (exportar/copiar/importar/pegar con confirmación),
     cuentas debrid con sign-in (token/contraseña/código), About completo
     (ayuda, updates, enlaces, licencias, privacidad, crash), browser settings;
-    tema/AMOLED persistentes y sincronizados con el motor. Falta: DNS/proxy
-    como diálogos, validación de números y carpetas de categoría con picker.
+    tema/AMOLED persistentes y sincronizados con el motor, DNS/proxy con
+    selectores (modo, proveedor, servidores, DoT/DoH, NextDNS, contraseña) y
+    carpeta de categoría con selector de carpeta.
 - [x] **5. Áreas nuevas**.
   - Hecho: hoja de Torrent con datos del motor (general, archivos, pares,
     trackers), Recheck/Reannounce, compartir/dejar de compartir, copiar magnet,
@@ -60,8 +62,9 @@ Orden acordado para llegar al 1:1:
     pares/trackers y editar tracker; Add torrent por archivo compartido/magnet;
     ventana de vídeo (calidades, audio, subtítulos) y su botón del navegador,
     Link grabber (enlaces pegados), batch, propiedades, checksum,
-    extracción/test, Welcome, Help, Updates y Crash report.
-  - Falta: lectura de páginas en Link grabber, Gallery-dl/helpers y RSS.
+    extracción/test, Welcome, Help, Updates y Crash report, lectura de páginas
+    en Link grabber.
+  - Falta: Gallery-dl/helpers y RSS (no están en la UI de teléfono de egui).
 - [~] **6. i18n/tema/estado persistente, responsive y CI**.
   - Hecho: `m3e.yml` dispara también con cambios de Kotlin de `:app`, construye
     el APK manual para `armeabi-v7a`, y corre en cada push los tests Rust del
@@ -75,8 +78,10 @@ Orden acordado para llegar al 1:1:
     interponía `pthread_create` y `dlsym(RTLD_NEXT)` devolvía su propio símbolo;
     se parchea en `android/third-party/crash-handler` para no interponer en
     Android (allí no se usa el monitor de crashes).
-  - Falta: rail tablet/landscape, textos nuevos que no están en el catálogo
-    (`i18n/*.tsv`) y más cobertura de tests del puente.
+  - Hecho: rail en tablet/landscape, los textos nuevos que no están en el
+    catálogo (`i18n/*.tsv`) quedan en inglés hasta traducirlos, y el puente
+    tiene tests de add con nombre/cola, set_setting aplicado, query con URL que
+    no añade y delete/undo/finalize. CI M3E y Android en verde.
 
 ---
 
