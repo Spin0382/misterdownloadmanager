@@ -120,11 +120,18 @@ object Platform {
             "pick" -> activity.get()?.let { Picker.pick(it, a.orEmpty(), b) }?.let { "ok:$it" } ?: "none"
             // The downloads' notifications: on, never asked (Android 13+), or off.
             "notifyState" -> "ok:" + Notify.state(app)
-            // Android's question, once, at the first download (MainActivity asks it).
-            "notifyAsk" -> (activity.get() as? MainActivity)?.let {
-                it.askNotifications()
-                "ok:"
-            } ?: "err:no activity"
+            // Android's question, once, at the first download (the screen in front asks it).
+            "notifyAsk" -> when (val act = activity.get()) {
+                is MainActivity -> {
+                    act.askNotifications()
+                    "ok:"
+                }
+                is M3eActivity -> {
+                    act.askNotifications()
+                    "ok:"
+                }
+                else -> "err:no activity"
+            }
             // A network that reaches the internet: 1, else 0.
             "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
             // The active network: metered (1) or not (0), and its kind, "1,mobile" / "0,wifi"
@@ -188,14 +195,25 @@ object Platform {
                 it.selectionBar(a, b.orEmpty(), c.orEmpty(), d == "1")
                 "ok:"
             } ?: "err:no activity"
-            "ready", "bars", "haptic" -> (activity.get() as? MainActivity)?.let {
-                when (what) {
-                    "ready" -> it.firstFrame()
-                    "bars" -> it.barsFor(a == "dark")
-                    else -> it.tick()
+            "ready", "bars", "haptic" -> when (val act = activity.get()) {
+                is MainActivity -> {
+                    when (what) {
+                        "ready" -> act.firstFrame()
+                        "bars" -> act.barsFor(a == "dark")
+                        else -> act.tick()
+                    }
+                    "ok:"
                 }
-                "ok:"
-            } ?: "err:no activity"
+                is M3eActivity -> {
+                    when (what) {
+                        "ready" -> act.firstFrame()
+                        "bars" -> act.barsFor(a == "dark")
+                        else -> act.tick()
+                    }
+                    "ok:"
+                }
+                else -> "err:no activity"
+            }
             else -> "err:unknown call $what"
         }
     } catch (e: Exception) {

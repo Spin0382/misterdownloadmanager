@@ -1,12 +1,16 @@
 package com.misterdownloadmanager.android
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.net.Uri
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -14,6 +18,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +43,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +67,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -71,11 +80,19 @@ class M3eActivity : ComponentActivity() {
     companion object {
         /** Browser bottom bar: which M3E tab to show when returning to the app. */
         const val EXTRA_TAB = "com.misterdownloadmanager.android.M3E_TAB"
+
+        /** Browser "Add to MDM": the page's address to prefill Add link with. */
+        const val EXTRA_ADD_URL = "com.misterdownloadmanager.android.M3E_ADD_URL"
+
+        /** Whether the Compose screen is in front (the Scheduler's alarm lets it start the queue). */
+        @Volatile
+        var inFront = false
     }
 
     private val state = mutableStateOf(M3eUiState())
     private val settings = mutableStateOf<JSONObject?>(null)
     private val selectedTab = mutableStateOf(MdmTab.Home)
+    private val pendingLinks = mutableStateOf<List<String>>(emptyList())
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -89,6 +106,11 @@ class M3eActivity : ComponentActivity() {
         Browser.init(this)
         Notices.clearRunning(this)
         if (!UiEngine.start(this)) Log.e("mdm", "the Compose UI's engine didn't start") else UiEngine.attached()
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
+        }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -98,7 +120,6 @@ class M3eActivity : ComponentActivity() {
             },
         )
         startPolling()
-        selectIntentTab(intent)
         setContent {
             var amoled by rememberSaveable { mutableStateOf(false) }
             var themeMode by rememberSaveable { mutableStateOf(MdmThemeMode.System) }
@@ -109,6 +130,7 @@ class M3eActivity : ComponentActivity() {
                     MdmThemeMode.Dark -> true
                 }
             MdmTheme(dark = dark, amoled = amoled) {
+                SideEffect { barsFor(dark) }
                 M3eContent(
                     amoled = amoled,
                     onAmoledChange = { amoled = it },
@@ -117,12 +139,138 @@ class M3eActivity : ComponentActivity() {
                 )
             }
         }
+        handleIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        inFront = true
+    }
+
+    override fun onStop() {
+        inFront = false
+        super.onStop()
+    }
+
+    /** Android's question about the downloads' notifications (Android 13 and later), asked once. */
+    fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        runOnUiThread {
+            if (Notify.state(this) == "ask") {
+                Notify.markAsked(this)
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+            }
+        }
+    }
+
+    /** The system bars' icons drawn for a dark page (light icons) or a light one (dark icons). */
+    fun barsFor(dark: Boolean) {
+        runOnUiThread {
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
+    /** A light tick, as the phone's touch feedback setting allows. */
+    fun tick() {
+        runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+    }
+
+    fun firstFrame() {}
+
+    /**
+     * A link shared or opened with MDM, a queue's due notice, or the browser asking for MDM's
+     * screen: each goes where the egui activity sent it, in the Compose UI.
+     */
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
         selectIntentTab(intent)
+        var handled = false
+        if (intent.action == Alarms.ACTION_START_QUEUE) {
+            val queue = intent.getStringExtra(Alarms.EXTRA_QUEUE)
+            if (queue != null && Alarms.dueQueue(this, queue)) {
+                Alarms.clearNotice(this)
+                UiEngine.startQueue(queue)
+            } else {
+                Log.w("mdm", "a request to start a queue that isn't due: ignored")
+            }
+            handled = true
+        }
+        if (intent.getBooleanExtra(Browser.EXTRA_OPEN, false)) {
+            intent.removeExtra(Browser.EXTRA_OPEN)
+            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL), Motion.SECTION)
+            setIntent(Intent(Intent.ACTION_MAIN))
+            return
+        }
+        val added = intent.getStringExtra(EXTRA_ADD_URL)
+        if (!added.isNullOrBlank()) {
+            pendingLinks.value = pendingLinks.value + added.trim()
+            handled = true
+        }
+        if (intent.action == Intent.ACTION_VIEW && intent.type == null &&
+            (intent.data?.scheme == "http" || intent.data?.scheme == "https")
+        ) {
+            Browser.open(this, intent.dataString, Motion.PUSH)
+            setIntent(Intent(Intent.ACTION_MAIN))
+            return
+        }
+        val file = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" }
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        }
+        if (file != null) {
+            sharedTorrent(file)
+            handled = true
+        } else {
+            val text = when (intent.action) {
+                Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+                Intent.ACTION_VIEW -> intent.dataString
+                else -> null
+            }
+            if (!text.isNullOrBlank()) {
+                val links = linksInText(text)
+                if (links.isNotEmpty()) {
+                    pendingLinks.value = pendingLinks.value + links
+                    handled = true
+                }
+            }
+        }
+        if (handled) setIntent(Intent(Intent.ACTION_MAIN))
+    }
+
+    private fun sharedTorrent(uri: Uri) {
+        try {
+            val dir = File(cacheDir, "shared").apply { mkdirs() }
+            val file = File(dir, "shared-${System.currentTimeMillis()}.torrent")
+            if (Picker.copyAtMost(this, uri, file, Picker.MAX_COPY)) {
+                UiEngine.addTorrent(file.absolutePath)
+            } else {
+                Toast.makeText(this, "The torrent couldn't be read", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Log.w("mdm", "shared torrent", e)
+        }
+    }
+
+    private fun linksInText(text: String): List<String> {
+        val trimmed = text.trim()
+        val schemes = listOf("http://", "https://", "ftp://", "magnet:?")
+        if (!trimmed.contains(' ') && schemes.any { trimmed.startsWith(it) }) return listOf(trimmed)
+        return Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""")
+            .findAll(text)
+            .map { it.value.trimEnd('.', ',', ';', ')', ']') }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .toList()
     }
 
     private fun selectIntentTab(intent: Intent?) {
@@ -280,7 +428,25 @@ class M3eActivity : ComponentActivity() {
         val tab = selectedTab.value
         var filter by rememberSaveable { mutableStateOf("All") }
         var showAdd by rememberSaveable { mutableStateOf(false) }
+        var addPrefill by rememberSaveable { mutableStateOf("") }
         var detailId by rememberSaveable { mutableStateOf<Int?>(null) }
+
+        fun openAdd(url: String = "") {
+            addPrefill = url
+            showAdd = true
+        }
+
+        fun closeAdd() {
+            showAdd = false
+            addPrefill = ""
+            val left = pendingLinks.value
+            if (left.isNotEmpty()) pendingLinks.value = left.drop(1)
+        }
+
+        LaunchedEffect(pendingLinks.value) {
+            val next = pendingLinks.value.firstOrNull()
+            if (next != null && !showAdd) openAdd(next)
+        }
         val filePicker =
             rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) importLinks(uri)
@@ -337,7 +503,7 @@ class M3eActivity : ComponentActivity() {
                 MdmHomeScreen(
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
-                    onAddLink = { showAdd = true },
+                    onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
@@ -347,7 +513,7 @@ class M3eActivity : ComponentActivity() {
                     items = visible,
                     selectedFilter = filter,
                     onTab = { next -> handleTab(next) },
-                    onAddLink = { showAdd = true },
+                    onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
@@ -361,7 +527,7 @@ class M3eActivity : ComponentActivity() {
                 MdmQueuesScreen(
                     queues = ui.queues,
                     onTab = { next -> handleTab(next) },
-                    onAddLink = { showAdd = true },
+                    onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
@@ -394,7 +560,7 @@ class M3eActivity : ComponentActivity() {
                 MdmHomeScreen(
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
-                    onAddLink = { showAdd = true },
+                    onAddLink = { openAdd() },
                     onAddClipboard = { pasteFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
@@ -413,13 +579,11 @@ class M3eActivity : ComponentActivity() {
         if (showAdd) {
             AddLinkDialog(
                 queues = ui.queues.map { it.name },
-                onDismiss = { showAdd = false },
+                initialUrl = addPrefill,
+                onDismiss = { closeAdd() },
                 onAdd = { url, name, later, queue ->
                     val why = addLink(url, name, later, queue)
-                    if (why == null) {
-                        refreshNow()
-                        showAdd = false
-                    }
+                    if (why == null) refreshNow()
                     why
                 },
             )
@@ -646,10 +810,11 @@ private fun DownloadPropertiesSheet(item: MdmDownload, onDismiss: () -> Unit) {
 @Composable
 private fun AddLinkDialog(
     queues: List<String>,
+    initialUrl: String = "",
     onDismiss: () -> Unit,
     onAdd: (String, String, Boolean, String?) -> String?,
 ) {
-    var url by remember { mutableStateOf("") }
+    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var name by remember { mutableStateOf("") }
     var later by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf<String?>(null) }

@@ -974,6 +974,43 @@ pub fn ui_attached() {
     UI_DETACHED.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
+/// `UiEngine.nativeAddTorrent(path)`: a `.torrent` another app shared with MDM, copied into the
+/// app's cache, added at once with all its files (as the desktop's command line does). Before
+/// the engine is up, it waits for it.
+#[cfg(target_os = "android")]
+static UI_TORRENTS: std::sync::Mutex<Vec<Vec<u8>>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(target_os = "android")]
+pub fn ui_add_torrent(path: &str) {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            tracing::warn!("a shared .torrent couldn't be read: {e}");
+            return;
+        }
+    };
+    let app = RUNNING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(std::sync::Weak::upgrade);
+    let Some(app) = app else {
+        UI_TORRENTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(bytes);
+        return;
+    };
+    let mut app = lock(&app);
+    let ctx = UI_CTX.get_or_init(egui::Context::default);
+    let cmd = mdm_ipc::Command {
+        torrent_file: Some(bytes),
+        ..Default::default()
+    };
+    let answer = app.answer_ui(&cmd, ctx);
+    tracing::info!("a shared .torrent added: {answer}");
+}
+
 /// The Compose UI's engine has ended (saved the list and stopped its thread); [`stop_ui_engine`]
 /// waits for it, bounded, from the activity's `onDestroy`.
 #[cfg(target_os = "android")]
@@ -1123,6 +1160,17 @@ pub fn run_ui_engine() -> Result<(), String> {
         }
     }
     *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
+    for bytes in std::mem::take(&mut *UI_TORRENTS.lock().unwrap_or_else(|e| e.into_inner())) {
+        let cmd = mdm_ipc::Command {
+            torrent_file: Some(bytes),
+            ..Default::default()
+        };
+        let answer = {
+            let mut guard = lock(&app);
+            guard.answer_ui(&cmd, &ctx)
+        };
+        tracing::info!("a shared .torrent added at start: {answer}");
+    }
     let started = std::time::Instant::now();
     let mut detached_since: Option<std::time::Instant> = None;
     let mut detached_end = false;

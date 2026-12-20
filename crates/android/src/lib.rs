@@ -405,6 +405,38 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeAtt
     mdm_app::android::ui_attached();
 }
 
+/// `UiEngine.nativeStartQueue(name)`: a queue's due notice tapped
+/// ([`mdm_app::android::start_queue_asked`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeStartQueue<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    name: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let name = name.try_to_string(env)?;
+        mdm_app::android::start_queue_asked(&name);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `UiEngine.nativeAddTorrent(path)`: a `.torrent` file shared with MDM
+/// ([`mdm_app::android::ui_add_torrent`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeAddTorrent<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    path: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let path = path.try_to_string(env)?;
+        mdm_app::android::ui_add_torrent(&path);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `UiEngine.nativeAsk(json)`: one JSON command for the running engine, answered with one JSON
 /// line (the automation API's shapes, local to the app; crates/app/src/android.rs `ui_ask`).
 #[unsafe(no_mangle)]

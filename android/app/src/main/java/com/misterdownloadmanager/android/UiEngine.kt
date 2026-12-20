@@ -35,16 +35,31 @@ object UiEngine {
         runCatching { nativeStop() }
     }
 
+    /** The engine runs in this process (with the screen or detached). */
+    val running: Boolean get() = loaded && started
+
     /** The screen is open over the engine (again): it is no longer running detached. */
     fun attached() {
-        if (!loaded || !started) return
+        if (!running) return
         runCatching { nativeAttached() }
     }
 
     /** The screen is destroyed while downloads run: the engine keeps ticking without it. */
     fun detached() {
-        if (!loaded || !started) return
+        if (!running) return
         runCatching { nativeDetached() }
+    }
+
+    /** A queue a due notice tapped starts on the next engine tick. */
+    fun startQueue(name: String) {
+        if (!running) return
+        runCatching { nativeStartQueue(name) }
+    }
+
+    /** A shared `.torrent` copied into the cache is added at once. */
+    fun addTorrent(path: String) {
+        if (!running) return
+        runCatching { nativeAddTorrent(path) }
     }
 
     fun ask(json: String): String =
@@ -62,6 +77,10 @@ object UiEngine {
     private external fun nativeDetached()
 
     private external fun nativeAttached()
+
+    private external fun nativeStartQueue(name: String)
+
+    private external fun nativeAddTorrent(path: String)
 
     private external fun nativeAsk(json: String): String
 }

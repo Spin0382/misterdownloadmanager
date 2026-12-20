@@ -139,7 +139,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             // Android made this screen again in a new process (it ended the app's while the
             // browser was in front): the app starts first, and opens the browser again.
             startActivity(
-                Intent(this, MainActivity::class.java)
+                Intent(this, M3eActivity::class.java)
                     .putExtra(Browser.EXTRA_OPEN, true)
                     .putExtra(Browser.EXTRA_URL, intent.getStringExtra(Browser.EXTRA_URL)),
             )
@@ -1201,8 +1201,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 sheetRow(s, Glyph.Kind.COPY, tr("Copy address")) { copy(url) }
                 // MDM's Add link for the page's address, never where this edition doesn't download.
                 if (offered(url)) sheetRow(s, Glyph.Kind.MDM, tr("Add to MDM")) {
-                    BrowserNative.nativeAddLink(url)
-                    toMdm()
+                    addToMdm(url)
                 }
             }
             sheetRow(s, Glyph.Kind.HISTORY, tr("History")) { historyPage(push = true) }
@@ -1509,13 +1508,23 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (isTaskRoot) {
             // Nothing under the browser (it came first in its task): MDM's screen starts.
             startActivity(
-                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                Intent(this, M3eActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                 motion.options(this, Browser.rtl),
             )
         } else {
             // MDM's screen is under the browser: the browser goes, and it shows as `motion` says.
             motion.reveal(this, Browser.rtl)
         }
+    }
+
+    /** The page's address opens M3E's Add link sheet, prefilled. */
+    private fun addToMdm(url: String) {
+        saveTabs()
+        val i = Intent(this, M3eActivity::class.java)
+            .putExtra(M3eActivity.EXTRA_ADD_URL, url)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(i, Motion.PUSH.options(this, Browser.rtl))
+        finish()
     }
 
     private fun snackbar(text: String, action: String?, onAction: (() -> Unit)?) {
@@ -1576,7 +1585,10 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun openElsewhere(url: String) {
         val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
         val chooser = Intent.createChooser(view, null)
-        chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, MainActivity::class.java)))
+        chooser.putExtra(
+            Intent.EXTRA_EXCLUDE_COMPONENTS,
+            arrayOf(ComponentName(this, MainActivity::class.java), ComponentName(this, M3eActivity::class.java)),
+        )
         try {
             startActivity(chooser)
         } catch (e: ActivityNotFoundException) {

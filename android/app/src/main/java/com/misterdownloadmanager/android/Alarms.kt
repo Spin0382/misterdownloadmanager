@@ -161,7 +161,7 @@ object Alarms {
         // Should MDM be closed in the minute before the start (swiped away from the recent apps
         // just then), the start still comes: the same alarm again, at the start itself.
         if (start > System.currentTimeMillis() / 1000 + 1) set(context, start, start)
-        if (MainActivity.inFront) {
+        if (MainActivity.inFront || M3eActivity.inFront) {
             Headless.alarm(at, start)
             return
         }
@@ -249,7 +249,7 @@ object Alarms {
         val words = words(context)
         val open = PendingIntent.getActivity(
             context, 2,
-            Intent(context, MainActivity::class.java)
+            Intent(context, M3eActivity::class.java)
                 .setAction(ACTION_START_QUEUE)
                 .putExtra(EXTRA_QUEUE, queue)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -346,7 +346,7 @@ object Headless {
 
     /** Whether libmdm.so runs the app in this process, with its screen or without. */
     private val native: Boolean
-        get() = running || MainActivity.nativeStarted
+        get() = running || MainActivity.nativeStarted || UiEngine.running
 
     /** The app that runs is told of the alarm; with none, it starts without a screen. */
     fun start(context: Context, at: Long, start: Long) {
