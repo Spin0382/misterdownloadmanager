@@ -1591,7 +1591,7 @@ private fun MoveRenameDialog(
                     color = colors.surfaceContainerHigh,
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text("Folder", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text(tr("Folder", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                         Text(dir.ifBlank { "Choose a folder" }, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -1715,7 +1715,7 @@ private fun TorrentSheet(
                     }
                     1 -> {
                         val files = json.optJSONArray("files") ?: JSONArray()
-                        if (files.length() == 0) Text("Shown while the torrent is downloading.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        if (files.length() == 0) Text(tr("Shown while the torrent is downloading.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         for (i in 0 until files.length()) {
                             val f = files.optJSONObject(i) ?: continue
                             val idx = f.optInt("index")
@@ -1741,7 +1741,7 @@ private fun TorrentSheet(
                                             style = MaterialTheme.typography.labelSmall,
                                         )
                                     }
-                                    TextButton(onClick = { renameFile = f }) { Text("Rename", style = MaterialTheme.typography.labelSmall) }
+                                    TextButton(onClick = { renameFile = f }) { Text(tr("Rename", style = MaterialTheme.typography.labelSmall) }
                                 }
                             }
                         }
@@ -1760,7 +1760,7 @@ private fun TorrentSheet(
                     }
                     2 -> {
                         val peers = json.optJSONArray("peers") ?: JSONArray()
-                        if (peers.length() == 0) Text("No peers yet", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        if (peers.length() == 0) Text(tr("No peers yet", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         for (i in 0 until peers.length()) {
                             val p = peers.optJSONObject(i) ?: continue
                             Text(
@@ -1772,7 +1772,7 @@ private fun TorrentSheet(
                     }
                     else -> {
                         val trackers = json.optJSONArray("trackers") ?: JSONArray()
-                        if (trackers.length() == 0) Text("None: peers come from the DHT and other peers", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        if (trackers.length() == 0) Text(tr("None: peers come from the DHT and other peers", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         for (i in 0 until trackers.length()) {
                             val url = trackers.optString(i)
                             Surface(
@@ -2023,7 +2023,7 @@ private fun VideoDownloadDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Download video", style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.weight(1f))
+                Text(tr("Download video", style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) {
                     Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
                 }
@@ -2069,7 +2069,7 @@ private fun VideoDownloadDialog(
             }
             val subtitles = a.optJSONArray("subtitles") ?: JSONArray()
             if (subtitles.length() > 0) {
-                Text("Subtitles", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(tr("Subtitles", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2078,7 +2078,7 @@ private fun VideoDownloadDialog(
                         onClick = { sub = null },
                         shape = RoundedCornerShape(percent = 50),
                         color = if (sub == null) colors.secondaryContainer else colors.surfaceContainerHigh,
-                    ) { Text("None", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) }
+                    ) { Text(tr("None", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) }
                     for (i in 0 until subtitles.length()) {
                         val s = subtitles.optJSONObject(i) ?: continue
                         val code = s.optString("code")
@@ -2448,8 +2448,8 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Spacer(Modifier.height(24.dp))
-            Text("Welcome to Mister Download Manager", style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
-            Text("Fast downloads that keep going, from any app or the web.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            Text(tr("Welcome to Mister Download Manager", style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
+            Text(tr("Fast downloads that keep going, from any app or the web.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             listOf(
                 "Share a link to it" to "From any app, Share a link and choose Mister Download Manager.",
                 "Copy a link, tap Add link" to "The address you copied is filled in for you.",

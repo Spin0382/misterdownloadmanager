@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,12 +55,12 @@ import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
 import kotlin.math.min
 
 /** MDM's five destinations, Home first and the browser button in the middle of the bar. */
-enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int) {
-    Home(R.string.nav_home, R.drawable.glyph_home),
-    Downloads(R.string.nav_downloads, R.drawable.glyph_download),
-    Browser(R.string.nav_browser, R.drawable.glyph_globe),
-    Queues(R.string.nav_queues, R.drawable.glyph_queues),
-    Settings(R.string.nav_settings, R.drawable.glyph_sliders),
+enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val source: String) {
+    Home(R.string.nav_home, R.drawable.glyph_home, "Home"),
+    Downloads(R.string.nav_downloads, R.drawable.glyph_download, "Downloads"),
+    Browser(R.string.nav_browser, R.drawable.glyph_globe, "Browser"),
+    Queues(R.string.nav_queues, R.drawable.glyph_queues, "Queues"),
+    Settings(R.string.nav_settings, R.drawable.glyph_sliders, "Settings"),
 }
 
 /**
@@ -297,7 +296,7 @@ private fun MdmFloatingNavItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val label = stringResource(item.label)
+    val label = tr(item.source)
     // Adaptive cap: longer labels (Downloads) stay at base size so they never ellipsize even at
     // large system font scales; shorter ones may grow slightly.
     val fontScale = LocalDensity.current.fontScale
@@ -376,7 +375,7 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
                 modifier = Modifier.size(22.dp),
             )
             Text(
-                stringResource(item.label),
+                tr(item.source),
                 style =
                     MaterialTheme.typography.labelSmall.mdmNarrow().copy(
                         fontSize = 10.sp,

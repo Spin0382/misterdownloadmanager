@@ -237,7 +237,7 @@ fun MdmQueuesScreen(
                         deleteAsk = null
                         if (openName == q.name) openName = null
                     },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(tr("Delete", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text(tr("Cancel")) } },
         )
@@ -480,7 +480,7 @@ private fun QueuePage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextField(text, { text = it; bad = false }, singleLine = true, placeholder = { Text("HH:MM") })
-                    if (bad) Text("A time as HH:MM", color = colors.error, style = MaterialTheme.typography.bodySmall)
+                    if (bad) Text(tr("A time as HH:MM", color = colors.error, style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {

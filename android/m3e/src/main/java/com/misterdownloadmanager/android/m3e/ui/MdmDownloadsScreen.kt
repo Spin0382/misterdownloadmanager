@@ -420,7 +420,7 @@ private fun SelectionBar(
                 TextButton(onClick = onResume) { Text(tr("Resume")) }
             }
             TextButton(onClick = onDelete, enabled = picked.any { it.status != MdmDownloadStatus.Active }) {
-                Text("Delete", color = colors.error)
+                Text(tr("Delete", color = colors.error)
             }
             Box {
                 IconButton(onClick = { more = true }) {
@@ -512,7 +512,7 @@ private fun DeleteDownloadsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(files) }) { Text("Delete", color = colors.error) }
+            TextButton(onClick = { onConfirm(files) }) { Text(tr("Delete", color = colors.error) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
