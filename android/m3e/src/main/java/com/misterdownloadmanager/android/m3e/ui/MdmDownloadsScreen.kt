@@ -229,7 +229,7 @@ fun MdmDownloadsScreen(
                             onClick = { onFilterChange(key) },
                             label = {
                                 Text(
-                                    label,
+                                    tr(label),
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     softWrap = false,

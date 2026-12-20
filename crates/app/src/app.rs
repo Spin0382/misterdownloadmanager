@@ -12444,7 +12444,8 @@ impl App {
                 | "undo_delete"
                 | "finalize_delete"
                 | "torrent_priorities"
-                | "torrent_rename_file"),
+                | "torrent_rename_file"
+                | "refresh_address"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd, ctx);
@@ -13054,6 +13055,38 @@ impl App {
         };
         let mut answer = ActAnswer::default();
         match action {
+            "refresh_address" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let Some(item) = self.item(id) else {
+                    return fail("no-such-download", "no such download");
+                };
+                let Some(url) = cmd
+                    .url
+                    .as_deref()
+                    .and_then(|u| url::Url::parse(u.trim()).ok())
+                    .filter(mdm_engine::supported)
+                else {
+                    return fail("bad-request", "not an address MDM downloads");
+                };
+                let c = crate::properties::Changes {
+                    id,
+                    description: item.description.clone(),
+                    referer: item.referer.clone(),
+                    login: item.login.clone(),
+                    address: Some(url),
+                    move_to: None,
+                    direct: None,
+                    own: None,
+                };
+                self.apply_properties(c);
+                if self.item(id).is_some_and(|i| i.live.is_none()) {
+                    self.start(id, false);
+                }
+                self.dirty = true;
+                answer.done.push(id);
+            }
             "delete_undoable" => {
                 let files = cmd.url.as_deref() == Some("files");
                 let ids: Vec<u64> = cmd
@@ -26147,6 +26180,85 @@ mod add_checksum_tests {
                 .any(|q| q.name == "Night" && q.items.contains(&id)),
             "the download is in the queue chosen"
         );
+    }
+
+    /// A UI query carrying an address (Download video page check) is answered as a query, not
+    /// added as a download.
+    #[test]
+    fn a_ui_query_with_an_address_is_not_an_add() {
+        let mut app = app();
+        let answer = app.answer_ui(
+            &ipc::Command {
+                query: Some("ui_video_page".into()),
+                url: Some("http://127.0.0.1:9/page.html".into()),
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+        assert!(!answer.contains("error"), "{answer}");
+        assert!(answer.contains("\"video\""), "{answer}");
+        assert!(app.items.is_empty(), "a query must not add a download");
+    }
+
+    /// Undo delete: the download leaves the list at once, Undo puts it back, and finalizing
+    /// removes it for good.
+    #[test]
+    fn a_ui_delete_undoable_hides_and_undo_restores() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.answer_ui(
+            &ipc::Command {
+                url: Some("http://127.0.0.1:9/a.bin".into()),
+                later: true,
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let id = app.items[0].id;
+        let delete = |app: &mut App| {
+            app.answer_ui(
+                &ipc::Command {
+                    action: Some("delete_undoable".into()),
+                    ids: vec![id],
+                    url: Some("keep".into()),
+                    ..Default::default()
+                },
+                &ctx,
+            )
+        };
+        assert!(!delete(&mut app).contains("error"));
+        let list = app.answer_ui(
+            &ipc::Command {
+                query: Some("list".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(!list.contains("a.bin"), "hidden while Undo is up: {list}");
+        app.answer_ui(
+            &ipc::Command {
+                action: Some("undo_delete".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let list = app.answer_ui(
+            &ipc::Command {
+                query: Some("list".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(list.contains("a.bin"), "Undo restores it: {list}");
+        delete(&mut app);
+        app.answer_ui(
+            &ipc::Command {
+                action: Some("finalize_delete".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(app.items.is_empty(), "finalizing removes it");
     }
 
     /// `set_setting` applies the change as the phone's Settings pages do, not only stores it:

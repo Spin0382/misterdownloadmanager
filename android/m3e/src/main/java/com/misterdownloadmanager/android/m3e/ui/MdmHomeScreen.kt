@@ -150,7 +150,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                "Downloading now",
+                tr("Downloading now"),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.semantics { heading() },
             )
@@ -229,7 +229,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(if (state.running > 0) "Pause all" else "Resume all")
+                    Text(tr(if (state.running > 0) "Pause all" else "Resume all"))
                 }
             }
         }
@@ -240,9 +240,9 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
 private fun IdleCard(onAddLink: () -> Unit) {
     MdmEmptyState(
         icon = R.drawable.glyph_check,
-        title = "Everything is downloaded",
-        subtitle = "Add a link to start another download.",
-        buttonLabel = "Add link",
+        title = tr("Everything is downloaded"),
+        subtitle = tr("Add a link to start another download."),
+        buttonLabel = tr("Add link"),
         onButtonClick = onAddLink,
     )
 }
@@ -255,29 +255,28 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
         listOf(
             MdmCount(
                 R.drawable.glyph_clock,
-                "Unfinished",
+                tr("Unfinished"),
                 state.unfinished,
                 colors.tertiary,
                 MaterialShapes.Cookie9Sided,
             ),
             MdmCount(
                 R.drawable.glyph_check,
-                "Finished",
+                tr("Finished"),
                 state.finished,
                 colors.primary,
                 MaterialShapes.Clover4Leaf,
             ),
             MdmCount(
                 R.drawable.glyph_warn,
-                "Failed",
+                tr("Failed"),
                 state.failed,
                 colors.error,
                 MaterialShapes.Cookie6Sided,
             ),
         )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            "Downloads",
+        Text(tr("Downloads"),
             style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
@@ -325,10 +324,10 @@ private fun FactsSection(state: MdmHomeState) {
     val colors = MaterialTheme.colorScheme
     val facts =
         listOf(
-            MdmFact("Free space", state.freeSpace),
-            MdmFact("Connection", state.connection),
-            MdmFact("Next run", state.nextRun),
-            MdmFact("Upload", state.upload),
+            MdmFact(tr("Free space"), state.freeSpace),
+            MdmFact(tr("Connection"), state.connection),
+            MdmFact(tr("Next run"), state.nextRun),
+            MdmFact(tr("Upload"), state.upload),
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -85,6 +87,8 @@ fun MdmShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var addExpanded by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val wide = back == null && configuration.screenWidthDp >= 720 && configuration.screenWidthDp > configuration.screenHeightDp
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -108,8 +112,7 @@ fun MdmShell(
                                 contentDescription = null,
                                 modifier = Modifier.size(30.dp).clip(CircleShape),
                             )
-                            Text(
-                                "Mister Download Manager",
+                            Text(tr("Mister Download Manager"),
                                 style = MaterialTheme.typography.titleMediumEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -135,7 +138,9 @@ fun MdmShell(
             }
         },
         bottomBar = {
-            if (bottomBar != null) {
+            if (wide) {
+                // The rail below takes its place on a tablet in landscape.
+            } else if (bottomBar != null) {
                 bottomBar()
             } else if (back == null) {
                 Box(
@@ -206,8 +211,71 @@ fun MdmShell(
                 }
             }
         },
-        content = content,
+        content = { inner ->
+            if (wide) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    MdmNavRail(
+                        selected = tab,
+                        onTab = onTab,
+                        modifier = Modifier.width(78.dp).fillMaxHeight(),
+                    )
+                    Box(modifier = Modifier.weight(1f)) { content(inner) }
+                }
+            } else {
+                content(inner)
+            }
+        },
     )
+}
+
+@Composable
+private fun MdmNavRail(
+    selected: MdmTab,
+    onTab: (MdmTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxHeight().padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            for (item in MdmTab.entries) {
+                val on = item == selected
+                Column(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .selectable(selected = on, onClick = { onTab(item) }, role = Role.Tab)
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (on) colors.secondaryContainer else Color.Transparent,
+                        contentColor = if (on) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    ) {
+                        Icon(
+                            painterResource(item.icon),
+                            contentDescription = null,
+                            modifier = Modifier.padding(8.dp).size(22.dp),
+                        )
+                    }
+                    Text(
+                        tr(item.source),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (on) colors.onSurface else colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

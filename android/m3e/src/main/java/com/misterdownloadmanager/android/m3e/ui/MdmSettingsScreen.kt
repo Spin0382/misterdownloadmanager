@@ -101,6 +101,11 @@ private sealed interface SettingSpec {
     data class Toggle(override val label: String, override val key: String) : SettingSpec
     data class Number(override val label: String, override val key: String) : SettingSpec
     data class Text(override val label: String, override val key: String) : SettingSpec
+    data class Choice(
+        override val label: String,
+        override val key: String,
+        val options: List<Pair<Int, String>>,
+    ) : SettingSpec
 }
 
 private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
@@ -137,6 +142,16 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Limit only while active", "global_only_active"),
                 SettingSpec.Toggle("Turn on limiter at startup", "limiter_on_startup"),
                 SettingSpec.Toggle("DNS fallback", "dns_fallback"),
+                SettingSpec.Choice(
+                    "DNS",
+                    "dns_mode",
+                    listOf(0 to "System", 1 to "Plain DNS", 2 to "DNS over TLS", 3 to "DNS over HTTPS"),
+                ),
+                SettingSpec.Text("DNS provider", "dns_provider"),
+                SettingSpec.Text("DNS servers", "dns_servers"),
+                SettingSpec.Text("DNS over TLS name", "dns_tls_name"),
+                SettingSpec.Text("DNS over HTTPS address", "dns_doh_url"),
+                SettingSpec.Text("NextDNS configuration ID", "dns_nextdns_id"),
                 SettingSpec.Text("User-Agent", "user_agent"),
             ),
         MdmSettingsSection.Torrents to
@@ -199,8 +214,13 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Text("Host", "proxy_host"),
                 SettingSpec.Text("Port", "proxy_port"),
                 SettingSpec.Text("User", "proxy_user"),
-                SettingSpec.Number("Proxy mode (0 none, 1 system, 2 script, 3 manual)", "proxy_mode"),
+                SettingSpec.Choice(
+                    "Proxy mode",
+                    "proxy_mode",
+                    listOf(0 to "None", 1 to "System", 2 to "Automatic script", 3 to "Manual"),
+                ),
                 SettingSpec.Text("Script address", "proxy_script"),
+                SettingSpec.Text("Proxy password", "proxy_pass"),
             ),
     )
 
@@ -259,6 +279,7 @@ fun MdmSettingsScreen(
     onAccountSignin: (String) -> Unit = {},
     onAccountReset: () -> Unit = {},
     onOpenBrowserSettings: () -> Unit = {},
+    onPickFolder: ((String, (String?) -> Unit) -> Unit)? = null,
     notice: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -474,6 +495,8 @@ fun MdmSettingsScreen(
                                     is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
+                                is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
+                                    is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
                                 }
                             }
                             ExceptionsEditor(settings, onSettingChange)
@@ -641,6 +664,7 @@ fun MdmSettingsScreen(
     if (editCat != null) {
         CategoryDialog(
             initial = editCat,
+            onPickFolder = onPickFolder,
             onDismiss = { editCategory = null },
             onSave = { patch ->
                 onCategorySave(patch.toString())
@@ -1349,7 +1373,7 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
 }
 
 @Composable
-private fun CategoryDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (JSONObject) -> Unit, onDelete: (String) -> Unit) {
+private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?) -> Unit) -> Unit)?, onDismiss: () -> Unit, onSave: (JSONObject) -> Unit, onDelete: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val key = initial.optString("key")
     val editable = initial.optBoolean("editable", true)
@@ -1377,6 +1401,11 @@ private fun CategoryDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (i == 3 && onPickFolder != null) {
+                        TextButton(onClick = { onPickFolder(folder) { picked -> if (!picked.isNullOrBlank()) folder = picked } }) {
+                            Text(tr("Choose a folder"))
+                        }
+                    }
                 }
             }
         },
@@ -1554,6 +1583,52 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                     TextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
                 }
             },
+        )
+    }
+}
+
+
+@Composable
+private fun ChoiceSetting(
+    spec: SettingSpec.Choice,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val colors = MaterialTheme.colorScheme
+    val current = settings?.optInt(spec.key, spec.options.firstOrNull()?.first ?: 0)
+    var open by remember { mutableStateOf(false) }
+    val label = spec.options.firstOrNull { it.first == current }?.second ?: current.toString()
+    MdmCompactCard(onClick = { open = true }, shape = shape) {
+        Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(tr(spec.label)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    spec.options.forEach { (value, name) ->
+                        Surface(
+                            onClick = {
+                                onSettingChange(spec.key, value.toString())
+                                open = false
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (value == current) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        ) {
+                            Text(
+                                name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
     }
 }

@@ -37,7 +37,7 @@ class Restart : Activity() {
         SystemClock.sleep(150)
         val again = IntentCompat.getParcelableExtra(intent, AGAIN, Intent::class.java)
             ?: Intent(Intent.ACTION_MAIN)
-        again.setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        again.setClass(this, M3eActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         Log.i("mdm", "starting the app again")
         startActivity(again)
         finish()

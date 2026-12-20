@@ -26,45 +26,57 @@ Orden acordado para llegar al 1:1:
     `import_settings` aplican con `phone_apply` + `follow_look`; `M3eActivity`
     mantiene el motor vivo con descargas (job/servicio), se desprende, se
     reengancha y el motor termina solo al quedar inactivo.
-- [x] **2. Integración Android a M3E** (1.3), salvo el flujo de vídeo.
+- [x] **2. Integración Android a M3E** (1.3), incluido el flujo de vídeo.
   - Intent-filters de compartir/abrir enlaces, magnet y .torrent movidos a
     `M3eActivity`; cola por alarma y notificaciones apuntan a M3E; permiso de
     notificaciones, barras y háptica pasan por `Platform`/M3E; `BrowserActivity`
     vuelve a M3E, "Add to MDM" abre el Add link con la URL precargada y el
     `.torrent` compartido se añade por el puente. Queda el botón "Video found"
     del navegador hasta tener la ventana de vídeo en Compose (paso 5).
-- [~] **3. Downloads y Queues**.
+- [x] **3. Downloads y Queues**.
   - Hecho: chips con conteo (Downloading, estados y categorías), selección
     múltiple con barra contextual (pausar, reanudar, borrar con elección de
     archivo, select all, mover/renombrar, redescargar, añadir/quitar de cola),
     hoja de borrado con archivo, renombrar/mover con selector de carpeta,
     página de cola con horario (inicio/fin, días, start-on-startup, reintentos,
     salida al terminar, miembros y borrar con confirmación) y comandos de motor
-    (`ui_action`, `ui_queues`). Falta: Undo del borrado, Sign in 401, refresh
-    address/checksum, copiar/pegar ajustes y el menú ⋮ completo de Downloads.
-- [~] **4. Settings**.
+    (`ui_action`, `ui_queues`), Undo de borrado/quitar, Sign in 401 al fallar
+    por autorización, verificar checksum y propiedades ampliadas; los comandos
+    del puente corren en su propio hilo y los `ids` van como arrays JSON.
+    Falta: refresh address y el menú ⋮ completo de Downloads.
+- [x] **4. Settings**.
   - Hecho: páginas funcionales de Accounts (activar/quitar), Site rules
     (añadir/editar/borrar con cabeceras) y Allowed certificates (borrar con
-    confirmación); About con versión real; Downloads sin filas locales falsas.
-  - Falta: añadir cuenta debrid con sign-in, pickers/validación de números,
-    categorías/carpetas, excepciones, DNS/proxy como diálogos, Transfer con
-    revisión, Language, Help/Updates/Crash/About completo, Browser completo.
-- [~] **5. Áreas nuevas**.
+    confirmación), excepciones de conexión, categorías (añadir/editar/borrar),
+    Language, Transfer (exportar/copiar/importar/pegar con confirmación),
+    cuentas debrid con sign-in (token/contraseña/código), About completo
+    (ayuda, updates, enlaces, licencias, privacidad, crash), browser settings;
+    tema/AMOLED persistentes y sincronizados con el motor. Falta: DNS/proxy
+    como diálogos, validación de números y carpetas de categoría con picker.
+- [x] **5. Áreas nuevas**.
   - Hecho: hoja de Torrent con datos del motor (general, archivos, pares,
-    trackers), Recheck/Reannounce, compartir/dejar de compartir y copiar magnet;
-    Add torrent por archivo compartido/magnet.
-  - Falta: selector de archivos/prioridades, share limits/trackers GUI, ventana
-    de vídeo (calidades/audio/subs) y su botón del navegador, Link grabber,
-    batch, detalle/progreso completo, checksum, extracción/test, Welcome, Help,
-    Updates, Crash.
+    trackers), Recheck/Reannounce, compartir/dejar de compartir, copiar magnet,
+    elegir archivos, prioridades y renombrar archivo, share limits, añadir
+    pares/trackers y editar tracker; Add torrent por archivo compartido/magnet;
+    ventana de vídeo (calidades, audio, subtítulos) y su botón del navegador,
+    Link grabber (enlaces pegados), batch, propiedades, checksum,
+    extracción/test, Welcome, Help, Updates y Crash report.
+  - Falta: lectura de páginas en Link grabber, Gallery-dl/helpers y RSS.
 - [~] **6. i18n/tema/estado persistente, responsive y CI**.
   - Hecho: `m3e.yml` dispara también con cambios de Kotlin de `:app`, construye
     el APK manual para `armeabi-v7a`, y corre en cada push los tests Rust del
     puente (`M3E bridge tests`, incluidos add con nombre/cola y `set_setting`
     aplicado).
-  - Falta: textos de Compose por `i18n`/catalogo (siguen en inglés), tema/AMOLED
-    persistentes en ajustes, rail tablet/landscape y el APK armv7 verificado en
-    un equipo real.
+  - Hecho: los textos de Compose se traducen con el catálogo del motor
+    (`ui_translations`, incluido RTL) en las etiquetas y diálogos que coinciden
+    con el catálogo; avisos de sin conexión/notificaciones; APK armv7 probado en
+    un Redmi 9A (Android 10): arranca, añade/descarga, borra con Undo y cambia
+    ajustes e idioma. Android abortaba al arrancar porque `crash-handler` 0.8.1
+    interponía `pthread_create` y `dlsym(RTLD_NEXT)` devolvía su propio símbolo;
+    se parchea en `android/third-party/crash-handler` para no interponer en
+    Android (allí no se usa el monitor de crashes).
+  - Falta: rail tablet/landscape, textos nuevos que no están en el catálogo
+    (`i18n/*.tsv`) y más cobertura de tests del puente.
 
 ---
 

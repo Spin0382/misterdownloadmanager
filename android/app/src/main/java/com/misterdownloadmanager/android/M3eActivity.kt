@@ -843,6 +843,7 @@ class M3eActivity : ComponentActivity() {
                     onOpenBrowserSettings = {
                         startActivity(Intent(this@M3eActivity, BrowserActivity::class.java).putExtra(Browser.EXTRA_SHOW, "settings"))
                     },
+                    onPickFolder = { start, cb -> pickFolder(start, cb) },
                 )
             MdmTab.Browser ->
                 MdmHomeScreen(
@@ -868,6 +869,17 @@ class M3eActivity : ComponentActivity() {
                     onAction = { onDownloadAction(item) },
                     onMoveRename = { moveIds = listOf(item.id); detailId = null },
                     onVerifyChecksum = { checksumItem.value = item; detailId = null },
+                    onRefreshAddress = { newUrl ->
+                        command(
+                            JSONObject()
+                                .put("action", "refresh_address")
+                                .put("ids", JSONArray().put(item.id))
+                                .put("url", newUrl)
+                                .toString(),
+                        )
+                        detailId = null
+                        refreshNow()
+                    },
                 )
             }
         }
@@ -1293,9 +1305,11 @@ private fun DownloadPropertiesSheet(
     onAction: () -> Unit,
     onMoveRename: () -> Unit,
     onVerifyChecksum: () -> Unit,
+    onRefreshAddress: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var refreshOpen by remember { mutableStateOf(false) }
     val rows =
         listOf(
             "Name" to item.name,
@@ -1322,8 +1336,7 @@ private fun DownloadPropertiesSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Properties",
+                Text(tr("Properties"),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.onSurface,
                     modifier = Modifier.weight(1f),
@@ -1354,8 +1367,33 @@ private fun DownloadPropertiesSheet(
                     TextButton(onClick = onMoveRename) { Text(tr("Move/Rename")) }
                 }
                 TextButton(onClick = onVerifyChecksum) { Text(tr("Verify checksum")) }
+                TextButton(onClick = { refreshOpen = true }) { Text(tr("New address")) }
             }
         }
+    }
+
+    if (refreshOpen) {
+        var newUrl by remember(item.id) { mutableStateOf(item.url) }
+        AlertDialog(
+            onDismissRequest = { refreshOpen = false },
+            title = { Text(tr("New address")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("The download continues from the new address; its size and checks must match.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextField(newUrl, { newUrl = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newUrl.isNotBlank(),
+                    onClick = {
+                        refreshOpen = false
+                        onRefreshAddress(newUrl.trim())
+                    },
+                ) { Text(tr("Save")) }
+            },
+            dismissButton = { TextButton(onClick = { refreshOpen = false }) { Text(tr("Cancel")) } },
+        )
     }
 }
 
@@ -1368,7 +1406,7 @@ private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -
         title = { Text(tr("Sign in")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(item.url.substringBefore('/', "").let { "" }.ifBlank { "The server asks for a user name and password." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("The server asks for a user name and password.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextField(user, { user = it }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
                 TextField(password, { password = it }, singleLine = true, placeholder = { Text(tr("Password")) }, modifier = Modifier.fillMaxWidth())
             }
@@ -1421,8 +1459,7 @@ private fun AddLinkDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Add link",
+                Text(tr("Add link"),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.onSurface,
                     modifier = Modifier.weight(1f),
@@ -1667,8 +1704,7 @@ private fun TorrentSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Torrent",
+                Text(tr("Torrent"),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.onSurface,
                     modifier = Modifier.weight(1f),
@@ -2144,8 +2180,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
         title = { Text(tr("Verify checksum")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Expected checksum (MD5, SHA-1, SHA-256, SHA-512 or CRC32):",
+                Text(tr("Expected checksum (MD5, SHA-1, SHA-256, SHA-512 or CRC32):"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
