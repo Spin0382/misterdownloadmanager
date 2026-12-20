@@ -1209,7 +1209,7 @@ private fun DownloadPropertiesSheet(
                 rows.forEach { (label, value) ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                        Text(value.ltrIsolated(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                     }
                 }
             }
