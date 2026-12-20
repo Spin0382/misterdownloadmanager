@@ -262,8 +262,11 @@ fun MdmSettingsScreen(
                 if (!text.isNullOrBlank()) onImportSettings(text)
             }
         }
-    var askWhereToSave by rememberSaveable { mutableStateOf(false) }
-    var wifiOnly by rememberSaveable { mutableStateOf(false) }
+    val versionName =
+        remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+                .getOrNull() ?: "—"
+        }
     var query by rememberSaveable { mutableStateOf("") }
     var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
@@ -395,7 +398,7 @@ fun MdmSettingsScreen(
                 Spacer(Modifier.height(4.dp))
                 when (section) {
                     MdmSettingsSection.Downloads ->
-                        MdmGroupedColumn(count = 17) { index, shape ->
+                        MdmGroupedColumn(count = 15) { index, shape ->
                             when (index) {
                                 0 ->
                                     InfoRow(
@@ -403,33 +406,19 @@ fun MdmSettingsScreen(
                                         supporting = "Download/MisterDownloadManager",
                                         shape = shape,
                                     )
-                                1 ->
-                                    SwitchRow(
-                                        label = "Ask where to save",
-                                        checked = askWhereToSave,
-                                        onCheckedChange = { askWhereToSave = it },
-                                        shape = shape,
-                                    )
-                                2 ->
-                                    SwitchRow(
-                                        label = "Download only on Wi-Fi",
-                                        checked = wifiOnly,
-                                        onCheckedChange = { wifiOnly = it },
-                                        shape = shape,
-                                    )
-                                3 -> ToggleSetting(SettingSpec.Toggle("Ask before each download", "show_start_dialog"), settings, onSettingChange, shape)
-                                4 -> ToggleSetting(SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"), settings, onSettingChange, shape)
-                                5 -> ToggleSetting(SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"), settings, onSettingChange, shape)
-                                6 -> ToggleSetting(SettingSpec.Toggle("One folder for all downloads", "one_folder"), settings, onSettingChange, shape)
-                                7 -> ToggleSetting(SettingSpec.Toggle("Show download progress window", "show_progress"), settings, onSettingChange, shape)
-                                8 -> NumberSetting(SettingSpec.Number("Retries for failed downloads", "retry_failed"), settings, onSettingChange, shape)
-                                9 -> ToggleSetting(SettingSpec.Toggle("Minimized progress window", "show_progress_minimized"), settings, onSettingChange, shape)
-                                10 -> ToggleSetting(SettingSpec.Toggle("Stack download windows", "stack_download_windows"), settings, onSettingChange, shape)
-                                11 -> ToggleSetting(SettingSpec.Toggle("Detailed progress", "progress_details"), settings, onSettingChange, shape)
-                                12 -> ToggleSetting(SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"), settings, onSettingChange, shape)
-                                13 -> ToggleSetting(SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"), settings, onSettingChange, shape)
-                                14 -> ToggleSetting(SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"), settings, onSettingChange, shape)
-                                15 -> ToggleSetting(SettingSpec.Toggle("Set creation date", "set_creation_date"), settings, onSettingChange, shape)
+                                1 -> ToggleSetting(SettingSpec.Toggle("Ask before each download", "show_start_dialog"), settings, onSettingChange, shape)
+                                2 -> ToggleSetting(SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"), settings, onSettingChange, shape)
+                                3 -> ToggleSetting(SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"), settings, onSettingChange, shape)
+                                4 -> ToggleSetting(SettingSpec.Toggle("One folder for all downloads", "one_folder"), settings, onSettingChange, shape)
+                                5 -> ToggleSetting(SettingSpec.Toggle("Show download progress window", "show_progress"), settings, onSettingChange, shape)
+                                6 -> NumberSetting(SettingSpec.Number("Retries for failed downloads", "retry_failed"), settings, onSettingChange, shape)
+                                7 -> ToggleSetting(SettingSpec.Toggle("Minimized progress window", "show_progress_minimized"), settings, onSettingChange, shape)
+                                8 -> ToggleSetting(SettingSpec.Toggle("Stack download windows", "stack_download_windows"), settings, onSettingChange, shape)
+                                9 -> ToggleSetting(SettingSpec.Toggle("Detailed progress", "progress_details"), settings, onSettingChange, shape)
+                                10 -> ToggleSetting(SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"), settings, onSettingChange, shape)
+                                11 -> ToggleSetting(SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"), settings, onSettingChange, shape)
+                                12 -> ToggleSetting(SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"), settings, onSettingChange, shape)
+                                13 -> ToggleSetting(SettingSpec.Toggle("Set creation date", "set_creation_date"), settings, onSettingChange, shape)
                                 else -> ToggleSetting(SettingSpec.Toggle("Mark downloaded files", "mark_downloads"), settings, onSettingChange, shape)
                             }
                         }
@@ -472,7 +461,7 @@ fun MdmSettingsScreen(
                     MdmSettingsSection.About ->
                         MdmGroupedColumn(count = 3) { index, shape ->
                             when (index) {
-                                0 -> InfoRow(label = "Version", value = "0.6.0", shape = shape)
+                                0 -> InfoRow(label = "Version", value = versionName, shape = shape)
                                 1 -> InfoRow(label = "License", value = "GPL-3.0", shape = shape)
                                 else ->
                                     ToggleSetting(
@@ -487,11 +476,11 @@ fun MdmSettingsScreen(
                     MdmSettingsSection.Logins ->
                         LoginsPage(settings, onSettingChange)
                     MdmSettingsSection.Accounts ->
-                        CountPage("Debrid accounts", "debrid_accounts", settings)
+                        AccountsPage(settings, onSettingChange)
                     MdmSettingsSection.SiteRules ->
-                        CountPage("Site rules", "site_rules", settings)
+                        SiteRulesPage(settings, onSettingChange)
                     MdmSettingsSection.Certs ->
-                        CountPage("Allowed certificates", "allowed_certs", settings)
+                        AllowedCertsPage(settings, onSettingChange)
                     MdmSettingsSection.Transfer ->
                         MdmGroupedColumn(count = 2) { index, shape ->
                             if (index == 0) {
@@ -748,6 +737,232 @@ private fun CountPage(label: String, key: String, settings: JSONObject?) {
     val count = settings?.optJSONArray(key)?.length() ?: 0
     MdmGroupedColumn(count = 1) { _, shape ->
         InfoRow(label = label, value = count.toString(), shape = shape)
+    }
+}
+
+@Composable
+private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val arr = settings?.optJSONArray("debrid_accounts") ?: JSONArray()
+    fun save(next: JSONArray) = onSettingChange("debrid_accounts", next.toString())
+    MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
+        if (index == arr.length()) {
+            InfoRow(
+                label = "Debrid service accounts",
+                supporting = "Download file-host links through these accounts",
+                value = arr.length().toString(),
+                shape = shape,
+            )
+        } else {
+            val o = arr.optJSONObject(index) ?: JSONObject()
+            val service = o.optString("service").ifEmpty { "Service" }
+            val user = o.optString("user")
+            val state = o.optString("state")
+            val enabled = o.optBoolean("enabled", true)
+            MdmCompactCard(shape = shape) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(service, style = MaterialTheme.typography.bodyLarge)
+                    val sub = listOf(user, state).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { on ->
+                        val next = JSONArray()
+                        for (j in 0 until arr.length()) {
+                            val item = arr.optJSONObject(j) ?: continue
+                            if (j == index) next.put(JSONObject(item.toString()).put("enabled", on)) else next.put(item)
+                        }
+                        save(next)
+                    },
+                    colors = SwitchDefaults.colors(checkedThumbColor = colors.onPrimary, checkedTrackColor = colors.primary),
+                )
+                IconButton(
+                    onClick = {
+                        val next = JSONArray()
+                        for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
+                        save(next)
+                    },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = "Remove account", tint = colors.error, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val arr = settings?.optJSONArray("site_rules") ?: JSONArray()
+    var editing by remember { mutableStateOf<JSONObject?>(null) }
+    MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
+        if (index == arr.length()) {
+            MdmCompactCard(onClick = { editing = JSONObject() }, shape = shape) {
+                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                Text("Add a rule", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            }
+        } else {
+            val o = arr.optJSONObject(index) ?: JSONObject()
+            MdmCompactCard(
+                onClick = { editing = JSONObject(o.toString()).put("_index", index) },
+                shape = shape,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(o.optString("site").ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                    val parts = ArrayList<String>()
+                    if (o.optString("user_agent").isNotBlank()) parts.add("User-Agent")
+                    if (o.optBoolean("browser_like")) parts.add("Browser-like")
+                    if (o.optJSONArray("headers")?.length() ?: 0 > 0) parts.add("headers")
+                    if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                IconButton(
+                    onClick = {
+                        val next = JSONArray()
+                        for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
+                        onSettingChange("site_rules", next.toString())
+                    },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = "Delete rule", tint = colors.error, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+    val edit = editing
+    if (edit != null) {
+        SiteRuleDialog(
+            initial = edit,
+            onDismiss = { editing = null },
+            onSave = { rule ->
+                val idx = edit.optInt("_index", -1)
+                rule.remove("_index")
+                val next = JSONArray()
+                if (idx >= 0 && idx < arr.length()) {
+                    for (j in 0 until arr.length()) next.put(if (j == idx) rule else arr.get(j))
+                } else {
+                    for (j in 0 until arr.length()) next.put(arr.get(j))
+                    next.put(rule)
+                }
+                onSettingChange("site_rules", next.toString())
+                editing = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (JSONObject) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    var site by remember { mutableStateOf(initial.optString("site")) }
+    var agent by remember { mutableStateOf(initial.optString("user_agent")) }
+    var browserLike by remember { mutableStateOf(initial.optBoolean("browser_like")) }
+    var headers by remember {
+        val lines = ArrayList<String>()
+        val arr = initial.optJSONArray("headers")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val pair = arr.optJSONArray(i) ?: continue
+                lines.add(pair.optString(0) + ": " + pair.optString(1))
+            }
+        }
+        mutableStateOf(lines.joinToString("\n"))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Site rule") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple(site, "Site") { v: String -> site = v },
+                    Triple(agent, "User-Agent") { v: String -> agent = v },
+                    Triple(headers, "Headers (one Name: value a line)") { v: String -> headers = v },
+                ).forEach { (value, label, change) ->
+                    TextField(
+                        value = value,
+                        onValueChange = change,
+                        placeholder = { Text(label) },
+                        singleLine = label != "Headers (one Name: value a line)",
+                        shape = RoundedCornerShape(12.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = colors.surfaceContainerHigh,
+                            unfocusedContainerColor = colors.surfaceContainerHigh,
+                            disabledContainerColor = colors.surfaceContainerHigh,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                SwitchRow("Connect as a browser does", browserLike, { browserLike = it }, RoundedCornerShape(14.dp))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = site.isNotBlank(),
+                onClick = {
+                    val rule = JSONObject(initial.toString())
+                    rule.put("site", site.trim())
+                    rule.put("user_agent", agent)
+                    rule.put("browser_like", browserLike)
+                    val arr = JSONArray()
+                    headers.lines().forEach { line ->
+                        val at = line.indexOf(':')
+                        if (at > 0) {
+                            arr.put(JSONArray().put(line.substring(0, at).trim()).put(line.substring(at + 1).trim()))
+                        }
+                    }
+                    rule.put("headers", arr)
+                    onSave(rule)
+                },
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val arr = settings?.optJSONArray("allowed_certs") ?: JSONArray()
+    var removing by remember { mutableStateOf<Int?>(null) }
+    if (arr.length() == 0) {
+        InfoRow(label = "No certificates allowed", shape = RoundedCornerShape(20.dp))
+    } else {
+        MdmGroupedColumn(count = arr.length()) { index, shape ->
+            val o = arr.optJSONObject(index) ?: JSONObject()
+            val host = o.optString("host")
+            val port = o.optInt("port")
+            val problem = o.optString("problem")
+            MdmCompactCard(shape = shape) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text((if (port > 0) "$host:$port" else host).ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                    if (problem.isNotBlank()) Text(problem, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                IconButton(onClick = { removing = index }, modifier = Modifier.size(36.dp)) {
+                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = "Remove certificate", tint = colors.error, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+    val at = removing
+    if (at != null) {
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove this certificate?") },
+            text = { Text("The site will be asked about its certificate again.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val next = JSONArray()
+                    for (j in 0 until arr.length()) if (j != at) next.put(arr.get(j))
+                    onSettingChange("allowed_certs", next.toString())
+                    removing = null
+                }) { Text("Remove", color = colors.error) }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
     }
 }
 
