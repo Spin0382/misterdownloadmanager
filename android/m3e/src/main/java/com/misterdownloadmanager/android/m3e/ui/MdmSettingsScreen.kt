@@ -495,7 +495,6 @@ fun MdmSettingsScreen(
                                     is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
-                                is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
                                 }
                             }
@@ -627,6 +626,7 @@ fun MdmSettingsScreen(
                                 is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
                                 is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
                                 is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
+                                is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
                             }
                         }
                     }
