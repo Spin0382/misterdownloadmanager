@@ -429,7 +429,7 @@ class M3eActivity : ComponentActivity() {
                     main.post { offline.value = !on; notifOff.value = ns == "off" }
                 }
                 torrentId.value?.let { id ->
-                    val tj = UiEngine.ask(JSONObject().put("query", "ui_torrent").put("ids", listOf(id)).toString())
+                    val tj = UiEngine.ask(JSONObject().put("query", "ui_torrent").put("ids", JSONArray().put(id)).toString())
                     runCatching { JSONObject(tj) }.getOrNull()?.let { o -> main.post { torrentJson.value = o } }
                 }
                 try {
@@ -482,6 +482,12 @@ class M3eActivity : ComponentActivity() {
         } catch (t: Throwable) {
             Log.w("mdm", "the browser didn't open", t)
         }
+    }
+
+    private fun idsJson(ids: List<Int>): JSONArray {
+        val a = JSONArray()
+        for (id in ids) a.put(id)
+        return a
     }
 
     private fun command(json: String) {
@@ -642,11 +648,11 @@ class M3eActivity : ComponentActivity() {
         fun pauseOrResumeAll() {
             if (ui.home.running > 0) {
                 val ids = ui.downloads.filter { it.status == MdmDownloadStatus.Active }.map { it.id }
-                command(JSONObject().put("action", "pause").put("ids", ids).toString())
+                command(JSONObject().put("action", "pause").put("ids", idsJson(ids)).toString())
             } else {
                 val ids = ui.downloads.filter { it.status == MdmDownloadStatus.Paused }.map { it.id }
                 if (ids.isNotEmpty()) {
-                    command(JSONObject().put("action", "start").put("ids", ids).toString())
+                    command(JSONObject().put("action", "start").put("ids", idsJson(ids)).toString())
                 }
             }
             refreshNow()
@@ -654,7 +660,7 @@ class M3eActivity : ComponentActivity() {
 
         fun onDownloadAction(item: MdmDownload) {
             if (item.status == MdmDownloadStatus.Failed) {
-                val q = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", listOf(item.id)).toString())
+                val q = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", JSONArray().put(item.id)).toString())
                 val o = runCatching { JSONObject(q) }.getOrNull()
                 if (o?.optBoolean("needs_login") == true) {
                     signInUser.value = o.optString("login")
@@ -671,7 +677,7 @@ class M3eActivity : ComponentActivity() {
             command(
                 JSONObject()
                     .put("action", action)
-                    .put("ids", listOf(item.id))
+                    .put("ids", JSONArray().put(item.id))
                     .toString()
             )
             refreshNow()
@@ -683,7 +689,7 @@ class M3eActivity : ComponentActivity() {
                 command(
                     JSONObject()
                         .put("action", "delete_undoable")
-                        .put("ids", ids)
+                        .put("ids", idsJson(ids))
                         .put("url", if (files) "files" else "keep")
                         .toString(),
                 )
@@ -692,7 +698,7 @@ class M3eActivity : ComponentActivity() {
                 refreshNow()
                 return
             }
-            command(JSONObject().put("action", action).put("ids", ids).toString())
+            command(JSONObject().put("action", action).put("ids", idsJson(ids)).toString())
             refreshNow()
         }
 
@@ -765,11 +771,11 @@ class M3eActivity : ComponentActivity() {
                     onBatch = { action, ids -> batch(action, ids) },
                     onMoveRename = { ids -> moveIds = ids },
                     onAddToQueue = { ids, queue ->
-                        command(JSONObject().put("action", "add_to_queue").put("ids", ids).put("queue", queue).toString())
+                        command(JSONObject().put("action", "add_to_queue").put("ids", idsJson(ids)).put("queue", queue).toString())
                         refreshNow()
                     },
                     onRedownload = { ids ->
-                        command(JSONObject().put("action", "redownload").put("ids", ids).toString())
+                        command(JSONObject().put("action", "redownload").put("ids", idsJson(ids)).toString())
                         refreshNow()
                     },
                     onVerifyChecksum = { checksumItem.value = it },
@@ -793,7 +799,7 @@ class M3eActivity : ComponentActivity() {
                         refreshNow()
                     },
                     onRemoveMember = { name, id ->
-                        command(JSONObject().put("action", "queue_remove_member").put("queue", name).put("ids", listOf(id)).toString())
+                        command(JSONObject().put("action", "queue_remove_member").put("queue", name).put("ids", JSONArray().put(id)).toString())
                         refreshNow()
                     },
                 )
@@ -891,7 +897,7 @@ class M3eActivity : ComponentActivity() {
                 item = chk,
                 onDismiss = { checksumItem.value = null },
                 onExpectedSaved = { expected, id ->
-                    command(JSONObject().put("action", "set_checksum").put("ids", listOf(id)).put("checksum", expected).toString())
+                    command(JSONObject().put("action", "set_checksum").put("ids", JSONArray().put(id)).put("checksum", expected).toString())
                 },
             )
         }
@@ -943,7 +949,7 @@ class M3eActivity : ComponentActivity() {
                 onDismiss = { signInItem.value = null },
                 onSignIn = { user, password ->
                     val patch = JSONObject().put("user", user).put("password", password)
-                    command(JSONObject().put("action", "sign_in").put("ids", listOf(item.id)).put("url", patch.toString()).toString())
+                    command(JSONObject().put("action", "sign_in").put("ids", JSONArray().put(item.id)).put("url", patch.toString()).toString())
                     signInItem.value = null
                     refreshNow()
                 },
@@ -968,7 +974,7 @@ class M3eActivity : ComponentActivity() {
                 json = torrentJson.value,
                 onDismiss = { torrentId.value = null; torrentJson.value = null },
                 onPatch = { action, patch ->
-                    val cmd = JSONObject().put("action", action).put("ids", listOf(tid))
+                    val cmd = JSONObject().put("action", action).put("ids", JSONArray().put(tid))
                     if (patch != null) cmd.put("url", patch)
                     command(cmd.toString())
                     refreshNow()
@@ -990,7 +996,7 @@ class M3eActivity : ComponentActivity() {
                     val cmd =
                         JSONObject()
                             .put("action", "move_rename")
-                            .put("ids", moving.map { it.id })
+                            .put("ids", idsJson(moving.map { it.id }))
                     if (name != null) cmd.put("name", name)
                     if (!dir.isNullOrBlank()) cmd.put("dir", dir)
                     command(cmd.toString())
@@ -2130,7 +2136,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
     var busy by remember(item.id) { mutableStateOf(false) }
     var saved by remember(item.id) { mutableStateOf(false) }
     LaunchedEffect(item.id) {
-        val ans = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", listOf(item.id)).toString())
+        val ans = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", JSONArray().put(item.id)).toString())
         runCatching { JSONObject(ans).optString("checksum") }.getOrNull()?.takeIf { it.isNotBlank() }?.let { expected = it }
     }
     AlertDialog(
