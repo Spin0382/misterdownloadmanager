@@ -59,10 +59,12 @@ Orden acordado para llegar al 1:1:
     Updates, Crash.
 - [~] **6. i18n/tema/estado persistente, responsive y CI**.
   - Hecho: `m3e.yml` dispara también con cambios de Kotlin de `:app`, construye
-    el APK manual para `armeabi-v7a` (verificado en el workflow).
+    el APK manual para `armeabi-v7a`, y corre en cada push los tests Rust del
+    puente (`M3E bridge tests`, incluidos add con nombre/cola y `set_setting`
+    aplicado).
   - Falta: textos de Compose por `i18n`/catalogo (siguen en inglés), tema/AMOLED
-    persistentes en ajustes, rail tablet/landscape, y pruebas de puente/CI de
-    Rust en el workflow M3E.
+    persistentes en ajustes, rail tablet/landscape y el APK armv7 verificado en
+    un equipo real.
 
 ---
 
