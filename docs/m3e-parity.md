@@ -1,5 +1,7 @@
 # Paridad M3E (Compose) frente a la UI egui de teléfono
 
+> Diferencias conocidas y pendientes tras la revisión final: [m3e-parity-gaps.md](m3e-parity-gaps.md).
+
 Revisión de código de la rama `m3e/design` (diciembre 2026). Compara la UI Compose
 (`android/m3e/**`, `M3eActivity.kt`) y el puente con el motor
 (`crates/app/src/app.rs` `answer_ui` / `answer_in`, `crates/app/src/android.rs`
