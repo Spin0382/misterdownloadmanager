@@ -12695,8 +12695,7 @@ impl App {
                                     "wanted": wanted,
                                     "done": done,
                                     "priority": spec
-                                        .and_then(|t| t.priorities.as_ref())
-                                        .and_then(|p| p.get(*i))
+                                        .and_then(|t| t.priorities.get(*i))
                                         .copied()
                                         .unwrap_or(0),
                                 })
