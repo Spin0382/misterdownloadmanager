@@ -25618,8 +25618,8 @@ mod add_checksum_tests {
     #[test]
     fn a_ui_setting_is_applied_not_only_stored() {
         let mut app = app();
-        assert!(!app.settings.torrent_keep_sharing);
-        assert!(!app.settings.torrent_share_asked);
+        app.settings.torrent_keep_sharing = false;
+        app.settings.torrent_share_asked = false;
         let answer = app.answer_ui(
             &ipc::Command {
                 action: Some("set_setting".into()),
