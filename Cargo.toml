@@ -317,6 +317,10 @@ overflow-checks = false
 # reads its few texels without copying the atlas (crate::pixels).
 # craft-libs can take the same commits to share one egui again.
 [patch.crates-io]
+# crash-handler 0.8.1 interposes pthread_create, which panics on Android 10 (armv7): dlsym
+# RTLD_NEXT returns the interposer itself, so the app aborts on its first thread. Android never
+# attaches crash-handler (no crash monitor process there); its interpose is left out.
+crash-handler = { path = "android/third-party/crash-handler" }
 # Windows 7's build (docs/windows-7.md): windows-link, through which windows-rs (windows-core,
 # windows-result...) names each function's DLL, with one change that acts on Rust's win7 targets
 # only: what it links from Windows 8's combase.dll comes from ole32.dll, which Windows 7 has.
