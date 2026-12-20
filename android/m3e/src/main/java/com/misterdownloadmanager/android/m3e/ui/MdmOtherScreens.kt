@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import org.json.JSONArray
 import org.json.JSONObject
 
