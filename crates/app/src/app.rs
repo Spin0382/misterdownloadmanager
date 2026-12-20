@@ -12423,10 +12423,23 @@ impl App {
                 | "torrent_recheck"
                 | "torrent_reannounce"
                 | "torrent_share_start"
-                | "torrent_share_stop"),
+                | "torrent_share_stop"
+                | "torrent_choose_files"
+                | "torrent_add_trackers"
+                | "torrent_edit_tracker"
+                | "torrent_share_limits"
+                | "torrent_add_peers"
+                | "extract"
+                | "test_archive"
+                | "set_checksum"
+                | "category_save"
+                | "category_delete"
+                | "set_language"
+                | "debrid_signin"
+                | "debrid_signin_reset"),
             ) = cmd.action.as_deref()
         {
-            return self.ui_action(action, cmd);
+            return self.ui_action(action, cmd, ctx);
         }
         if ui && (cmd.url.is_some() || cmd.torrent_file.is_some()) {
             return self.remote_add(cmd.clone());
