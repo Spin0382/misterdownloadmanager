@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -96,6 +97,8 @@ class M3eActivity : ComponentActivity() {
     private val selectedTab = mutableStateOf(MdmTab.Home)
     private val pendingLinks = mutableStateOf<List<String>>(emptyList())
     private val uiQueuesRaw = mutableStateOf<String?>(null)
+    private val torrentId = mutableStateOf<Int?>(null)
+    private val torrentJson = mutableStateOf<JSONObject?>(null)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -319,6 +322,10 @@ class M3eActivity : ComponentActivity() {
                     val qj = UiEngine.ask("""{"query":"ui_queues"}""")
                     main.post { uiQueuesRaw.value = qj }
                 }
+                torrentId.value?.let { id ->
+                    val tj = UiEngine.ask(JSONObject().put("query", "ui_torrent").put("ids", listOf(id)).toString())
+                    runCatching { JSONObject(tj) }.getOrNull()?.let { o -> main.post { torrentJson.value = o } }
+                }
                 try {
                     Thread.sleep(400)
                 } catch (_: InterruptedException) {
@@ -539,7 +546,14 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onFilterChange = { filter = it },
                     onItemClick = { item ->
-                        if (item.status == MdmDownloadStatus.Done) openSystem("view", item.path) else detailId = item.id
+                        when {
+                            item.kind == "torrent" -> {
+                                torrentJson.value = null
+                                torrentId.value = item.id
+                            }
+                            item.status == MdmDownloadStatus.Done -> openSystem("view", item.path)
+                            else -> detailId = item.id
+                        }
                     },
                     onItemAction = { item -> onDownloadAction(item) },
                     onOpen = { item -> openSystem("view", item.path) },
@@ -615,6 +629,22 @@ class M3eActivity : ComponentActivity() {
             } else {
                 DownloadPropertiesSheet(item = item, onDismiss = { detailId = null })
             }
+        }
+
+        val tid = torrentId.value
+        if (tid != null) {
+            TorrentSheet(
+                json = torrentJson.value,
+                onDismiss = { torrentId.value = null; torrentJson.value = null },
+                onAction = { action ->
+                    command(JSONObject().put("action", action).put("ids", listOf(tid)).toString())
+                    refreshNow()
+                },
+                onCopy = { text ->
+                    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("magnet", text))
+                    Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+                },
+            )
         }
 
         val moving = moveIds?.let { ids -> ui.downloads.filter { it.id in ids } }
@@ -1195,4 +1225,139 @@ private fun MoveRenameDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+
+private fun fmtBytes(b: Long): String {
+    if (b < 1024) return "$b B"
+    val kb = b / 1024.0
+    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
+    val mb = kb / 1024.0
+    if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(Locale.US, "%.1f GB", mb / 1024.0)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TorrentSheet(
+    json: JSONObject?,
+    onDismiss: () -> Unit,
+    onAction: (String) -> Unit,
+    onCopy: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var tab by remember { mutableStateOf(0) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Torrent",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
+                }
+            }
+            if (json == null) {
+                Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                return@Column
+            }
+            val name = json.optString("name")
+            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf("General", "Files", "Peers", "Trackers").forEachIndexed { i, label ->
+                    Surface(
+                        onClick = { tab = i },
+                        shape = RoundedCornerShape(percent = 50),
+                        color = if (tab == i) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val stats = json.optJSONObject("stats")
+                when (tab) {
+                    0 -> {
+                        val done = stats?.optLong("done") ?: json.optLong("downloaded")
+                        val total = stats?.optLong("total") ?: json.optLong("size")
+                        Text("Downloaded: ${fmtBytes(done)} of ${fmtBytes(total)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Status: ${json.optString("status")}", style = MaterialTheme.typography.bodyMedium)
+                        stats?.let {
+                            Text("Down: ${fmtBytes(it.optLong("down_speed").toLong())}/s · Up: ${fmtBytes(it.optLong("up_speed").toLong())}/s", style = MaterialTheme.typography.bodySmall)
+                            Text("Peers: ${it.optInt("peers_live")} connected, ${it.optInt("peers_seen")} known", style = MaterialTheme.typography.bodySmall)
+                            if (!it.isNull("error") && it.optString("error").isNotBlank()) {
+                                Text("Error: ${it.optString("error")}", style = MaterialTheme.typography.bodySmall, color = colors.error)
+                            }
+                        }
+                        Text("Uploaded: ${fmtBytes(json.optLong("uploaded"))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Path: ${json.optString("path")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text("Info hash: ${json.optString("hash")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    1 -> {
+                        val files = json.optJSONArray("files") ?: JSONArray()
+                        if (files.length() == 0) Text("Shown while the torrent is downloading.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        for (i in 0 until files.length()) {
+                            val f = files.optJSONObject(i) ?: continue
+                            Text(
+                                "${f.optString("path")} · ${fmtBytes(f.optLong("size"))} · ${(f.optLong("done") * 100 / f.optLong("size").coerceAtLeast(1))}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (f.optBoolean("wanted")) colors.onSurface else colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    2 -> {
+                        val peers = json.optJSONArray("peers") ?: JSONArray()
+                        if (peers.length() == 0) Text("No peers yet", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        for (i in 0 until peers.length()) {
+                            val p = peers.optJSONObject(i) ?: continue
+                            Text(
+                                "${p.optString("addr")} · ${p.optString("client")} · ↓ ${fmtBytes(p.optLong("fetched"))} · ↑ ${fmtBytes(p.optLong("uploaded"))}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    else -> {
+                        val trackers = json.optJSONArray("trackers") ?: JSONArray()
+                        if (trackers.length() == 0) Text("None: peers come from the DHT and other peers", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        for (i in 0 until trackers.length()) {
+                            Text(trackers.optString(i), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(onClick = { onAction("torrent_recheck") }) { Text("Recheck") }
+                TextButton(onClick = { onAction("torrent_reannounce") }) { Text("Reannounce") }
+                if (json.optBoolean("finished")) {
+                    if (json.optBoolean("sharing")) {
+                        TextButton(onClick = { onAction("torrent_share_stop") }) { Text("Stop sharing") }
+                    } else {
+                        TextButton(onClick = { onAction("torrent_share_start") }) { Text("Start sharing") }
+                    }
+                }
+                TextButton(onClick = { onCopy(json.optString("magnet")) }) { Text("Copy magnet") }
+            }
+        }
+    }
 }

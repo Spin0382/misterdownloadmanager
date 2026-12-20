@@ -12414,7 +12414,11 @@ impl App {
                 | "add_to_queue"
                 | "remove_from_queue"
                 | "queue_update"
-                | "queue_remove_member"),
+                | "queue_remove_member"
+                | "torrent_recheck"
+                | "torrent_reannounce"
+                | "torrent_share_start"
+                | "torrent_share_stop"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd);
@@ -12473,6 +12477,100 @@ impl App {
             };
         }
         match cmd.query.as_deref() {
+            Some("ui_torrent") if ui => {
+                let Some(id) = cmd.ids.first().copied() else {
+                    return line(&ErrorAnswer {
+                        error: "missing download".into(),
+                        code: Some("bad-request".into()),
+                    });
+                };
+                let Some(item) = self
+                    .items
+                    .iter()
+                    .find(|i| i.id == id && i.torrent.is_some())
+                else {
+                    return line(&ErrorAnswer {
+                        error: "no such torrent".into(),
+                        code: Some("unknown-torrent".into()),
+                    });
+                };
+                let kept = crate::torrents::KeptDetails::default();
+                let details =
+                    crate::torrents::window_details(item, Some(&self.torrent_host), &kept, ctx);
+                let spec = item.torrent.as_ref();
+                let files: Vec<serde_json::Value> = details
+                    .as_ref()
+                    .map(|d| {
+                        d.files
+                            .iter()
+                            .filter(|(_, f, _, _)| !f.padding)
+                            .map(|(i, f, wanted, done)| {
+                                serde_json::json!({
+                                    "index": i,
+                                    "path": f.path.to_string_lossy(),
+                                    "size": f.size,
+                                    "wanted": wanted,
+                                    "done": done,
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let peers: Vec<serde_json::Value> = details
+                    .as_ref()
+                    .map(|d| {
+                        d.peers
+                            .iter()
+                            .map(|p| {
+                                serde_json::json!({
+                                    "addr": p.addr,
+                                    "client": p.client,
+                                    "fetched": p.fetched,
+                                    "uploaded": p.uploaded,
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let trackers = details
+                    .as_ref()
+                    .map(|d| d.trackers.clone())
+                    .unwrap_or_default();
+                let stats = details.as_ref().and_then(|d| d.stats.as_ref()).map(|s| {
+                    serde_json::json!({
+                        "done": s.done,
+                        "total": s.total,
+                        "uploaded": s.uploaded,
+                        "down_speed": s.down_speed,
+                        "up_speed": s.up_speed,
+                        "peers_live": s.peers_live,
+                        "peers_seen": s.peers_seen,
+                        "error": s.error,
+                    })
+                });
+                let hash = spec.map(|t| t.hash.clone()).unwrap_or_default();
+                let magnet =
+                    crate::torrents::magnet_of(&hash).unwrap_or_else(|| item.url.to_string());
+                serde_json::json!({
+                    "id": id,
+                    "name": item.file_name,
+                    "status": format!("{:?}", item.status),
+                    "path": item.dest.to_string_lossy(),
+                    "size": item.size,
+                    "downloaded": item.downloaded,
+                    "finished": item.status == Status::Complete,
+                    "sharing": item.live.is_some() || details.as_ref().is_some_and(|d| d.stats.is_some()),
+                    "hash": hash,
+                    "magnet": magnet,
+                    "uploaded": spec.map_or(0, |t| t.uploaded),
+                    "seeded_secs": spec.map_or(0, |t| t.seeded_secs),
+                    "stats": stats,
+                    "files": files,
+                    "peers": peers,
+                    "trackers": trackers,
+                })
+                .to_string()
+            }
             Some("ui_queues") if ui => {
                 let list: Vec<serde_json::Value> = self
                     .queues
@@ -12831,6 +12929,31 @@ impl App {
                 };
                 q.items.retain(|id| !cmd.ids.contains(id));
                 self.dirty = true;
+            }
+            "torrent_recheck" | "torrent_reannounce" => {
+                for &id in &cmd.ids {
+                    if self.items.iter().any(|i| i.id == id && i.torrent.is_some()) {
+                        let act = if action == "torrent_recheck" {
+                            crate::torrents::Act::Recheck
+                        } else {
+                            crate::torrents::Act::Reannounce
+                        };
+                        self.torrent_act(id, act);
+                        answer.done.push(id);
+                    }
+                }
+            }
+            "torrent_share_start" => {
+                for &id in &cmd.ids {
+                    if self.items.iter().any(|i| i.id == id) {
+                        self.start_torrent(id, false);
+                        answer.done.push(id);
+                    }
+                }
+            }
+            "torrent_share_stop" => {
+                self.stop_sharing(&cmd.ids);
+                answer.done = cmd.ids.clone();
             }
             "queue_update" => {
                 let Some(name) = cmd.queue.as_deref() else {

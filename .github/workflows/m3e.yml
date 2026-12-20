@@ -17,8 +17,7 @@ on:
       - "android/gradle.properties"
       - "android/licenses/**"
       - "android/app/build.gradle.kts"
-      - "android/app/src/main/java/com/misterdownloadmanager/android/M3eActivity.kt"
-      - "android/app/src/main/java/com/misterdownloadmanager/android/UiEngine.kt"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "crates/android/**"
       - "crates/app/src/android.rs"
@@ -32,8 +31,7 @@ on:
       - "android/gradle.properties"
       - "android/licenses/**"
       - "android/app/build.gradle.kts"
-      - "android/app/src/main/java/com/misterdownloadmanager/android/M3eActivity.kt"
-      - "android/app/src/main/java/com/misterdownloadmanager/android/UiEngine.kt"
+      - "android/app/src/main/java/com/misterdownloadmanager/android/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "crates/android/**"
       - "crates/app/src/android.rs"
@@ -109,13 +107,13 @@ jobs:
             android/app/build/reports/tests
           if-no-files-found: warn
 
-  # Manual runs also leave an installable debug APK for a real phone (arm64-v8a): the full
+  # Manual runs also leave an installable debug APK for a real phone (armeabi-v7a): the full
   # edition with its Rust engine and helper programs, built with the quick android-dev profile.
   # Install it and open the prototype with:
   #   adb install -r app-full-debug.apk
   #   adb shell am start -n com.misterdownloadmanager.android.debug/com.misterdownloadmanager.android.M3eActivity
   apk:
-    name: M3E debug APK (arm64-v8a)
+    name: M3E debug APK (armeabi-v7a)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -141,7 +139,7 @@ jobs:
           "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           rustup show active-toolchain || rustup toolchain install
-          rustup target add aarch64-linux-android
+          rustup target add armv7-linux-androideabi
           cargo install cargo-ndk --version 4.1.2 --locked
 
       - name: Linux packages
@@ -152,12 +150,12 @@ jobs:
 
       - uses: ./.github/actions/ffmpeg-android
         with:
-          abis: arm64-v8a
+          abis: armeabi-v7a
 
       - name: Build debug APK
         run: >-
           gradle -p android assembleFullDebug
-          -Pmdm.abis=arm64-v8a
+          -Pmdm.abis=armeabi-v7a
           -Pmdm.cargoProfile=android-dev
           --console=plain --no-daemon
 
@@ -165,12 +163,12 @@ jobs:
         run: |
           apk=android/app/build/outputs/apk/full/debug/app-full-debug.apk
           ls -lh "$apk"
-          unzip -l "$apk" | grep -q "lib/arm64-v8a/libmdm.so"
-          unzip -l "$apk" | grep -q "lib/arm64-v8a/libffmpeg.so"
+          unzip -l "$apk" | grep -q "lib/armeabi-v7a/libmdm.so"
+          unzip -l "$apk" | grep -q "lib/armeabi-v7a/libffmpeg.so"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m3e-debug-apk-arm64
+          name: m3e-debug-apk-armv7
           path: android/app/build/outputs/apk/full/debug/app-full-debug.apk
           if-no-files-found: error
           retention-days: 14
