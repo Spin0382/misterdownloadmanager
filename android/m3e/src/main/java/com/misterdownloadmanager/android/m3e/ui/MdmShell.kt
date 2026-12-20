@@ -76,6 +76,8 @@ fun MdmShell(
     onAddLink: (() -> Unit)? = null,
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
+    onBatch: (() -> Unit)? = null,
+    onLinkGrabber: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
     bottomBar: (@Composable () -> Unit)? = null,
@@ -149,7 +151,7 @@ fun MdmShell(
         },
         floatingActionButton = {
             if (onAddLink != null) {
-                val hasMenu = onAddClipboard != null || onImportFile != null
+                val hasMenu = onAddClipboard != null || onImportFile != null || onBatch != null || onLinkGrabber != null
                 Column(
                     modifier = Modifier.padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.End,
@@ -170,6 +172,18 @@ fun MdmShell(
                             MdmFabMenuAction("Import text file", R.drawable.glyph_folder) {
                                 addExpanded = false
                                 onImportFile()
+                            }
+                        }
+                        if (onBatch != null) {
+                            MdmFabMenuAction("Batch download", R.drawable.glyph_download) {
+                                addExpanded = false
+                                onBatch()
+                            }
+                        }
+                        if (onLinkGrabber != null) {
+                            MdmFabMenuAction("Link grabber", R.drawable.glyph_globe) {
+                                addExpanded = false
+                                onLinkGrabber()
                             }
                         }
                     }

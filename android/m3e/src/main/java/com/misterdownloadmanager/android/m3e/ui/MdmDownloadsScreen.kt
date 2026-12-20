@@ -94,6 +94,8 @@ fun MdmDownloadsScreen(
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
+    onBatchDownload: (() -> Unit)? = null,
+    onLinkGrabber: (() -> Unit)? = null,
     onFilterChange: (String) -> Unit = {},
     onItemClick: (MdmDownload) -> Unit = {},
     onItemAction: (MdmDownload) -> Unit = {},
@@ -104,6 +106,7 @@ fun MdmDownloadsScreen(
     onMoveRename: (List<Int>) -> Unit = {},
     onRedownload: (List<Int>) -> Unit = {},
     onAddToQueue: (List<Int>, String) -> Unit = { _, _ -> },
+    onVerifyChecksum: (MdmDownload) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("Order added") }
@@ -171,6 +174,8 @@ fun MdmDownloadsScreen(
         onAddLink = if (items.isEmpty() || selecting) null else onAddLink,
         onAddClipboard = if (items.isEmpty() || selecting) null else onAddClipboard,
         onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
+        onBatch = if (items.isEmpty() || selecting) null else onBatchDownload,
+        onLinkGrabber = if (items.isEmpty() || selecting) null else onLinkGrabber,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
         screenTitle = if (selecting) "${picked.size} selected" else null,
         bottomBar =
@@ -188,6 +193,9 @@ fun MdmDownloadsScreen(
                         onRedownload = { onRedownload(pickedIds) },
                         onAddToQueue = { q -> onAddToQueue(pickedIds, q) },
                         onRemoveFromQueue = { onBatch("remove_from_queue", pickedIds) },
+                        onExtract = { onBatch("extract", pickedIds) },
+                        onTestArchive = { onBatch("test_archive", pickedIds) },
+                        onVerifyChecksum = { pickedItems.firstOrNull()?.let(onVerifyChecksum) },
                     )
                 }
             } else {
@@ -352,6 +360,7 @@ fun MdmDownloadsScreen(
                             onShare = { onShare(item) },
                             onOpenFolder = { onOpenFolder(item) },
                             onDelete = { deleteAsk = listOf(item) },
+                            onVerifyChecksum = { onVerifyChecksum(item) },
                         )
                     }
                 }
@@ -387,6 +396,9 @@ private fun SelectionBar(
     onRedownload: () -> Unit,
     onAddToQueue: (String) -> Unit,
     onRemoveFromQueue: () -> Unit,
+    onExtract: () -> Unit,
+    onTestArchive: () -> Unit,
+    onVerifyChecksum: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var more by remember { mutableStateOf(false) }
@@ -425,6 +437,25 @@ private fun SelectionBar(
                             DropdownMenuItem(
                                 onClick = { more = false; onRedownload() },
                                 text = { Text("Download again") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                        if (picked.size == 1) {
+                            DropdownMenuItem(
+                                onClick = { more = false; onVerifyChecksum() },
+                                text = { Text("Verify checksum") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                        }
+                        if (picked.any { it.status == MdmDownloadStatus.Done }) {
+                            DropdownMenuItem(
+                                onClick = { more = false; onExtract() },
+                                text = { Text("Extract") },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                            )
+                            DropdownMenuItem(
+                                onClick = { more = false; onTestArchive() },
+                                text = { Text("Test archive") },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
@@ -498,6 +529,7 @@ private fun DownloadRow(
     onShare: () -> Unit,
     onOpenFolder: () -> Unit,
     onDelete: () -> Unit,
+    onVerifyChecksum: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
@@ -606,6 +638,10 @@ private fun DownloadRow(
                                 Triple(R.drawable.glyph_folder, "Open folder") {
                                     menuOpen = false
                                     onOpenFolder()
+                                },
+                                Triple(R.drawable.glyph_check, "Verify checksum") {
+                                    menuOpen = false
+                                    onVerifyChecksum()
                                 },
                             )
                         actions.forEachIndexed { i, (icon, label, action) ->

@@ -1494,8 +1494,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             .put("cookies", t.cookies(stream ?: t.url) ?: JSONObject.NULL)
             .put("user_agent", t.userAgent())
             .put("private", t.private)
-        val err = BrowserNative.nativeVideo(json.toString())
-        if (err != null) snackbar(err, null, null) else toMdm()
+        openVideoPage(json)
     }
 
     /**
@@ -1515,6 +1514,16 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             // MDM's screen is under the browser: the browser goes, and it shows as `motion` says.
             motion.reveal(this, Browser.rtl)
         }
+    }
+
+    /** The page's video opens M3E's Download video sheet, its qualities looked up there. */
+    private fun openVideoPage(json: JSONObject) {
+        saveTabs()
+        val i = Intent(this, M3eActivity::class.java)
+            .putExtra(M3eActivity.EXTRA_VIDEO_PAGE, json.toString())
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(i, Motion.PUSH.options(this, Browser.rtl))
+        finish()
     }
 
     /** The page's address opens M3E's Add link sheet, prefilled. */

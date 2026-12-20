@@ -2243,6 +2243,9 @@ pub struct App {
     /// Options → Accounts (#44): the debrid accounts downloads go through, and what they were
     /// set up from (so they are set up again only when that changes).
     debrid: mdm_debrid::Debrid,
+    /// The Compose UI's Add an account: the sign-in running, and its service.
+    ui_debrid: crate::debrid::SignIn,
+    ui_debrid_service: mdm_debrid::ServiceKind,
     debrid_from: u64,
     /// The latest setup of the accounts (`debrid_tick`): a setup made off the window's thread
     /// applies only while it is still the latest.
@@ -3476,6 +3479,8 @@ impl App {
             recheck_visible_on_focus: false,
             netwatch: Default::default(),
             debrid: Default::default(),
+            ui_debrid: Default::default(),
+            ui_debrid_service: mdm_debrid::ServiceKind::ALL[0],
             debrid_from: 0,
             debrid_setup: Default::default(),
             route: mdm_engine::Route::Any,
@@ -12477,6 +12482,163 @@ impl App {
             };
         }
         match cmd.query.as_deref() {
+            Some("ui_account_signin") if ui => {
+                use crate::debrid::SignInState as S;
+                let state = self.ui_debrid.get();
+                match state {
+                    S::Idle => "{\"state\":\"idle\"}".to_owned(),
+                    S::Starting | S::Checking => "{\"state\":\"busy\"}".to_owned(),
+                    S::Waiting { code, page, until } => {
+                        let left = until
+                            .saturating_duration_since(std::time::Instant::now())
+                            .as_secs();
+                        serde_json::json!({
+                            "state": "waiting",
+                            "code": code,
+                            "page": page,
+                            "left": left,
+                            "service": self.ui_debrid_service.name(),
+                        })
+                        .to_string()
+                    }
+                    S::Failed(why) => serde_json::json!({
+                        "state": "failed",
+                        "error": why,
+                    })
+                    .to_string(),
+                    S::Done {
+                        user,
+                        state,
+                        credential,
+                    } => {
+                        let id = self
+                            .settings
+                            .debrid_accounts
+                            .iter()
+                            .map(|a| a.id)
+                            .max()
+                            .unwrap_or(0)
+                            + 1;
+                        self.settings
+                            .debrid_accounts
+                            .push(crate::settings::DebridAccount {
+                                id,
+                                service: self.ui_debrid_service,
+                                enabled: true,
+                                user: user.clone(),
+                                state: state.clone(),
+                                secret: credential,
+                            });
+                        self.dirty = true;
+                        let _ = self.settings.for_disk();
+                        self.ui_debrid = Default::default();
+                        serde_json::json!({
+                            "state": "done",
+                            "user": user,
+                            "state_text": state,
+                        })
+                        .to_string()
+                    }
+                }
+            }
+            Some("ui_video_page") if ui => {
+                let video = cmd
+                    .url
+                    .as_deref()
+                    .and_then(|u| url::Url::parse(u.trim()).ok())
+                    .filter(mdm_engine::supported)
+                    .is_some_and(|u| mdm_tools::pages::is_video_page(&u));
+                serde_json::json!({ "video": video }).to_string()
+            }
+            Some("ui_account_services") if ui => {
+                let list: Vec<serde_json::Value> = mdm_debrid::ServiceKind::ALL
+                    .iter()
+                    .map(|s| {
+                        serde_json::json!({
+                            "name": s.name(),
+                            "by_code": s.signs_in_by_code(),
+                            "by_password": s.signs_in_with_password(),
+                            "token_page": s.token_page(),
+                        })
+                    })
+                    .collect();
+                serde_json::Value::Array(list).to_string()
+            }
+            Some("ui_categories") if ui => {
+                let list: Vec<serde_json::Value> = Category::all()
+                    .iter()
+                    .map(|c| {
+                        let types = match c {
+                            Category::Custom(id) => crate::model::custom(*id)
+                                .map(|x| x.types)
+                                .unwrap_or_default(),
+                            c => c.types_text(),
+                        };
+                        serde_json::json!({
+                            "key": c.key(),
+                            "name": c.shown(),
+                            "folder": crate::dialogs::display_path(&self.settings.category_dir(*c, &self.downloads)),
+                            "types": types,
+                            "sites": c.sites().join(" "),
+                            "editable": c.editable(),
+                        })
+                    })
+                    .collect();
+                serde_json::Value::Array(list).to_string()
+            }
+            Some("ui_languages") if ui => {
+                let list: Vec<serde_json::Value> = crate::i18n::languages()
+                    .into_iter()
+                    .filter_map(|(_, code, _)| crate::i18n::info(code))
+                    .map(|i| {
+                        serde_json::json!({
+                            "code": i.code,
+                            "english": i.english,
+                            "native": i.native,
+                        })
+                    })
+                    .collect();
+                serde_json::json!({
+                    "current": self.settings.language,
+                    "system": crate::i18n::system_code(),
+                    "languages": list,
+                })
+                .to_string()
+            }
+            Some("ui_notice") if ui => match self.notice.take() {
+                Some((title, text)) => serde_json::json!({
+                    "title": title,
+                    "text": text,
+                })
+                .to_string(),
+                None => "null".into(),
+            },
+            Some("ui_download") if ui => {
+                let Some(id) = cmd.ids.first().copied() else {
+                    return line(&ErrorAnswer {
+                        error: "missing download".into(),
+                        code: Some("bad-request".into()),
+                    });
+                };
+                let Some(item) = self.items.iter().find(|i| i.id == id) else {
+                    return line(&ErrorAnswer {
+                        error: "no such download".into(),
+                        code: Some("unknown-download".into()),
+                    });
+                };
+                serde_json::json!({
+                    "id": id,
+                    "checksum": item.checksum.as_ref().map(|h| h.display()),
+                    "login": item.login.as_ref().map(|(u, _)| u),
+                    "needs_login": item.needs_http_login(),
+                    "testing": item.testing,
+                    "damaged": item.damaged,
+                    "moved_away": item.moved_away,
+                    "exists": self.on_disk.last(&item.dest),
+                    "category": item.category.key(),
+                })
+                .to_string()
+            }
             Some("ui_torrent") if ui => {
                 let Some(id) = cmd.ids.first().copied() else {
                     return line(&ErrorAnswer {
@@ -12845,7 +13007,7 @@ impl App {
     /// window opens. Answered with its id, or `pending` while a torrent's files are looked up.
     /// Actions of the Compose UI beyond the automation API's (`pause`, `start`, `remove`,
     /// `delete`): moving/renaming, downloading again, queues' membership and their settings.
-    fn ui_action(&mut self, action: &str, cmd: &ipc::Command) -> String {
+    fn ui_action(&mut self, action: &str, cmd: &ipc::Command, ctx: &egui::Context) -> String {
         use ipc::api::{ActAnswer, ErrorAnswer, line};
         let fail = |code: &str, error: &str| {
             line(&ErrorAnswer {
@@ -12954,6 +13116,241 @@ impl App {
             "torrent_share_stop" => {
                 self.stop_sharing(&cmd.ids);
                 answer.done = cmd.ids.clone();
+            }
+            "extract" | "test_archive" => {
+                for &id in &cmd.ids {
+                    let act = if action == "extract" {
+                        Cmd::Extract
+                    } else {
+                        Cmd::TestArchive
+                    };
+                    self.run(act, Some(id), ctx);
+                    answer.done.push(id);
+                }
+            }
+            "torrent_choose_files" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let Some(files) = patch.get("files").and_then(|v| v.as_array()) else {
+                    return fail("bad-request", "missing files");
+                };
+                let files: Vec<usize> = files
+                    .iter()
+                    .filter_map(|v| v.as_u64().map(|n| n as usize))
+                    .collect();
+                let pause = self
+                    .items
+                    .iter()
+                    .find(|i| i.id == id)
+                    .is_none_or(|i| i.live.is_none());
+                self.torrent_act(id, crate::torrents::Act::Choose { files, pause });
+                answer.done.push(id);
+            }
+            "torrent_add_trackers" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let urls: Vec<String> = patch
+                    .get("urls")
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(str::to_owned))
+                            .filter(|s| !s.trim().is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if urls.is_empty() {
+                    return fail("bad-request", "missing trackers");
+                }
+                self.torrent_act(id, crate::torrents::Act::AddTrackers(urls));
+                answer.done.push(id);
+            }
+            "torrent_edit_tracker" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let Some(from) = patch.get("from").and_then(|v| v.as_str()) else {
+                    return fail("bad-request", "missing tracker");
+                };
+                let to: Vec<String> = patch
+                    .get("to")
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(str::to_owned))
+                            .filter(|s| !s.trim().is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.torrent_act(
+                    id,
+                    crate::torrents::Act::EditTracker {
+                        from: from.to_owned(),
+                        to,
+                    },
+                );
+                answer.done.push(id);
+            }
+            "torrent_share_limits" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("null"))
+                        .unwrap_or(serde_json::Value::Null);
+                let share = if patch.is_null() {
+                    None
+                } else {
+                    match serde_json::from_value::<crate::torrents::OwnShare>(patch) {
+                        Ok(s) => Some(s),
+                        Err(e) => return fail("bad-request", &e.to_string()),
+                    }
+                };
+                self.set_share_limits(id, share);
+                answer.done.push(id);
+            }
+            "category_save" => {
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let key = patch.get("key").and_then(|v| v.as_str()).unwrap_or("");
+                let edit = crate::categories::CategoryEdit {
+                    target: Category::all().into_iter().find(|c| c.key() == key).map_or(
+                        crate::categories::Target::New,
+                        crate::categories::Target::Edit,
+                    ),
+                    name: patch
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    types: patch
+                        .get("types")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    sites: patch
+                        .get("sites")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    folder: patch
+                        .get("folder")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                };
+                self.apply_category_edit(edit);
+                self.dirty = true;
+            }
+            "category_delete" => {
+                let key = cmd.url.as_deref().unwrap_or("");
+                let Some(cat) = Category::all().into_iter().find(|c| c.key() == key) else {
+                    return fail("unknown-category", "no such category");
+                };
+                if !cat.editable() {
+                    return fail("bad-request", "the category can't be deleted");
+                }
+                crate::categories::delete(&mut self.settings, cat, &mut self.items);
+                self.settings.category_folders_initialized = false;
+                self.dirty = true;
+            }
+            "set_language" => {
+                let code = cmd.url.as_deref().unwrap_or("").trim();
+                let mut new = self.settings.clone();
+                new.language = (!code.is_empty()).then(|| code.to_owned());
+                new.language_asked = true;
+                self.apply_ui_settings(new, ctx);
+            }
+            "set_checksum" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let raw = cmd.checksum.as_deref().unwrap_or("").trim();
+                let Some(hash) = mdm_engine::verify::Hash::parse(raw) else {
+                    return fail("bad-request", "not a readable checksum");
+                };
+                if let Some(item) = self.item(id) {
+                    item.checksum = Some(hash);
+                    item.checksum_warning = None;
+                    self.dirty = true;
+                    answer.done.push(id);
+                } else {
+                    return fail("no-such-download", "no such download");
+                }
+            }
+            "torrent_add_peers" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let peers: Vec<std::net::SocketAddr> = patch
+                    .get("peers")
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str())
+                            .filter_map(|s| s.trim().parse().ok())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if peers.is_empty() {
+                    return fail("bad-request", "no readable peer address");
+                }
+                self.torrent_act(id, crate::torrents::Act::AddPeers(peers));
+                answer.done.push(id);
+            }
+            "debrid_signin" => {
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let idx = patch.get("service").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                let all = mdm_debrid::ServiceKind::ALL;
+                self.ui_debrid_service = all[idx.min(all.len() - 1)];
+                let mode = patch.get("mode").and_then(|v| v.as_str()).unwrap_or("code");
+                match mode {
+                    "token" => {
+                        let token = patch.get("token").and_then(|v| v.as_str()).unwrap_or("");
+                        if token.trim().is_empty() {
+                            return fail("bad-request", "type a token");
+                        }
+                        self.ui_debrid
+                            .by_token(self.ui_debrid_service, token.to_owned(), ctx);
+                    }
+                    "password" => {
+                        let user = patch.get("user").and_then(|v| v.as_str()).unwrap_or("");
+                        let password = patch.get("password").and_then(|v| v.as_str()).unwrap_or("");
+                        if user.trim().is_empty() || password.is_empty() {
+                            return fail("bad-request", "type a user name and password");
+                        }
+                        self.ui_debrid.by_password(
+                            self.ui_debrid_service,
+                            user.trim().to_owned(),
+                            password.to_owned(),
+                            ctx,
+                        );
+                    }
+                    _ => self.ui_debrid.by_code(self.ui_debrid_service, ctx),
+                }
+            }
+            "debrid_signin_reset" => {
+                self.ui_debrid
+                    .stop
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                self.ui_debrid = Default::default();
             }
             "queue_update" => {
                 let Some(name) = cmd.queue.as_deref() else {

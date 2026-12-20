@@ -98,6 +98,8 @@ fun MdmQueuesScreen(
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
+    onBatchDownload: (() -> Unit)? = null,
+    onLinkGrabber: (() -> Unit)? = null,
     onStart: (MdmQueue) -> Unit = {},
     onStop: (MdmQueue) -> Unit = {},
     onNewQueue: (String) -> Unit = {},
@@ -130,6 +132,8 @@ fun MdmQueuesScreen(
             onAddLink = if (queues.isEmpty()) null else onAddLink,
             onAddClipboard = if (queues.isEmpty()) null else onAddClipboard,
             onImportFile = if (queues.isEmpty()) null else onImportFile,
+            onBatch = if (queues.isEmpty()) null else onBatchDownload,
+            onLinkGrabber = if (queues.isEmpty()) null else onLinkGrabber,
         ) { inner ->
             Column(
                 modifier =

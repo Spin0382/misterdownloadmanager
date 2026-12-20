@@ -92,6 +92,8 @@ fun MdmHomeScreen(
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
+    onBatch: (() -> Unit)? = null,
+    onLinkGrabber: (() -> Unit)? = null,
     onPauseAll: () -> Unit = {},
 ) {
     MdmShell(
@@ -100,6 +102,8 @@ fun MdmHomeScreen(
         onAddLink = if (state.allDone) null else onAddLink,
         onAddClipboard = if (state.allDone) null else onAddClipboard,
         onImportFile = if (state.allDone) null else onImportFile,
+        onBatch = if (state.allDone) null else onBatch,
+        onLinkGrabber = if (state.allDone) null else onLinkGrabber,
     ) { inner ->
         Column(
             modifier =
