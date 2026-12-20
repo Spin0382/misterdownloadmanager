@@ -107,6 +107,33 @@ jobs:
             android/app/build/reports/tests
           if-no-files-found: warn
 
+  # The engine bridge the Compose UI asks (crates/app/src/app.rs answer_ui, add/settings
+  # tests): compiled and tested on the host on every push to these paths.
+  bridge:
+    name: M3E bridge tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Linux libraries
+        timeout-minutes: 20
+        run: |
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
+
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Bridge tests
+        run: |
+          cargo test -p mdm-app --features android-core --lib -- android:: edition::
+          cargo test -p mdm-app --features android-core --lib add_checksum_tests
+
   # Manual runs also leave an installable debug APK for a real phone (armeabi-v7a): the full
   # edition with its Rust engine and helper programs, built with the quick android-dev profile.
   # Install it and open the prototype with:
