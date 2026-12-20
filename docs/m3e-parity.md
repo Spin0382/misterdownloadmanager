@@ -22,25 +22,48 @@ Orden acordado para llegar al 1:1:
 
 - [x] **1. Puente y ciclo de vida** (1.1, 1.2, 1.4).
   - `run_ui_engine` llama a `phone_system_tick` y pasa tiempo real al pase de
-    egui; `phone_system_tick` ya procesa el regreso del navegador, el aviso del
-    Crash report, el reintento al volver la red y la petición de notificaciones.
-  - `remote_add` (altas desde M3E) usa el nombre indicado, la carpeta, el
-    tamaño y la fuente como el camino normal de alta; `set_setting` e
-    `import_settings` aplican los cambios con `phone_apply` y `follow_look`
-    (limitador, sharing, proxy, DNS, categorías, idioma…) y no solo los guardan.
-  - `M3eActivity` mantiene el motor vivo si hay descargas/colas al destruirse la
-    pantalla (con el job/servicio de `Transfers`), lo desprende, permite
-    reengancharse al reabrir y el motor termina solo cuando ya no queda trabajo.
-  - Pendiente para los pasos 3–5: reimplementar en Compose las ventanas que
-    siguen siendo de egui (Download File Info, Download video, Properties
-    editable, checksum, torrents) y añadir los comandos de motor que usan.
-- [ ] **2. Integración Android a M3E** (1.3): intent-filters, alarmas,
-  notificaciones, `Platform`, `BrowserActivity` y navegador.
-- [ ] **3. Downloads y Queues** completos.
-- [ ] **4. Settings completo.**
-- [ ] **5. Áreas nuevas** (torrents, vídeo, grabber/batch, detalle/checksum,
-  Welcome/Help/Updates/Crash).
-- [ ] **6. i18n/tema/estado persistente, responsive y pruebas/CI.**
+    egui; `remote_add` usa nombre/carpeta/tamaño/fuente; `set_setting` e
+    `import_settings` aplican con `phone_apply` + `follow_look`; `M3eActivity`
+    mantiene el motor vivo con descargas (job/servicio), se desprende, se
+    reengancha y el motor termina solo al quedar inactivo.
+- [x] **2. Integración Android a M3E** (1.3), salvo el flujo de vídeo.
+  - Intent-filters de compartir/abrir enlaces, magnet y .torrent movidos a
+    `M3eActivity`; cola por alarma y notificaciones apuntan a M3E; permiso de
+    notificaciones, barras y háptica pasan por `Platform`/M3E; `BrowserActivity`
+    vuelve a M3E, "Add to MDM" abre el Add link con la URL precargada y el
+    `.torrent` compartido se añade por el puente. Queda el botón "Video found"
+    del navegador hasta tener la ventana de vídeo en Compose (paso 5).
+- [~] **3. Downloads y Queues**.
+  - Hecho: chips con conteo (Downloading, estados y categorías), selección
+    múltiple con barra contextual (pausar, reanudar, borrar con elección de
+    archivo, select all, mover/renombrar, redescargar, añadir/quitar de cola),
+    hoja de borrado con archivo, renombrar/mover con selector de carpeta,
+    página de cola con horario (inicio/fin, días, start-on-startup, reintentos,
+    salida al terminar, miembros y borrar con confirmación) y comandos de motor
+    (`ui_action`, `ui_queues`). Falta: Undo del borrado, Sign in 401, refresh
+    address/checksum, copiar/pegar ajustes y el menú ⋮ completo de Downloads.
+- [~] **4. Settings**.
+  - Hecho: páginas funcionales de Accounts (activar/quitar), Site rules
+    (añadir/editar/borrar con cabeceras) y Allowed certificates (borrar con
+    confirmación); About con versión real; Downloads sin filas locales falsas.
+  - Falta: añadir cuenta debrid con sign-in, pickers/validación de números,
+    categorías/carpetas, excepciones, DNS/proxy como diálogos, Transfer con
+    revisión, Language, Help/Updates/Crash/About completo, Browser completo.
+- [~] **5. Áreas nuevas**.
+  - Hecho: hoja de Torrent con datos del motor (general, archivos, pares,
+    trackers), Recheck/Reannounce, compartir/dejar de compartir y copiar magnet;
+    Add torrent por archivo compartido/magnet.
+  - Falta: selector de archivos/prioridades, share limits/trackers GUI, ventana
+    de vídeo (calidades/audio/subs) y su botón del navegador, Link grabber,
+    batch, detalle/progreso completo, checksum, extracción/test, Welcome, Help,
+    Updates, Crash.
+- [~] **6. i18n/tema/estado persistente, responsive y CI**.
+  - Hecho: `m3e.yml` dispara también con cambios de Kotlin de `:app`, construye
+    el APK manual para `armeabi-v7a` (verificado en el workflow).
+  - Falta: textos de Compose por `i18n`/catalogo (siguen en inglés), tema/AMOLED
+    persistentes en ajustes, rail tablet/landscape, y pruebas de puente/CI de
+    Rust en el workflow M3E.
+
 ---
 
 ## 1. Bloqueantes
