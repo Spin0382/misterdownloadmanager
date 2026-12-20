@@ -99,6 +99,8 @@ class M3eActivity : ComponentActivity() {
     private val uiQueuesRaw = mutableStateOf<String?>(null)
     private val torrentId = mutableStateOf<Int?>(null)
     private val torrentJson = mutableStateOf<JSONObject?>(null)
+    private val themeMode = mutableStateOf(MdmThemeMode.System)
+    private val amoled = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -125,23 +127,31 @@ class M3eActivity : ComponentActivity() {
                 }
             },
         )
+        val prefs = getSharedPreferences("m3e", MODE_PRIVATE)
+        amoled.value = prefs.getBoolean("amoled", false)
+        themeMode.value =
+            when (prefs.getString("theme", "system")) {
+                "light" -> MdmThemeMode.Light
+                "dark" -> MdmThemeMode.Dark
+                else -> MdmThemeMode.System
+            }
         startPolling()
         setContent {
-            var amoled by rememberSaveable { mutableStateOf(false) }
-            var themeMode by rememberSaveable { mutableStateOf(MdmThemeMode.System) }
+            val mode = themeMode.value
+            val black = amoled.value
             val dark =
-                when (themeMode) {
+                when (mode) {
                     MdmThemeMode.System -> isSystemInDarkTheme()
                     MdmThemeMode.Light -> false
                     MdmThemeMode.Dark -> true
                 }
-            MdmTheme(dark = dark, amoled = amoled) {
+            MdmTheme(dark = dark, amoled = black) {
                 SideEffect { barsFor(dark) }
                 M3eContent(
-                    amoled = amoled,
-                    onAmoledChange = { amoled = it },
-                    themeMode = themeMode,
-                    onThemeModeChange = { themeMode = it },
+                    amoled = black,
+                    onAmoledChange = { saveLook(mode, it) },
+                    themeMode = mode,
+                    onThemeModeChange = { saveLook(it, black) },
                 )
             }
         }
@@ -332,6 +342,33 @@ class M3eActivity : ComponentActivity() {
                     return@execute
                 }
             }
+        }
+    }
+
+    private fun saveLook(mode: MdmThemeMode, black: Boolean) {
+        themeMode.value = mode
+        amoled.value = black
+        getSharedPreferences("m3e", MODE_PRIVATE)
+            .edit()
+            .putString(
+                "theme",
+                when (mode) {
+                    MdmThemeMode.System -> "system"
+                    MdmThemeMode.Light -> "light"
+                    MdmThemeMode.Dark -> "dark"
+                },
+            )
+            .putBoolean("amoled", black)
+            .apply()
+        val (support, always) =
+            when (mode) {
+                MdmThemeMode.System -> true to false
+                MdmThemeMode.Light -> false to false
+                MdmThemeMode.Dark -> true to true
+            }
+        executor.execute {
+            UiEngine.ask(JSONObject().put("action", "set_setting").put("name", "dark_mode_support").put("url", support.toString()).toString())
+            UiEngine.ask(JSONObject().put("action", "set_setting").put("name", "always_dark").put("url", always.toString()).toString())
         }
     }
 
