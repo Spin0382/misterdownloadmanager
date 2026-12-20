@@ -114,6 +114,8 @@ class M3eActivity : ComponentActivity() {
     private val languagesRaw = mutableStateOf<String?>(null)
     private val accountStatus = mutableStateOf<JSONObject?>(null)
     private val crashReport = mutableStateOf<String?>(null)
+    private val signInItem = mutableStateOf<MdmDownload?>(null)
+    private val signInUser = mutableStateOf("")
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -600,6 +602,15 @@ class M3eActivity : ComponentActivity() {
         }
 
         fun onDownloadAction(item: MdmDownload) {
+            if (item.status == MdmDownloadStatus.Failed) {
+                val q = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", listOf(item.id)).toString())
+                val o = runCatching { JSONObject(q) }.getOrNull()
+                if (o?.optBoolean("needs_login") == true) {
+                    signInUser.value = o.optString("login")
+                    signInItem.value = item
+                    return
+                }
+            }
             val action =
                 when (item.status) {
                     MdmDownloadStatus.Active -> "pause"
@@ -748,7 +759,13 @@ class M3eActivity : ComponentActivity() {
             if (item == null) {
                 detailId = null
             } else {
-                DownloadPropertiesSheet(item = item, onDismiss = { detailId = null })
+                DownloadPropertiesSheet(
+                    item = item,
+                    onDismiss = { detailId = null },
+                    onAction = { onDownloadAction(item) },
+                    onMoveRename = { moveIds = listOf(item.id); detailId = null },
+                    onVerifyChecksum = { checksumItem.value = item; detailId = null },
+                )
             }
         }
 
@@ -791,6 +808,20 @@ class M3eActivity : ComponentActivity() {
                         val f = File(File(filesDir, "mdm"), "crash.log")
                         if (f.isFile) f.renameTo(File(f.parentFile, "crash-seen.log"))
                     }
+                },
+            )
+        }
+
+        signInItem.value?.let { item ->
+            SignInDialog(
+                item = item,
+                initialUser = signInUser.value,
+                onDismiss = { signInItem.value = null },
+                onSignIn = { user, password ->
+                    val patch = JSONObject().put("user", user).put("password", password)
+                    command(JSONObject().put("action", "sign_in").put("ids", listOf(item.id)).put("url", patch.toString()).toString())
+                    signInItem.value = null
+                    refreshNow()
                 },
             )
         }
@@ -1126,7 +1157,13 @@ class M3eActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DownloadPropertiesSheet(item: MdmDownload, onDismiss: () -> Unit) {
+private fun DownloadPropertiesSheet(
+    item: MdmDownload,
+    onDismiss: () -> Unit,
+    onAction: () -> Unit,
+    onMoveRename: () -> Unit,
+    onVerifyChecksum: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val rows =
@@ -1134,11 +1171,15 @@ private fun DownloadPropertiesSheet(item: MdmDownload, onDismiss: () -> Unit) {
             "Name" to item.name,
             "Status" to item.status.name,
             "Details" to item.detail,
-            "Size" to if (item.size > 0) "${item.size / 1024 / 1024} MB" else "Unknown",
-            "Downloaded" to if (item.size > 0) "${(item.progress * 100).toInt()}%" else "",
+            "Kind" to (item.kind ?: "File"),
+            "Category" to item.category,
+            "Size" to if (item.size > 0) fmtBytes(item.size) else "Unknown",
+            "Downloaded" to if (item.size > 0) "${fmtBytes(item.downloaded)} (${(item.progress * 100).toInt()}%)" else fmtBytes(item.downloaded),
+            "Speed" to if (item.speed > 0) fmtBytes(item.speed) + "/s" else "",
             "Saved to" to item.path,
             "Address" to item.url,
             "Added" to item.added,
+            "File exists" to when (item.exists) { true -> "Yes"; false -> "No"; null -> "" },
         ).filter { it.second.isNotBlank() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1161,14 +1202,52 @@ private fun DownloadPropertiesSheet(item: MdmDownload, onDismiss: () -> Unit) {
                     Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
                 }
             }
-            rows.forEach { (label, value) ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                    Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rows.forEach { (label, value) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text(value.ltrIsolated(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                    }
                 }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (item.status != MdmDownloadStatus.Done) {
+                    TextButton(onClick = onAction) { Text(if (item.status == MdmDownloadStatus.Active) "Pause" else "Resume") }
+                }
+                if (item.status != MdmDownloadStatus.Active) {
+                    TextButton(onClick = onMoveRename) { Text("Move/Rename") }
+                }
+                TextButton(onClick = onVerifyChecksum) { Text("Verify checksum") }
             }
         }
     }
+}
+
+@Composable
+private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -> Unit, onSignIn: (String, String) -> Unit) {
+    var user by remember(item.id) { mutableStateOf(initialUser) }
+    var password by remember(item.id) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sign in") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.url.substringBefore('/', "").let { "" }.ifBlank { "The server asks for a user name and password." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextField(user, { user = it }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
+                TextField(password, { password = it }, singleLine = true, placeholder = { Text("Password") }, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = user.isNotBlank(), onClick = { onSignIn(user, password) }) { Text("Retry") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

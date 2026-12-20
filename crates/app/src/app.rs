@@ -13286,6 +13286,36 @@ impl App {
                 new.language_asked = true;
                 self.apply_ui_settings(new, ctx);
             }
+            "sign_in" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let user = patch
+                    .get("user")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                let password = patch
+                    .get("password")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_owned();
+                if user.is_empty() {
+                    return fail("bad-request", "type a name");
+                }
+                let Some(item) = self.item(id) else {
+                    return fail("no-such-download", "no such download");
+                };
+                item.login = Some((user, password));
+                item.http_unauthorized = false;
+                self.start(id, true);
+                self.dirty = true;
+                answer.done.push(id);
+            }
             "set_checksum" => {
                 let Some(&id) = cmd.ids.first() else {
                     return fail("bad-request", "no download");
