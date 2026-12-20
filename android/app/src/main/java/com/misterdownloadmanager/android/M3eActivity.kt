@@ -116,6 +116,7 @@ class M3eActivity : ComponentActivity() {
     private val crashReport = mutableStateOf<String?>(null)
     private val signInItem = mutableStateOf<MdmDownload?>(null)
     private val signInUser = mutableStateOf("")
+    private val showWelcome = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -143,6 +144,7 @@ class M3eActivity : ComponentActivity() {
             },
         )
         val prefs = getSharedPreferences("m3e", MODE_PRIVATE)
+        showWelcome.value = !prefs.getBoolean("welcome_seen", false)
         amoled.value = prefs.getBoolean("amoled", false)
         themeMode.value =
             when (prefs.getString("theme", "system")) {
@@ -169,6 +171,20 @@ class M3eActivity : ComponentActivity() {
                 }
             MdmTheme(dark = dark, amoled = black) {
                 SideEffect { barsFor(dark) }
+                if (showWelcome.value) {
+                    WelcomeScreen(
+                        onDone = {
+                            getSharedPreferences("m3e", MODE_PRIVATE).edit().putBoolean("welcome_seen", true).apply()
+                            showWelcome.value = false
+                        },
+                        onLanguage = {
+                            getSharedPreferences("m3e", MODE_PRIVATE).edit().putBoolean("welcome_seen", true).apply()
+                            showWelcome.value = false
+                            selectedTab.value = MdmTab.Settings
+                        },
+                    )
+                    return@MdmTheme
+                }
                 M3eContent(
                     amoled = black,
                     onAmoledChange = { saveLook(mode, it) },
@@ -2223,4 +2239,36 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+
+@Composable
+private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Spacer(Modifier.height(24.dp))
+            Text("Welcome to Mister Download Manager", style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
+            Text("Fast downloads that keep going, from any app or the web.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            listOf(
+                "Share a link to it" to "From any app, Share a link and choose Mister Download Manager.",
+                "Copy a link, tap Add link" to "The address you copied is filled in for you.",
+                "Browse with the built-in browser" to "Its downloads and videos come straight here, with ads blocked.",
+                "Plan with queues" to "Download later, a few at a time, on a schedule.",
+            ).forEach { (title, body) ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onLanguage, modifier = Modifier.fillMaxWidth()) { Text("Language") }
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(percent = 50)) {
+                Text("Get started")
+            }
+        }
+    }
 }

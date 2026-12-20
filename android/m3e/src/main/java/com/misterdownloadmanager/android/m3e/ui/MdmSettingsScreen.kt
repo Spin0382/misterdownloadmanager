@@ -464,6 +464,18 @@ fun MdmSettingsScreen(
                             }
                         }
                         }
+                    MdmSettingsSection.Connection ->
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val specs = sectionSpecs[MdmSettingsSection.Connection].orEmpty()
+                            MdmGroupedColumn(count = specs.size) { index, shape ->
+                                when (val spec = specs[index]) {
+                                    is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
+                                    is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
+                                    is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
+                                }
+                            }
+                            ExceptionsEditor(settings, onSettingChange)
+                        }
                     MdmSettingsSection.Language ->
                         LanguagePage(languages, onSetLanguage)
                     MdmSettingsSection.Appearance ->
@@ -1460,4 +1472,80 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
+}
+
+
+@Composable
+private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val arr = settings?.optJSONArray("conn_exceptions") ?: JSONArray()
+    var editing by remember { mutableStateOf<JSONObject?>(null) }
+    var editingIndex by remember { mutableStateOf(-1) }
+    Text("Server exceptions", style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.padding(horizontal = 4.dp))
+    MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
+        if (index == arr.length()) {
+            MdmCompactCard(onClick = { editingIndex = -1; editing = JSONObject().put("host", "").put("count", 8) }, shape = shape) {
+                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                Text("Add an exception", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            }
+        } else {
+            val pair = arr.optJSONArray(index)
+            val host = pair?.optString(0).orEmpty()
+            val count = pair?.optInt(1) ?: 8
+            MdmCompactCard(onClick = {
+                editingIndex = index
+                editing = JSONObject().put("host", host).put("count", count)
+            }, shape = shape) {
+                Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(count.toString(), style = MaterialTheme.typography.bodyMedium.mdmTnum(), color = colors.onSurfaceVariant)
+            }
+        }
+    }
+    editing?.let { edit ->
+        var host by remember(edit) { mutableStateOf(edit.optString("host")) }
+        var count by remember(edit) { mutableStateOf(edit.optInt("count", 8).toString()) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Connections to a server") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextField(host, { host = it }, singleLine = true, placeholder = { Text("Server (e.g. *.example.com)") }, modifier = Modifier.fillMaxWidth())
+                    TextField(count, { count = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Number of connections") }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = host.isNotBlank() && count.toIntOrNull() != null,
+                    onClick = {
+                        val next = JSONArray()
+                        for (j in 0 until arr.length()) {
+                            if (j == editingIndex) {
+                                next.put(JSONArray().put(host.trim()).put(count.toInt()))
+                            } else {
+                                next.put(arr.get(j))
+                            }
+                        }
+                        if (editingIndex < 0 || editingIndex >= arr.length()) {
+                            next.put(JSONArray().put(host.trim()).put(count.toInt()))
+                        }
+                        onSettingChange("conn_exceptions", next.toString())
+                        editing = null
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                Row {
+                    if (editingIndex >= 0 && editingIndex < arr.length()) {
+                        TextButton(onClick = {
+                            val next = JSONArray()
+                            for (j in 0 until arr.length()) if (j != editingIndex) next.put(arr.get(j))
+                            onSettingChange("conn_exceptions", next.toString())
+                            editing = null
+                        }) { Text("Delete", color = colors.error) }
+                    }
+                    TextButton(onClick = { editing = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
 }
