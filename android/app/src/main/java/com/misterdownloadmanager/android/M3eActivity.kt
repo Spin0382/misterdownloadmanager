@@ -119,6 +119,8 @@ class M3eActivity : ComponentActivity() {
     private val signInItem = mutableStateOf<MdmDownload?>(null)
     private val signInUser = mutableStateOf("")
     private val showWelcome = mutableStateOf(false)
+    private val trashIds = mutableStateOf<List<Int>?>(null)
+    private val trashFiles = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -645,6 +647,20 @@ class M3eActivity : ComponentActivity() {
         }
 
         fun batch(action: String, ids: List<Int>) {
+            if (action == "delete" || action == "remove") {
+                val files = action == "delete"
+                command(
+                    JSONObject()
+                        .put("action", "delete_undoable")
+                        .put("ids", ids)
+                        .put("url", if (files) "files" else "keep")
+                        .toString(),
+                )
+                trashFiles.value = files
+                trashIds.value = ids
+                refreshNow()
+                return
+            }
             command(JSONObject().put("action", action).put("ids", ids).toString())
             refreshNow()
         }
@@ -830,6 +846,33 @@ class M3eActivity : ComponentActivity() {
                         if (f.isFile) f.renameTo(File(f.parentFile, "crash-seen.log"))
                     }
                 },
+            )
+        }
+
+        trashIds.value?.let { ids ->
+            fun finishTrash(undo: Boolean) {
+                command(JSONObject().put("action", if (undo) "undo_delete" else "finalize_delete").toString())
+                trashIds.value = null
+                refreshNow()
+            }
+            LaunchedEffect(ids) {
+                kotlinx.coroutines.delay(6000)
+                if (trashIds.value == ids) finishTrash(false)
+            }
+            AlertDialog(
+                onDismissRequest = { finishTrash(false) },
+                title = { Text(if (trashFiles.value) "Deleted" else "Removed") },
+                text = {
+                    Text(
+                        if (ids.size == 1) {
+                            if (trashFiles.value) "1 download and its file deleted." else "1 download removed from the list."
+                        } else {
+                            if (trashFiles.value) "${ids.size} downloads and their files deleted." else "${ids.size} downloads removed from the list."
+                        },
+                    )
+                },
+                confirmButton = { TextButton(onClick = { finishTrash(true) }) { Text("Undo") } },
+                dismissButton = { TextButton(onClick = { finishTrash(false) }) { Text("Dismiss") } },
             )
         }
 

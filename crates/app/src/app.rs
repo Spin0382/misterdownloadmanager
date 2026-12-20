@@ -2246,6 +2246,8 @@ pub struct App {
     /// The Compose UI's Add an account: the sign-in running, and its service.
     ui_debrid: crate::debrid::SignIn,
     ui_debrid_service: mdm_debrid::ServiceKind,
+    /// Downloads hidden by the Compose UI's Undo delete until it confirms or undoes it.
+    ui_trash: Option<(Vec<u64>, bool)>,
     debrid_from: u64,
     /// The latest setup of the accounts (`debrid_tick`): a setup made off the window's thread
     /// applies only while it is still the latest.
@@ -3481,6 +3483,7 @@ impl App {
             debrid: Default::default(),
             ui_debrid: Default::default(),
             ui_debrid_service: mdm_debrid::ServiceKind::ALL[0],
+            ui_trash: None,
             debrid_from: 0,
             debrid_setup: Default::default(),
             route: mdm_engine::Route::Any,
@@ -12436,7 +12439,10 @@ impl App {
                 | "category_delete"
                 | "set_language"
                 | "debrid_signin"
-                | "debrid_signin_reset"),
+                | "debrid_signin_reset"
+                | "delete_undoable"
+                | "undo_delete"
+                | "finalize_delete"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd, ctx);
@@ -12769,6 +12775,12 @@ impl App {
                 let downloads = self
                     .items
                     .iter()
+                    .filter(|i| {
+                        !self
+                            .ui_trash
+                            .as_ref()
+                            .is_some_and(|(ids, _)| ids.contains(&i.id))
+                    })
                     .map(|i| {
                         let seen = (!cmd.remote).then(|| self.on_disk.last(&i.dest)).flatten();
                         crate::recent::info(i, cmd.remote, seen)
@@ -13030,6 +13042,30 @@ impl App {
         };
         let mut answer = ActAnswer::default();
         match action {
+            "delete_undoable" => {
+                let files = cmd.url.as_deref() == Some("files");
+                let ids: Vec<u64> = cmd
+                    .ids
+                    .iter()
+                    .copied()
+                    .filter(|id| self.items.iter().any(|i| i.id == *id))
+                    .collect();
+                if ids.is_empty() {
+                    return fail("no-such-download", "no such download");
+                }
+                self.ui_trash = Some((ids.clone(), files));
+                answer.done = ids;
+            }
+            "undo_delete" => {
+                self.ui_trash = None;
+            }
+            "finalize_delete" => {
+                if let Some((ids, files)) = self.ui_trash.take() {
+                    let act = if files { "delete" } else { "remove" };
+                    let _ = self.act(act, &ids);
+                    self.dirty = true;
+                }
+            }
             "redownload" => {
                 for &id in &cmd.ids {
                     if self.can_redownload(id) {
