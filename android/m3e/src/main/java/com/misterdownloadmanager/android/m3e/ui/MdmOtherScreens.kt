@@ -174,7 +174,7 @@ fun MdmQueuesScreen(
                     ) {
                         Icon(painterResource(R.drawable.glyph_add), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("New queue")
+                        Text(tr("New queue"))
                     }
                     Spacer(Modifier.height(MdmFabClearance))
                 }
@@ -185,7 +185,7 @@ fun MdmQueuesScreen(
         val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { showNewQueue = false },
-            title = { Text("New queue") },
+            title = { Text(tr("New queue")) },
             text = {
                 TextField(
                     value = newQueueName,
@@ -218,17 +218,17 @@ fun MdmQueuesScreen(
                         openName = name
                         showNewQueue = false
                     },
-                ) { Text("Create") }
+                ) { Text(tr("Create")) }
             },
             dismissButton = {
-                TextButton(onClick = { showNewQueue = false }) { Text("Cancel") }
+                TextButton(onClick = { showNewQueue = false }) { Text(tr("Cancel")) }
             },
         )
     }
     deleteAsk?.let { q ->
         AlertDialog(
             onDismissRequest = { deleteAsk = null },
-            title = { Text("Delete queue") },
+            title = { Text(tr("Delete queue")) },
             text = { Text("Delete the queue \"${q.name}\"? Its downloads stay in the list.") },
             confirmButton = {
                 TextButton(
@@ -239,7 +239,7 @@ fun MdmQueuesScreen(
                     },
                 ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -314,7 +314,7 @@ private fun QueueCard(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-            ) { Text("Stop") }
+            ) { Text(tr("Stop")) }
         } else {
             Button(
                 onClick = onStart,
@@ -322,7 +322,7 @@ private fun QueueCard(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-            ) { Text("Start") }
+            ) { Text(tr("Start")) }
         }
     }
 }
@@ -368,9 +368,9 @@ private fun QueuePage(
                         }
                     }
                     if (queue.running) {
-                        OutlinedButton(onClick = onStop) { Text("Stop") }
+                        OutlinedButton(onClick = onStop) { Text(tr("Stop")) }
                     } else {
-                        Button(onClick = onStart, enabled = queue.count > 0) { Text("Start now") }
+                        Button(onClick = onStart, enabled = queue.count > 0) { Text(tr("Start now")) }
                     }
                 }
                 if (!builtin) {
@@ -456,7 +456,7 @@ private fun QueuePage(
         var text by remember { mutableStateOf(queue.name) }
         AlertDialog(
             onDismissRequest = { renameOpen = false },
-            title = { Text("Rename") },
+            title = { Text(tr("Rename")) },
             text = { TextField(text, { text = it }, singleLine = true) },
             confirmButton = {
                 TextButton(
@@ -465,9 +465,9 @@ private fun QueuePage(
                         onUpdate(JSONObject().put("new_name", text.trim()).toString())
                         renameOpen = false
                     },
-                ) { Text("Save") }
+                ) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text(tr("Cancel")) } },
         )
     }
     timeAsk?.let { (start, current, _) ->
@@ -493,16 +493,16 @@ private fun QueuePage(
                         onUpdate(JSONObject().put("schedule", sched).toString())
                         timeAsk = null
                     }
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { timeAsk = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { timeAsk = null }) { Text(tr("Cancel")) } },
         )
     }
     if (atOnceOpen) {
         var text by remember { mutableStateOf(queue.filesAtOnce.toString()) }
         AlertDialog(
             onDismissRequest = { atOnceOpen = false },
-            title = { Text("Downloads at the same time") },
+            title = { Text(tr("Downloads at the same time")) },
             text = { TextField(text, { text = it.filter(Char::isDigit) }, singleLine = true) },
             confirmButton = {
                 TextButton(
@@ -511,9 +511,9 @@ private fun QueuePage(
                         onUpdate(JSONObject().put("files_at_once", text.toInt()).toString())
                         atOnceOpen = false
                     },
-                ) { Text("Save") }
+                ) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { atOnceOpen = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { atOnceOpen = false }) { Text(tr("Cancel")) } },
         )
     }
     if (retriesOpen) {
@@ -546,12 +546,12 @@ private fun QueuePage(
     removeAsk?.let { (id, name) ->
         AlertDialog(
             onDismissRequest = { removeAsk = null },
-            title = { Text("Stop waiting in this queue?") },
+            title = { Text(tr("Stop waiting in this queue?")) },
             text = { Text("$name leaves this queue. It stays in Downloads, where you can start it yourself.") },
             confirmButton = {
-                TextButton(onClick = { onRemoveMember(id); removeAsk = null }) { Text("Remove from queue") }
+                TextButton(onClick = { onRemoveMember(id); removeAsk = null }) { Text(tr("Remove from queue")) }
             },
-            dismissButton = { TextButton(onClick = { removeAsk = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removeAsk = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -610,6 +610,6 @@ private fun ChoiceDialog(title: String, options: List<String>, selected: Int, on
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

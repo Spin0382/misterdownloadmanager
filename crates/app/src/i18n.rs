@@ -247,6 +247,18 @@ pub fn cjk() -> bool {
     cjk_code(code())
 }
 
+/// The current interface language's catalog, as its `context\tsource\ttranslation` rows (the
+/// Compose UI's own texts), empty for English.
+pub fn catalog_tsv() -> String {
+    let code = code();
+    if code.eq_ignore_ascii_case("en") {
+        return String::new();
+    }
+    unpack(code)
+        .or_else(|| parent(code).and_then(unpack))
+        .unwrap_or_default()
+}
+
 /// Marks `source` for the catalog (tools/i18n/extract.py) where the lookup happens later, e.g.
 /// a menu label chosen here and translated when the menu is drawn. Returns it unchanged.
 pub const fn mark(source: &'static str) -> &'static str {

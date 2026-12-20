@@ -50,6 +50,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
@@ -73,6 +76,8 @@ import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmStrings
+import com.misterdownloadmanager.android.m3e.ui.tr
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import kotlinx.coroutines.delay
 import org.json.JSONArray
@@ -179,6 +184,9 @@ class M3eActivity : ComponentActivity() {
                     MdmThemeMode.Light -> false
                     MdmThemeMode.Dark -> true
                 }
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (MdmStrings.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
             MdmTheme(dark = dark, amoled = black) {
                 SideEffect { barsFor(dark) }
                 if (showWelcome.value) {
@@ -201,6 +209,7 @@ class M3eActivity : ComponentActivity() {
                     themeMode = mode,
                     onThemeModeChange = { saveLook(it, black) },
                 )
+            }
             }
         }
         handleIntent(intent)
@@ -375,6 +384,7 @@ class M3eActivity : ComponentActivity() {
     private fun startPolling() {
         executor.execute {
             var ticks = 0
+            var lastLang: String? = null
             while (polling) {
                 val json = UiEngine.ask("""{"query":"list"}""")
                 val next = parseSnapshot(json)
@@ -388,7 +398,17 @@ class M3eActivity : ComponentActivity() {
                 }
                 if (ticks++ % 5 == 0) {
                     val sj = UiEngine.ask("""{"query":"settings"}""")
-                    runCatching { JSONObject(sj) }.getOrNull()?.let { s -> main.post { settings.value = s } }
+                    runCatching { JSONObject(sj) }.getOrNull()?.let { s ->
+                        main.post { settings.value = s }
+                        val lang = s.optString("language")
+                        if (lang != lastLang) {
+                            lastLang = lang
+                            val trj = UiEngine.ask("""{"query":"ui_translations"}""")
+                            runCatching { JSONObject(trj) }.getOrNull()?.let { t ->
+                                main.post { MdmStrings.load(t.optString("tsv"), t.optBoolean("rtl")) }
+                            }
+                        }
+                    }
                     val qj = UiEngine.ask("""{"query":"ui_queues"}""")
                     main.post { uiQueuesRaw.value = qj }
                     val cj = UiEngine.ask("""{"query":"ui_categories"}""")
@@ -909,8 +929,8 @@ class M3eActivity : ComponentActivity() {
                         },
                     )
                 },
-                confirmButton = { TextButton(onClick = { finishTrash(true) }) { Text("Undo") } },
-                dismissButton = { TextButton(onClick = { finishTrash(false) }) { Text("Dismiss") } },
+                confirmButton = { TextButton(onClick = { finishTrash(true) }) { Text(tr("Undo")) } },
+                dismissButton = { TextButton(onClick = { finishTrash(false) }) { Text(tr("Dismiss")) } },
             )
         }
 
@@ -1323,9 +1343,9 @@ private fun DownloadPropertiesSheet(
                     TextButton(onClick = onAction) { Text(if (item.status == MdmDownloadStatus.Active) "Pause" else "Resume") }
                 }
                 if (item.status != MdmDownloadStatus.Active) {
-                    TextButton(onClick = onMoveRename) { Text("Move/Rename") }
+                    TextButton(onClick = onMoveRename) { Text(tr("Move/Rename")) }
                 }
-                TextButton(onClick = onVerifyChecksum) { Text("Verify checksum") }
+                TextButton(onClick = onVerifyChecksum) { Text(tr("Verify checksum")) }
             }
         }
     }
@@ -1337,18 +1357,18 @@ private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -
     var password by remember(item.id) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sign in") },
+        title = { Text(tr("Sign in")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.url.substringBefore('/', "").let { "" }.ifBlank { "The server asks for a user name and password." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextField(user, { user = it }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
-                TextField(password, { password = it }, singleLine = true, placeholder = { Text("Password") }, modifier = Modifier.fillMaxWidth())
+                TextField(password, { password = it }, singleLine = true, placeholder = { Text(tr("Password")) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(enabled = user.isNotBlank(), onClick = { onSignIn(user, password) }) { Text("Retry") }
+            TextButton(enabled = user.isNotBlank(), onClick = { onSignIn(user, password) }) { Text(tr("Retry")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -1524,13 +1544,13 @@ private fun AddLinkDialog(
                             contentColor = colors.onSurfaceVariant,
                         ),
                 ) {
-                    Text("Cancel")
+                    Text(tr("Cancel"))
                 }
                 Button(
                     onClick = { submit() },
                     shape = RoundedCornerShape(percent = 50),
                 ) {
-                    Text("Add")
+                    Text(tr("Add"))
                 }
             }
         }
@@ -1558,7 +1578,7 @@ private fun MoveRenameDialog(
                     TextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("File name") },
+                        label = { Text(tr("File name")) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                     )
@@ -1585,9 +1605,9 @@ private fun MoveRenameDialog(
                     )
                     if (single && name.trim() == items[0].name && dir == firstDir) onDismiss()
                 },
-            ) { Text("Move") }
+            ) { Text(tr("Move")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -1746,7 +1766,7 @@ private fun TorrentSheet(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        TextButton(onClick = { peersOpen = true }) { Text("Add peers") }
+                        TextButton(onClick = { peersOpen = true }) { Text(tr("Add peers")) }
                     }
                     else -> {
                         val trackers = json.optJSONArray("trackers") ?: JSONArray()
@@ -1762,7 +1782,7 @@ private fun TorrentSheet(
                                 Text(url, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                             }
                         }
-                        TextButton(onClick = { trackersOpen = true }) { Text("Add trackers") }
+                        TextButton(onClick = { trackersOpen = true }) { Text(tr("Add trackers")) }
                     }
                 }
             }
@@ -1771,13 +1791,13 @@ private fun TorrentSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TextButton(onClick = { onPatch("torrent_recheck", null) }) { Text("Recheck") }
-                TextButton(onClick = { onPatch("torrent_reannounce", null) }) { Text("Reannounce") }
-                TextButton(onClick = { shareOpen = true }) { Text("Share limits") }
+                TextButton(onClick = { onPatch("torrent_reannounce", null) }) { Text(tr("Reannounce")) }
+                TextButton(onClick = { shareOpen = true }) { Text(tr("Share limits")) }
                 if (json.optBoolean("finished")) {
                     if (json.optBoolean("sharing")) {
-                        TextButton(onClick = { onPatch("torrent_share_stop", null) }) { Text("Stop sharing") }
+                        TextButton(onClick = { onPatch("torrent_share_stop", null) }) { Text(tr("Stop sharing")) }
                     } else {
-                        TextButton(onClick = { onPatch("torrent_share_start", null) }) { Text("Start sharing") }
+                        TextButton(onClick = { onPatch("torrent_share_start", null) }) { Text(tr("Start sharing")) }
                     }
                 }
                 TextButton(onClick = { onCopy(json.optString("magnet")) }) { Text("Copy magnet") }
@@ -1806,7 +1826,7 @@ private fun TorrentSheet(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { priorityFile = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { priorityFile = null }) { Text(tr("Cancel")) } },
         )
     }
     renameFile?.let { f ->
@@ -1832,9 +1852,9 @@ private fun TorrentSheet(
                         )
                         renameFile = null
                     },
-                ) { Text("Rename") }
+                ) { Text(tr("Rename")) }
             },
-            dismissButton = { TextButton(onClick = { renameFile = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renameFile = null }) { Text(tr("Cancel")) } },
         )
     }
     if (shareOpen) {
@@ -1876,7 +1896,7 @@ private fun TorrentSheet(
         var text by remember(from) { mutableStateOf(from) }
         AlertDialog(
             onDismissRequest = { editTracker = null },
-            title = { Text("Edit tracker") },
+            title = { Text(tr("Edit tracker")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextField(text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1889,9 +1909,9 @@ private fun TorrentSheet(
                     if (text.isNotBlank()) to.put(text.trim())
                     onPatch("torrent_edit_tracker", JSONObject().put("from", from).put("to", to).toString())
                     editTracker = null
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { editTracker = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { editTracker = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -1903,7 +1923,7 @@ private fun TorrentShareDialog(onDismiss: () -> Unit, onSave: (JSONObject?) -> U
     var idle by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Share limits") },
+        title = { Text(tr("Share limits")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(ratio, { ratio = it }, singleLine = true, placeholder = { Text("Share ratio (e.g. 1.50)") }, modifier = Modifier.fillMaxWidth())
@@ -1918,7 +1938,7 @@ private fun TorrentShareDialog(onDismiss: () -> Unit, onSave: (JSONObject?) -> U
                 minutes.toIntOrNull()?.let { if (it > 0) obj.put("minutes", it) }
                 idle.toIntOrNull()?.let { if (it > 0) obj.put("idle_minutes", it) }
                 onSave(obj.takeIf { it.length() > 1 })
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
         dismissButton = {
             TextButton(onClick = { onSave(null) }) { Text("Use Torrent settings") }
@@ -1944,9 +1964,9 @@ private fun AddLinesDialog(title: String, hint: String, onDismiss: () -> Unit, o
             TextButton(
                 enabled = text.lines().any { it.isNotBlank() },
                 onClick = { onSave(text.lines().map { it.trim() }.filter { it.isNotEmpty() }) },
-            ) { Text("Add") }
+            ) { Text(tr("Add")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -2094,7 +2114,7 @@ private fun VideoDownloadDialog(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(percent = 50),
-            ) { Text("Download") }
+            ) { Text(tr("Download")) }
         }
     }
 }
@@ -2113,7 +2133,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Verify checksum") },
+        title = { Text(tr("Verify checksum")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -2170,7 +2190,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                 },
             ) { Text(if (busy) "Checking…" else "Verify") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
     )
 }
 
@@ -2226,7 +2246,7 @@ private fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Crash report") },
+        title = { Text(tr("Crash report")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -2236,7 +2256,7 @@ private fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
                 TextField(
                     value = note,
                     onValueChange = { note = it },
-                    placeholder = { Text("What were you doing? (optional)") },
+                    placeholder = { Text(tr("What were you doing? (optional)")) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -2258,9 +2278,9 @@ private fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
                     "&report=" + android.net.Uri.encode("```\n" + report.take(4000) + "\n```")
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 onDismiss()
-            }) { Text("Send on GitHub") }
+            }) { Text(tr("Send on GitHub")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Don't send") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Don't send")) } },
     )
 }
 
@@ -2297,13 +2317,13 @@ private fun BatchDownloadDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> 
         }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Batch download") },
+        title = { Text(tr("Batch download")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(pattern, { pattern = it }, singleLine = true, placeholder = { Text("Address with * (e.g. https://site/file*.zip)") }, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextField(from, { from = it }, singleLine = true, placeholder = { Text("From") }, modifier = Modifier.weight(1f))
-                    TextField(to, { to = it }, singleLine = true, placeholder = { Text("To") }, modifier = Modifier.weight(1f))
+                    TextField(from, { from = it }, singleLine = true, placeholder = { Text(tr("From")) }, modifier = Modifier.weight(1f))
+                    TextField(to, { to = it }, singleLine = true, placeholder = { Text(tr("To")) }, modifier = Modifier.weight(1f))
                     if (!letters) TextField(width, { width = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Digits") }, modifier = Modifier.weight(1f))
                 }
                 Surface(
@@ -2325,9 +2345,9 @@ private fun BatchDownloadDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> 
             }
         },
         confirmButton = {
-            TextButton(enabled = urls.isNotEmpty(), onClick = { onAdd(urls) }) { Text("Add") }
+            TextButton(enabled = urls.isNotEmpty(), onClick = { onAdd(urls) }) { Text(tr("Add")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -2350,7 +2370,7 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
     LaunchedEffect(links) { picked = links.toSet() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Link grabber") },
+        title = { Text(tr("Link grabber")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(
@@ -2410,9 +2430,9 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
             TextButton(
                 enabled = picked.isNotEmpty(),
                 onClick = { onAdd(links.filter { it in picked }) },
-            ) { Text("Add") }
+            ) { Text(tr("Add")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -2440,9 +2460,9 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onLanguage, modifier = Modifier.fillMaxWidth()) { Text("Language") }
+            TextButton(onClick = onLanguage, modifier = Modifier.fillMaxWidth()) { Text(tr("Language")) }
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(percent = 50)) {
-                Text("Get started")
+                Text(tr("Get started"))
             }
         }
     }

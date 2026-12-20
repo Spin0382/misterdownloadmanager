@@ -12607,6 +12607,12 @@ impl App {
                     .collect();
                 serde_json::Value::Array(list).to_string()
             }
+            Some("ui_translations") if ui => serde_json::json!({
+                "code": crate::i18n::code(),
+                "rtl": crate::i18n::rtl(),
+                "tsv": crate::i18n::catalog_tsv(),
+            })
+            .to_string(),
             Some("ui_languages") if ui => {
                 let list: Vec<serde_json::Value> = crate::i18n::languages()
                     .into_iter()

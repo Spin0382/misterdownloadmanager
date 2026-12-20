@@ -617,7 +617,7 @@ fun MdmSettingsScreen(
         val valid = runCatching { JSONObject(imp) }.isSuccess
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("Import settings") },
+            title = { Text(tr("Import settings")) },
             text = {
                 Text(
                     if (!valid) "This isn't a settings file."
@@ -634,7 +634,7 @@ fun MdmSettingsScreen(
                     },
                 ) { Text("Apply") }
             },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(tr("Cancel")) } },
         )
     }
     val editCat = editCategory
@@ -668,7 +668,7 @@ fun MdmSettingsScreen(
     if (helpOpen) {
         AlertDialog(
             onDismissRequest = { helpOpen = false },
-            title = { Text("Help") },
+            title = { Text(tr("Help")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(
@@ -684,7 +684,7 @@ fun MdmSettingsScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { helpOpen = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { helpOpen = false }) { Text(tr("Close")) } },
         )
     }
 }
@@ -878,9 +878,9 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
                         save(next)
                         showDialog = false
                     },
-                ) { Text("Add") }
+                ) { Text(tr("Add")) }
             },
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showDialog = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -1029,7 +1029,7 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Site rule") },
+        title = { Text(tr("Site rule")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
@@ -1075,9 +1075,9 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
                     rule.put("headers", arr)
                     onSave(rule)
                 },
-            ) { Text("Save") }
+            ) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -1119,7 +1119,7 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
                     removing = null
                 }) { Text("Remove", color = colors.error) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -1317,7 +1317,7 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
         TextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Find") },
+            placeholder = { Text(tr("Find")) },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -1392,14 +1392,14 @@ private fun CategoryDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
                     obj.put("folder", folder.trim())
                     onSave(obj)
                 },
-            ) { Text("Save") }
+            ) { Text(tr("Save")) }
         },
         dismissButton = {
             Row {
                 if (key.isNotBlank() && editable) {
                     TextButton(onClick = { onDelete(key) }) { Text("Delete", color = colors.error) }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
             }
         },
     )
@@ -1420,7 +1420,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
     val byPassword = service == 4
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add an account") },
+        title = { Text(tr("Add an account")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Service", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
@@ -1438,18 +1438,18 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                 }
                 if (byPassword) {
                     TextField(user, { user = it }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
-                    TextField(password, { password = it }, singleLine = true, placeholder = { Text("Password") }, modifier = Modifier.fillMaxWidth())
+                    TextField(password, { password = it }, singleLine = true, placeholder = { Text(tr("Password")) }, modifier = Modifier.fillMaxWidth())
                     TextButton(
                         enabled = !busy && user.isNotBlank() && password.isNotEmpty(),
                         onClick = {
                             onSignin(JSONObject().put("service", service).put("mode", "password").put("user", user).put("password", password).toString())
                         },
-                    ) { Text("Sign in") }
+                    ) { Text(tr("Sign in")) }
                 } else if (byCode) {
                     TextButton(
                         enabled = !busy,
                         onClick = { onSignin(JSONObject().put("service", service).put("mode", "code").toString()) },
-                    ) { Text("Sign in in the browser") }
+                    ) { Text(tr("Sign in in the browser")) }
                 }
                 if (!byPassword) {
                     TextField(token, { token = it }, singleLine = true, placeholder = { Text("API token") }, modifier = Modifier.fillMaxWidth())
@@ -1471,14 +1471,14 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                         )
                         TextButton(onClick = {
                             context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("code", code))
-                        }) { Text("Copy code") }
+                        }) { Text(tr("Copy code")) }
                     }
                     "failed" -> Text(status?.optString("error").orEmpty(), style = MaterialTheme.typography.bodyMedium, color = colors.error)
                     "done" -> Text("Signed in as ${status?.optString("user").orEmpty()} (${status?.optString("state_text").orEmpty()})", style = MaterialTheme.typography.bodyMedium, color = colors.primary)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
     )
 }
 
@@ -1514,7 +1514,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
         var count by remember(edit) { mutableStateOf(edit.optInt("count", 8).toString()) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("Connections to a server") },
+            title = { Text(tr("Connections to a server")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextField(host, { host = it }, singleLine = true, placeholder = { Text("Server (e.g. *.example.com)") }, modifier = Modifier.fillMaxWidth())
@@ -1539,7 +1539,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                         onSettingChange("conn_exceptions", next.toString())
                         editing = null
                     },
-                ) { Text("Save") }
+                ) { Text(tr("Save")) }
             },
             dismissButton = {
                 Row {
@@ -1551,7 +1551,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                             editing = null
                         }) { Text("Delete", color = colors.error) }
                     }
-                    TextButton(onClick = { editing = null }) { Text("Cancel") }
+                    TextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
                 }
             },
         )

@@ -266,7 +266,7 @@ fun MdmDownloadsScreen(
                     TextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Search downloads") },
+                        placeholder = { Text(tr("Search downloads")) },
                         leadingIcon = {
                             Icon(
                                 painterResource(R.drawable.glyph_search),
@@ -335,7 +335,7 @@ fun MdmDownloadsScreen(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                         )
                         if (query.isNotBlank()) {
-                            TextButton(onClick = { query = "" }) { Text("Clear search") }
+                            TextButton(onClick = { query = "" }) { Text(tr("Clear search")) }
                         }
                     }
                 } else {
@@ -411,13 +411,13 @@ private fun SelectionBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (picked.size < allIds.size) {
-                TextButton(onClick = onSelectAll) { Text("Select all") }
+                TextButton(onClick = onSelectAll) { Text(tr("Select all")) }
             }
             if (picked.any { it.status == MdmDownloadStatus.Active }) {
-                TextButton(onClick = onPause) { Text("Pause") }
+                TextButton(onClick = onPause) { Text(tr("Pause")) }
             }
             if (picked.any { it.status != MdmDownloadStatus.Active && it.status != MdmDownloadStatus.Done }) {
-                TextButton(onClick = onResume) { Text("Resume") }
+                TextButton(onClick = onResume) { Text(tr("Resume")) }
             }
             TextButton(onClick = onDelete, enabled = picked.any { it.status != MdmDownloadStatus.Active }) {
                 Text("Delete", color = colors.error)
@@ -431,33 +431,33 @@ private fun SelectionBar(
                         if (picked.size == 1) {
                             DropdownMenuItem(
                                 onClick = { more = false; onMoveRename() },
-                                text = { Text("Move or rename") },
+                                text = { Text(tr("Move or rename")) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
                         if (picked.any { it.redownload }) {
                             DropdownMenuItem(
                                 onClick = { more = false; onRedownload() },
-                                text = { Text("Download again") },
+                                text = { Text(tr("Download again")) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
                         if (picked.size == 1) {
                             DropdownMenuItem(
                                 onClick = { more = false; onVerifyChecksum() },
-                                text = { Text("Verify checksum") },
+                                text = { Text(tr("Verify checksum")) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
                         if (picked.any { it.status == MdmDownloadStatus.Done }) {
                             DropdownMenuItem(
                                 onClick = { more = false; onExtract() },
-                                text = { Text("Extract") },
+                                text = { Text(tr("Extract")) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                             DropdownMenuItem(
                                 onClick = { more = false; onTestArchive() },
-                                text = { Text("Test archive") },
+                                text = { Text(tr("Test archive")) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
@@ -470,7 +470,7 @@ private fun SelectionBar(
                         }
                         DropdownMenuItem(
                             onClick = { more = false; onRemoveFromQueue() },
-                            text = { Text("Remove from its queue") },
+                            text = { Text(tr("Remove from its queue")) },
                             shape = MenuDefaults.itemShape(0, 1).shape,
                         )
                     }
@@ -514,7 +514,7 @@ private fun DeleteDownloadsDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(files) }) { Text("Delete", color = colors.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -668,7 +668,7 @@ private fun DownloadRow(
                                 menuOpen = false
                                 onDelete()
                             },
-                            text = { Text("Delete") },
+                            text = { Text(tr("Delete")) },
                             leadingIcon = {
                                 Icon(
                                     painterResource(R.drawable.glyph_trash),
