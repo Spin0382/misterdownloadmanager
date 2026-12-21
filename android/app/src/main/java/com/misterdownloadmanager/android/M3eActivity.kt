@@ -1175,7 +1175,12 @@ class M3eActivity : ComponentActivity() {
             fun timeOf(key: String): String? {
                 val a = sched?.optJSONArray(key) ?: return null
                 if (a.length() < 2) return null
-                return String.format(Locale.US, "%02d:%02d", a.optInt(0), a.optInt(1))
+                val secs = if (a.length() >= 3) a.optInt(2) else 0
+                return if (secs != 0) {
+                    String.format(Locale.US, "%02d:%02d:%02d", a.optInt(0), a.optInt(1), secs)
+                } else {
+                    String.format(Locale.US, "%02d:%02d", a.optInt(0), a.optInt(1))
+                }
             }
             val days = ArrayList<Boolean>(7)
             val d = sched?.optJSONArray("days")
@@ -1577,6 +1582,7 @@ private fun PropertiesEditDialog(
     var referer by remember { mutableStateOf(str("referer")) }
     var userAgent by remember { mutableStateOf(str("user_agent")) }
     var proxy by remember { mutableStateOf(str("proxy")) }
+    var directProxy by remember { mutableStateOf(json.has("proxy") && !json.isNull("proxy") && json.optString("proxy").isEmpty()) }
     var connections by remember {
         mutableStateOf(if (json.has("connections") && !json.isNull("connections")) json.optInt("connections").toString() else "")
     }
@@ -1597,7 +1603,13 @@ private fun PropertiesEditDialog(
                 TextField(description, { description = it }, singleLine = true, placeholder = { Text(tr("Description")) }, modifier = Modifier.fillMaxWidth())
                 TextField(referer, { referer = it }, singleLine = true, placeholder = { Text("Referer") }, modifier = Modifier.fillMaxWidth())
                 TextField(userAgent, { userAgent = it }, singleLine = true, placeholder = { Text("User-Agent") }, modifier = Modifier.fillMaxWidth())
-                TextField(proxy, { proxy = it }, singleLine = true, placeholder = { Text("Proxy (empty: global, direct: none)") }, modifier = Modifier.fillMaxWidth())
+                TextField(proxy, { proxy = it }, singleLine = true, enabled = !directProxy, placeholder = { Text("Proxy (empty: global)") }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { directProxy = !directProxy }) {
+                    Text(
+                        if (directProxy) tr("Direct (no proxy): on") else tr("Direct (no proxy)"),
+                        color = if (directProxy) colors.primary else colors.onSurfaceVariant,
+                    )
+                }
                 TextField(connections, { connections = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Connections") }, modifier = Modifier.fillMaxWidth())
                 TextField(headers, { headers = it }, placeholder = { Text("Headers (Name: value, one per line)") }, modifier = Modifier.fillMaxWidth())
                 TextField(user, { user = it; loginChanged = true }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
@@ -1637,7 +1649,7 @@ private fun PropertiesEditDialog(
                     p.put("description", description)
                     p.put("referer", if (referer.isBlank()) JSONObject.NULL else referer.trim())
                     p.put("user_agent", if (userAgent.isBlank()) JSONObject.NULL else userAgent.trim())
-                    p.put("proxy", if (proxy.isBlank()) JSONObject.NULL else proxy.trim())
+                    p.put("proxy", if (directProxy) "" else if (proxy.isBlank()) JSONObject.NULL else proxy.trim())
                     p.put("connections", if (connections.isBlank()) JSONObject.NULL else connVal)
                     p.put("headers", list)
                     if (loginChanged) {
@@ -2508,10 +2520,24 @@ private fun VideoDownloadDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.error,
                 )
+                a.optJSONObject("notice")?.let { n ->
+                    val nt = n.optString("text")
+                    if (nt.isNotBlank()) Text(nt, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    val link = n.optString("link")
+                    val url = n.optString("url")
+                    if (link.isNotBlank() && url.isNotBlank()) Text("$link: $url", style = MaterialTheme.typography.bodySmall, color = colors.primary)
+                }
                 return@Column
             }
             val name = a.optString("title").ifBlank { title ?: "Video" }
             Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            a.optJSONObject("notice")?.let { n ->
+                val nt = n.optString("text")
+                if (nt.isNotBlank()) Text(nt, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                val link = n.optString("link")
+                val url = n.optString("url")
+                if (link.isNotBlank() && url.isNotBlank()) Text("$link: $url", style = MaterialTheme.typography.bodySmall, color = colors.primary)
+            }
             val choices = a.optJSONArray("choices") ?: JSONArray()
             if (picked >= choices.length()) picked = 0
             Column(

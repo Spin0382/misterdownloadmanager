@@ -1,6 +1,6 @@
 # M3E vs. UI de teléfono egui: paridad y diferencias conocidas
 
-Revisión final de la rama `m3e/design` (commits `d7599bb` y anteriores).
+Revisión final de la rama `m3e/design` (commits `d7599bb` y posteriores hasta la fecha).
 Resumen: los flujos principales de teléfono están implementados y probados en un
 Redmi 9A (Android 10, armv7), y los tests de M3E/Android pasan. **No es una
 paridad 1:1 exhaustiva**: quedan diferencias funcionales y de acabado, listadas
@@ -42,13 +42,13 @@ abajo para que no se pierdan.
 
 ### Ajustes
 
-- **Save to** en Downloads es un `InfoRow` fijo (`Download/MisterDownloadManager`),
-  no un selector de carpeta ni refleja un cambio real de carpeta de destino.
-- El proxy no permite elegir `proxy_kind` (HTTP/SOCKS); la contraseña se edita en
-  texto plano y sin validación. DNS: `dns_mode` es selector, pero proveedor,
-  servidores, DoT/DoH y NextDNS son campos de texto sin validación ni lista de
-  presets; no hay diálogos de prueba de proxy/DNS como en egui.
-- Logins solo permite añadir/borrar; no editar una entrada existente.
+- Hecho: **Save to** abre el selector de carpeta y guarda la carpeta de la
+  categoría General (también hay botón de carpeta por categoría); `proxy_kind`
+  (HTTP/HTTPS/SOCKS5/SOCKS4) y contraseña enmascarada; DNS con servicio de
+  presets, campos de servidores/DoT/DoH/NextDNS y validación básica; Logins
+  permite editar una entrada existente.
+- Siguen sin existir diálogos de prueba de proxy/DNS ni validación de todos los
+  rangos numéricos; `dns_provider` no se actualiza solo si se cambia de modo.
 - No están las páginas de Remote/aria2/Send to/Integración de escritorio
   (algunas son solo de escritorio; el toggle “Advanced integration” sí aparece,
   pero no hay configuración de servidor remoto).
@@ -64,22 +64,22 @@ abajo para que no se pierdan.
 
 ### Descargas y propiedades
 
-- `Add link` solo tiene URL, nombre opcional, Start now/Download later y cola. No
-  permite elegir carpeta, categoría, checksum, “Add the page's files” ni opciones
-  de vídeo; el diálogo de `show_start_dialog` no sustituye a un formulario
-  completo. Un enlace duplicado no pregunta: el motor (`remote_add`) lo trata
-  como “añadir otra vez” y lo numera, salvo `duplicate_action` 2/3.
-- `Save to` y `one_folder`/categorías no se integran con un picker global de
-  carpeta de descargas.
-- La hoja de propiedades muestra nombre, estado, detalle, tipo, categoría,
-  tamaño, descargado, progreso, velocidad, ruta, URL, fecha añadida, existe,
-  checksum/login y botones Pause/Resume, Move/Rename, Verify checksum, New
-  address. Falta lo que sí tiene la ventana egui de propiedades/progreso:
-  conexiones/segmentos, pestaña de progreso detallado, log de eventos, editar
-  login/referer/User-Agent/headers propios, ruta directa/debrid, mover al
-  terminar, etc. `query: ui_download` no devuelve esos campos.
-- No hay ventana/página de progreso completo con conexiones/segmentos; solo la
-  tarjeta y el diálogo de propiedades.
+- Hecho: `Add link` tiene URL, nombre, carpeta con selector, categoría, checksum,
+  Start now/Download later + cola, “Add the page's files” y pregunta ante
+  duplicado (reemplazar / añadir otra vez / cancelar) usando la acción
+  `add_link`; las URLs de vídeo siguen abriendo el diálogo de vídeo.
+- La hoja de propiedades lee `ui_download` ampliado: nombre, estado, detalle,
+  tipo, categoría, tamaño, descargado, velocidad, tiempo restante, media,
+  tiempo tomado, ruta, URL, Referer, User-Agent, proxy, conexiones, servicio,
+  ruta directa/debrid, resumible, existe, checksum, login, descripción, página,
+  añadida, terminada, log de eventos, conexiones vivas, número de segmentos y
+  edición de petición (descripción, Referer, User-Agent, proxy/directo,
+  conexiones, headers, login y mover a carpeta) con `apply_properties`.
+- Sigue faltando: página/ventana de progreso completo con detalle de segmentos
+  (solo se muestra su número), editar más campos avanzados de File Properties de
+  escritorio, y opciones de vídeo dentro de Add link (se abren en su diálogo).
+- `Save to` ya no es fijo, pero `one_folder`/categorías no comparten un único
+  picker global más allá del selector de cada categoría.
 - No hay acciones rápidas “Delete completed”/“Delete missing” en el menú de
   Downloads (sí selección + borrar).
 - El borrado con Undo usa un `AlertDialog` modal que se cierra a los 6 s, no un
@@ -104,10 +104,11 @@ abajo para que no se pierdan.
 - La hoja de torrent tiene General/Files/Peers/Trackers, elegir archivos,
   prioridades, renombrar archivo, share limits, añadir pares/trackers, editar
   tracker, Recheck, Reannounce, compartir/dejar de compartir, copiar magnet.
+- Hecho: el diálogo de share limits precarga ratio/minutos/idle y permite elegir
+  qué hacer al alcanzar el límite (`Stop`, `Remove`, `RemoveWithFiles`).
 - Faltan: mapa de piezas, límites de subida/bajada por torrent, ratio/seeders
   actuales visibles, banear pares, renombrar componentes de carpeta distintos
-  del último segmento, estado/niveles de trackers, y el diálogo de share limits
-  no precarga los límites actuales (guardar vacío los resetea).
+  del último segmento, estado/niveles de trackers.
 - Al añadir un `.torrent`/magnet no hay diálogo previo para elegir archivos,
   prioridades o carpeta; se añade directamente (los archivos se eligen después).
 - No hay selector de archivo `.torrent` dentro de la app (solo compartir/abrir
@@ -118,9 +119,9 @@ abajo para que no se pierdan.
 ### Vídeo, helpers y Galerías
 
 - El diálogo de vídeo maneja `video_lookup`/`video_poll`, elecciones de calidad
-  (incluye audios como opciones si el motor las da), subtítulos y `video_pick`.
-  No muestra el campo `notice` del lookup (p. ej. avisos de runtime JS/yt-dlp) ni
-  ofrece selección de episodios/playlist.
+  (incluye audios como opciones si el motor las da), subtítulos, `video_pick` y
+  muestra el `notice` del lookup (texto y enlace); no ofrece selección de
+  episodios/playlist ni abre el enlace de ayuda como botón.
 - **yt-dlp no estaba presente** en el APK armv7 de prueba
   (`helpers: yt-dlp missing, ffmpeg found`), así que las descargas de vídeo que
   lo requieren no se pudieron probar en el dispositivo.
@@ -141,20 +142,18 @@ abajo para que no se pierdan.
 - Batch download soporta un solo `*` con rango numérico o de letras; no tiene
   todas las opciones del modo escritorio (listas, sufijos, archivo de entrada,
   cola/carpeta/categoría).
-- La opción “Add files of a page” existe en Ajustes pero no está en el diálogo
-  Add link; la lectura de páginas solo está en Link grabber.
+- Hecho: “Add the page's files” está en `Add link` (usa la lectura de páginas
+  limitada de Kotlin); Link grabber sigue extrayendo por regex.
 
 ### Colas y programación
 
 - QueuePage cubre renombrar, iniciar/parar, horario inicio/fin, días, start on
   startup, archivos a la vez, reintentos, salir al terminar, miembros, quitar
   miembro y borrar cola.
-- El campo `sync` de la cola (cola de espejo/sincronización) está en el modelo
-  Kotlin pero **no se muestra ni se edita** en la página de cola; no hay selector
-  de carpeta de sincronización.
-- Los segundos del horario se fijan a 0; no se editan. No hay aviso/UI para
-  permisos de alarmas exactas de Android (`SCHEDULE_EXACT_ALARM`) si el sistema
-  los limita.
+- Hecho: la página de cola muestra/edita `sync` (“Synchronization queue”) y los
+  horarios aceptan `HH:MM:SS` (los segundos se guardan y se muestran).
+- No hay selector de carpeta de sincronización ni aviso/UI para permisos de
+  alarmas exactas de Android (`SCHEDULE_EXACT_ALARM`) si el sistema los limita.
 - No se probó en dispositivo el disparo de una cola programada con la app
   cerrada (el flujo de alarmas/servicio sí existe en Android).
 
@@ -182,9 +181,10 @@ abajo para que no se pierdan.
 
 - Los bridge tests de M3E cubren una parte del puente
   (`add_checksum_tests`, `android::`, `edition::`, incluyendo add con
-  nombre/cola, `set_setting`, query con URL que no añade y
-  delete/undo/finalize). No cubren `refresh_address`, torrents, vídeo,
-  categorías, cuentas, DNS/proxy, colas programadas ni i18n/RTL.
+  nombre/cola, `set_setting`, query con URL que no añade,
+  delete/undo/finalize, `add_link` con duplicados, `apply_properties` y
+  `ui_torrent` con share limits). No cubren `refresh_address`, vídeo, categorías,
+  cuentas, DNS/proxy, colas programadas ni i18n/RTL.
 - No hay tests instrumentados de UI Compose más allá de las capturas Preview;
   la verificación de dispositivo fue manual.
 - El job `Release build (unsigned)` de Android terminó en verde en la run

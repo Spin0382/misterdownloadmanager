@@ -76,7 +76,8 @@ private fun startAtArray(time: String?): Any {
     val parts = time.split(":")
     val h = parts.getOrNull(0)?.toIntOrNull() ?: 0
     val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    return JSONArray().put(h).put(m).put(0)
+    val s = parts.getOrNull(2)?.toIntOrNull() ?: 0
+    return JSONArray().put(h).put(m).put(s)
 }
 
 private fun queueLine(q: MdmQueue): String {
@@ -376,6 +377,9 @@ private fun QueuePage(
                 if (!builtin) {
                     QueueRow("Rename", onClick = { renameOpen = true })
                 }
+                QueueSwitchRow("Synchronization queue", queue.sync) { on ->
+                    onUpdate(JSONObject().put("sync", on).toString())
+                }
                 SectionLabel("Schedule")
                 QueueSwitchRow("Start at a set time", queue.startAt != null) { on ->
                     if (on) timeAsk = Triple(true, "23:00", false) else onUpdate(JSONObject().put("schedule", JSONObject().put("start_at", JSONObject.NULL)).toString())
@@ -473,21 +477,22 @@ private fun QueuePage(
     timeAsk?.let { (start, current, _) ->
         var text by remember(current) { mutableStateOf(current) }
         var bad by remember { mutableStateOf(false) }
-        val ok = Regex("^([01]?\\d|2[0-3]):[0-5]\\d$").matches(text.trim())
+        val ok = Regex("^([01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$").matches(text.trim())
         AlertDialog(
             onDismissRequest = { timeAsk = null },
             title = { Text(if (start) "Start time" else "Stop time") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextField(text, { text = it; bad = false }, singleLine = true, placeholder = { Text("HH:MM") })
-                    if (bad) Text(tr("A time as HH:MM"), color = colors.error, style = MaterialTheme.typography.bodySmall)
+                    TextField(text, { text = it; bad = false }, singleLine = true, placeholder = { Text("HH:MM or HH:MM:SS") })
+                    if (bad) Text(tr("A time as HH:MM or HH:MM:SS"), color = colors.error, style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (!ok) bad = true else {
                         val p = text.trim().split(":")
-                        val normalized = "%02d:%02d".format(p[0].toInt(), p[1].toInt())
+                        val secs = p.getOrNull(2)?.toIntOrNull() ?: 0
+                        val normalized = "%02d:%02d:%02d".format(p[0].toInt(), p[1].toInt(), secs)
                         val arr = startAtArray(normalized)
                         val sched = JSONObject().put(if (start) "start_at" else "stop_at", arr)
                         onUpdate(JSONObject().put("schedule", sched).toString())

@@ -13818,6 +13818,9 @@ impl App {
                     if let Some(f) = files {
                         q.files_at_once = f;
                     }
+                    if let Some(v) = patch.get("sync").and_then(|v| v.as_bool()) {
+                        q.sync = v;
+                    }
                     if let Some(s) = sched {
                         if let Some(v) = s.get("start_at") {
                             q.schedule.start_at = if v.is_null() {
@@ -26627,6 +26630,27 @@ mod add_checksum_tests {
         let add = app.answer_ui(&one("add"), &ctx);
         assert!(add.contains("\"id\""), "{add}");
         assert_eq!(app.items.len(), 2);
+    }
+
+    /// Queue settings from the Compose page: synchronization flag and a start time with seconds.
+    #[test]
+    fn a_ui_queue_update_saves_sync_and_seconds() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.queues.push(crate::queue::Queue::new("Sync", false));
+        let answer = app.answer_ui(
+            &ipc::Command {
+                action: Some("queue_update".into()),
+                queue: Some("Sync".into()),
+                url: Some(r#"{"sync":true,"schedule":{"start_at":[1,2,3]}}"#.into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(!answer.contains("error"), "{answer}");
+        let q = app.queues.iter().find(|q| q.name == "Sync").unwrap();
+        assert!(q.sync);
+        assert_eq!(q.schedule.start_at, Some((1, 2, 3)));
     }
 
     /// The video-page query is answered before the add path, and `ui_torrent` reports a
