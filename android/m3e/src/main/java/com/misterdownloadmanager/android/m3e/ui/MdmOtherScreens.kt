@@ -290,7 +290,7 @@ private fun queueStartColors(): ButtonColors {
         containerColor = colors.primary,
         contentColor = colors.onPrimary,
         disabledContainerColor = colors.surfaceContainerHighest,
-        disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.8f),
+        disabledContentColor = colors.onSurfaceVariant,
     )
 }
 

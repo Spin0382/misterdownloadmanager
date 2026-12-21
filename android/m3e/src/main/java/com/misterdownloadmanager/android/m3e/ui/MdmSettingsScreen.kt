@@ -1523,7 +1523,7 @@ private fun SwitchRow(
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
+                maxLines = if (supporting == null) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (supporting != null) {

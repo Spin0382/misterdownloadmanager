@@ -14846,3 +14846,4 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Add a link or create a queue to organize your downloads.	Añade un vínculo o crea una cola para organizar tus descargas.
 	Queue options	Opciones de la cola
 	Not enough free space	No hay suficiente espacio libre
+	Keep private-window downloads in the list	Mantener las descargas privadas en la lista
