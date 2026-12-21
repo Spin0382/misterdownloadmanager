@@ -1911,7 +1911,7 @@ private fun HelpersPage(helpers: JSONObject, onInstall: (String) -> Unit) {
     val installing = helpers.optJSONArray("installing") ?: JSONArray()
     val busy = HashSet<String>()
     for (i in 0 until installing.length()) busy.add(installing.optString(i))
-    val error = helpers.optString("error")
+    val error = if (helpers.has("error") && !helpers.isNull("error")) helpers.optString("error") else ""
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         error.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error)
