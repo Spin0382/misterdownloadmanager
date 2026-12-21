@@ -101,6 +101,7 @@ fun MdmQueuesScreen(
     onImportFile: (() -> Unit)? = null,
     onBatchDownload: (() -> Unit)? = null,
     onLinkGrabber: (() -> Unit)? = null,
+    onAddTorrent: (() -> Unit)? = null,
     onStart: (MdmQueue) -> Unit = {},
     onStop: (MdmQueue) -> Unit = {},
     onNewQueue: (String) -> Unit = {},
@@ -137,6 +138,7 @@ fun MdmQueuesScreen(
             onImportFile = if (queues.isEmpty()) null else onImportFile,
             onBatch = if (queues.isEmpty()) null else onBatchDownload,
             onLinkGrabber = if (queues.isEmpty()) null else onLinkGrabber,
+            onAddTorrent = if (queues.isEmpty()) null else onAddTorrent,
         ) { inner ->
             Column(
                 modifier =

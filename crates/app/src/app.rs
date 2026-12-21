@@ -2248,6 +2248,9 @@ pub struct App {
     ui_debrid_service: mdm_debrid::ServiceKind,
     /// Downloads hidden by the Compose UI's Undo delete until it confirms or undoes it.
     ui_trash: Option<(Vec<u64>, bool)>,
+    /// Helper installs started from the Compose Settings page.
+    ui_helper_busy: Arc<Mutex<Vec<String>>>,
+    ui_helper_error: Arc<Mutex<Option<String>>>,
     debrid_from: u64,
     /// The latest setup of the accounts (`debrid_tick`): a setup made off the window's thread
     /// applies only while it is still the latest.
@@ -3484,6 +3487,8 @@ impl App {
             ui_debrid: Default::default(),
             ui_debrid_service: mdm_debrid::ServiceKind::ALL[0],
             ui_trash: None,
+            ui_helper_busy: Arc::new(Mutex::new(Vec::new())),
+            ui_helper_error: Arc::new(Mutex::new(None)),
             debrid_from: 0,
             debrid_setup: Default::default(),
             route: mdm_engine::Route::Any,
@@ -12447,7 +12452,10 @@ impl App {
                 | "torrent_rename_file"
                 | "refresh_address"
                 | "apply_properties"
-                | "add_link"),
+                | "add_link"
+                | "torrent_upload_limit"
+                | "torrent_ban_peer"
+                | "helper_install"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd, ctx);
@@ -12609,6 +12617,46 @@ impl App {
                     })
                     .collect();
                 serde_json::Value::Array(list).to_string()
+            }
+            Some("ui_helpers") if ui => {
+                let dir = mdm_tools::tools_dir();
+                let found = dir
+                    .as_deref()
+                    .map(crate::helperstatus::Found::read)
+                    .unwrap_or_default();
+                let tool = |id: &str, installed: Option<&mdm_tools::Installed>, can_own: bool| {
+                    serde_json::json!({
+                        "id": id,
+                        "name": id,
+                        "installed": installed.is_some(),
+                        "version": installed.map(|i| i.version.clone()).unwrap_or_default(),
+                        "path": installed.map(|i| i.exe.to_string_lossy().into_owned()).unwrap_or_default(),
+                        "system": installed.is_some_and(mdm_tools::Installed::is_system),
+                        "can_install": can_own,
+                    })
+                };
+                let busy = self
+                    .ui_helper_busy
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
+                let error = self
+                    .ui_helper_error
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
+                serde_json::json!({
+                    "dir": dir.map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(),
+                    "tools": [
+                        tool("yt-dlp", found.ytdlp.as_ref(), mdm_tools::ytdlp_asset().is_some()),
+                        tool("ffmpeg", found.ffmpeg.as_ref(), mdm_tools::ffmpeg::available()),
+                        tool("gallery-dl", found.gallery.as_ref(), mdm_tools::gallery::asset().is_some()),
+                        tool("node", found.node.as_ref(), mdm_tools::jsruntime::available()),
+                    ],
+                    "installing": busy,
+                    "error": error,
+                })
+                .to_string()
             }
             Some("ui_translations") if ui => serde_json::json!({
                 "code": crate::i18n::code(),
@@ -12836,6 +12884,9 @@ impl App {
                     "uploaded": spec.map_or(0, |t| t.uploaded),
                     "seeded_secs": spec.map_or(0, |t| t.seeded_secs),
                     "share": spec.and_then(|t| t.share),
+                    "upload_limit": spec.and_then(|t| t.upload_limit),
+                    "piece_length": details.as_ref().map(|d| d.piece_length),
+                    "pieces": details.as_ref().map(|d| d.pieces.clone()),
                     "stats": stats,
                     "files": files,
                     "peers": peers,
@@ -13363,6 +13414,102 @@ impl App {
                     let _ = self.act(act, &ids);
                     self.dirty = true;
                 }
+            }
+            "helper_install" => {
+                let name = cmd.url.as_deref().unwrap_or("").trim();
+                let tool = match name {
+                    "yt-dlp" => mdm_tools::autoupdate::Tool::YtDlp,
+                    "ffmpeg" => mdm_tools::autoupdate::Tool::Ffmpeg,
+                    "gallery-dl" => mdm_tools::autoupdate::Tool::GalleryDl,
+                    "node" => mdm_tools::autoupdate::Tool::Node,
+                    _ => return fail("bad-request", "unknown helper"),
+                };
+                let can_own = match tool {
+                    mdm_tools::autoupdate::Tool::YtDlp => mdm_tools::ytdlp_asset().is_some(),
+                    mdm_tools::autoupdate::Tool::Ffmpeg => mdm_tools::ffmpeg::available(),
+                    mdm_tools::autoupdate::Tool::GalleryDl => mdm_tools::gallery::asset().is_some(),
+                    mdm_tools::autoupdate::Tool::Node => mdm_tools::jsruntime::available(),
+                };
+                if !can_own {
+                    return fail(
+                        "unsupported",
+                        "this helper can't be installed on this phone",
+                    );
+                }
+                let Some(dir) = mdm_tools::tools_dir() else {
+                    return fail("bad-request", "no tools folder");
+                };
+                {
+                    let mut busy = self
+                        .ui_helper_busy
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
+                    if busy.iter().any(|b| b == name) {
+                        return line(&answer);
+                    }
+                    busy.push(name.to_owned());
+                }
+                *self
+                    .ui_helper_error
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = None;
+                let busy = self.ui_helper_busy.clone();
+                let error = self.ui_helper_error.clone();
+                self.rt.spawn(async move {
+                    let net = crate::settings::own_net();
+                    let now = mdm_tools::autoupdate::unix_now();
+                    let res = mdm_tools::autoupdate::install_own(&dir, tool, &net, now).await;
+                    crate::helperstatus::refresh();
+                    match res {
+                        Ok(_) => {}
+                        Err(e) => {
+                            tracing::warn!("helper install failed: {name}: {e}");
+                            *error.lock().unwrap_or_else(|e| e.into_inner()) =
+                                Some(crate::errors::tools(&e));
+                        }
+                    }
+                    busy.lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .retain(|b| b != name);
+                });
+            }
+            "torrent_upload_limit" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let limit = match patch.get("limit") {
+                    Some(v) if v.is_null() => None,
+                    Some(v) => v.as_u64(),
+                    None => return fail("bad-request", "missing limit"),
+                };
+                if let Some(item) = self.item(id)
+                    && let Some(spec) = item.torrent.as_mut()
+                {
+                    spec.upload_limit = limit;
+                    if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &*l.dl) {
+                        run.set_upload_limit(limit);
+                    }
+                    self.dirty = true;
+                    answer.done.push(id);
+                } else {
+                    return fail("no-such-torrent", "no such torrent");
+                }
+            }
+            "torrent_ban_peer" => {
+                let Some(&id) = cmd.ids.first() else {
+                    return fail("bad-request", "no download");
+                };
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let Some(addr) = patch.get("addr").and_then(|v| v.as_str()) else {
+                    return fail("bad-request", "missing peer address");
+                };
+                self.ban_peer(id, addr);
+                answer.done.push(id);
             }
             "torrent_priorities" => {
                 let Some(&id) = cmd.ids.first() else {

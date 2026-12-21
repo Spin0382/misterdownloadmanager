@@ -80,6 +80,7 @@ fun MdmShell(
     onImportFile: (() -> Unit)? = null,
     onBatch: (() -> Unit)? = null,
     onLinkGrabber: (() -> Unit)? = null,
+    onAddTorrent: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
     bottomBar: (@Composable () -> Unit)? = null,
@@ -160,7 +161,7 @@ fun MdmShell(
         },
         floatingActionButton = {
             if (onAddLink != null) {
-                val hasMenu = onAddClipboard != null || onImportFile != null || onBatch != null || onLinkGrabber != null
+                val hasMenu = onAddClipboard != null || onImportFile != null || onBatch != null || onLinkGrabber != null || onAddTorrent != null
                 Column(
                     modifier = Modifier.padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.End,
@@ -193,6 +194,12 @@ fun MdmShell(
                             MdmFabMenuAction("Link grabber", R.drawable.glyph_globe) {
                                 addExpanded = false
                                 onLinkGrabber()
+                            }
+                        }
+                        if (onAddTorrent != null) {
+                            MdmFabMenuAction("Open .torrent file", R.drawable.glyph_folder) {
+                                addExpanded = false
+                                onAddTorrent()
                             }
                         }
                     }

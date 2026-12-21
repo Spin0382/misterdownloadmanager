@@ -94,6 +94,7 @@ fun MdmHomeScreen(
     onImportFile: (() -> Unit)? = null,
     onBatch: (() -> Unit)? = null,
     onLinkGrabber: (() -> Unit)? = null,
+    onAddTorrent: (() -> Unit)? = null,
     onPauseAll: () -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
 ) {
@@ -106,6 +107,7 @@ fun MdmHomeScreen(
         onImportFile = if (state.allDone) null else onImportFile,
         onBatch = if (state.allDone) null else onBatch,
         onLinkGrabber = if (state.allDone) null else onLinkGrabber,
+        onAddTorrent = if (state.allDone) null else onAddTorrent,
     ) { inner ->
         Column(
             modifier =

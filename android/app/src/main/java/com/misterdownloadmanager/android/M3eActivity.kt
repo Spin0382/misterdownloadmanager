@@ -122,6 +122,7 @@ class M3eActivity : ComponentActivity() {
     private val videoRequest = mutableStateOf<JSONObject?>(null)
     private val checksumItem = mutableStateOf<MdmDownload?>(null)
     private val categoriesRaw = mutableStateOf<String?>(null)
+    private val helpersRaw = mutableStateOf<String?>(null)
     private val languagesRaw = mutableStateOf<String?>(null)
     private val accountStatus = mutableStateOf<JSONObject?>(null)
     private val crashReport = mutableStateOf<String?>(null)
@@ -418,6 +419,8 @@ class M3eActivity : ComponentActivity() {
                     main.post { categoriesRaw.value = cj }
                     val lj = UiEngine.ask("""{"query":"ui_languages"}""")
                     main.post { languagesRaw.value = lj }
+                    val hj = UiEngine.ask("""{"query":"ui_helpers"}""")
+                    main.post { helpersRaw.value = hj }
                     val ac = UiEngine.ask("""{"query":"ui_account_signin"}""")
                     val ao = runCatching { JSONObject(ac) }.getOrNull()
                     main.post { accountStatus.value = ao }
@@ -669,6 +672,10 @@ class M3eActivity : ComponentActivity() {
             rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) importLinks(uri)
             }
+        val torrentPicker =
+            rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) sharedTorrent(uri)
+            }
         val ui = state.value
         val queues = parseUiQueues(uiQueuesRaw.value, ui.downloads).ifEmpty { ui.queues }
         val addCategories = ArrayList<Pair<String, String>>()
@@ -784,6 +791,7 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatch = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
             MdmTab.Downloads ->
@@ -799,6 +807,7 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatchDownload = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onFilterChange = { filter = it },
                     onItemClick = { item ->
                         when {
@@ -836,6 +845,7 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatchDownload = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
                     onNewQueue = { name -> command(JSONObject().put("action", "new_queue").put("queue", name).toString()); refreshNow() },
@@ -873,6 +883,11 @@ class M3eActivity : ComponentActivity() {
                     categories = runCatching { JSONArray(categoriesRaw.value ?: "[]") }.getOrDefault(JSONArray()),
                     languages = runCatching { JSONObject(languagesRaw.value ?: "{}") }.getOrDefault(JSONObject()),
                     accountStatus = accountStatus.value,
+                    helpers = runCatching { JSONObject(helpersRaw.value ?: "{}") }.getOrDefault(JSONObject()),
+                    onHelperInstall = { id ->
+                        command(JSONObject().put("action", "helper_install").put("url", id).toString())
+                        refreshNow()
+                    },
                     onCategorySave = { patch ->
                         command(JSONObject().put("action", "category_save").put("url", patch).toString())
                         refreshNow()
@@ -900,6 +915,7 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatch = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
         }
@@ -2082,6 +2098,7 @@ private fun TorrentSheet(
     var filesWanted by remember { mutableStateOf<Map<Int, Boolean>>(emptyMap()) }
     var priorityFile by remember { mutableStateOf<JSONObject?>(null) }
     var renameFile by remember { mutableStateOf<JSONObject?>(null) }
+    var uploadLimitOpen by remember { mutableStateOf(false) }
     LaunchedEffect(json) {
         val files = json?.optJSONArray("files") ?: JSONArray()
         val map = HashMap<Int, Boolean>()
@@ -2149,7 +2166,42 @@ private fun TorrentSheet(
                                 Text("Error: ${it.optString("error")}", style = MaterialTheme.typography.bodySmall, color = colors.error)
                             }
                         }
-                        Text("Uploaded: ${fmtBytes(json.optLong("uploaded"))}", style = MaterialTheme.typography.bodySmall)
+                        val uploaded = json.optLong("uploaded")
+                        val downloaded = json.optLong("downloaded")
+                        Text("Uploaded: ${fmtBytes(uploaded)}" + if (downloaded > 0) " · Ratio: ${String.format(Locale.US, "%.2f", uploaded.toDouble() / downloaded.toDouble())}" else "", style = MaterialTheme.typography.bodySmall)
+                        val ul = json.optLong("upload_limit")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Upload limit: " + if (ul > 0) "${fmtBytes(ul)}/s" else "none",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { uploadLimitOpen = true }) { Text(tr("Limit")) }
+                        }
+                        val pieces = json.optJSONArray("pieces")
+                        if (pieces != null && pieces.length() > 0) {
+                            val total = pieces.length()
+                            var done = 0
+                            for (i in 0 until total) if (pieces.optBoolean(i)) done++
+                            val pl = json.optLong("piece_length")
+                            Text(
+                                "Pieces: $done / $total" + if (pl > 0) " · ${fmtBytes(pl)} each" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            val cols = minOf(40, total)
+                            val bar = StringBuilder()
+                            for (c in 0 until cols) {
+                                val a = c * total / cols
+                                val b = ((c + 1) * total / cols).coerceAtLeast(a + 1)
+                                var any = false
+                                var all = true
+                                for (i in a until minOf(b, total)) {
+                                    if (pieces.optBoolean(i)) any = true else all = false
+                                }
+                                bar.append(if (all) '█' else if (any) '▓' else '░')
+                            }
+                            Text(bar.toString(), style = MaterialTheme.typography.bodySmall, color = colors.primary)
+                        }
                         Text("Path: ${json.optString("path")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         Text("Info hash: ${json.optString("hash")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
@@ -2203,10 +2255,16 @@ private fun TorrentSheet(
                         if (peers.length() == 0) Text(tr("No peers yet"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         for (i in 0 until peers.length()) {
                             val p = peers.optJSONObject(i) ?: continue
-                            Text(
-                                "${p.optString("addr")} · ${p.optString("client")} · ↓ ${fmtBytes(p.optLong("fetched"))} · ↑ ${fmtBytes(p.optLong("uploaded"))}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    "${p.optString("addr")} · ${p.optString("client")} · ↓ ${fmtBytes(p.optLong("fetched"))} · ↑ ${fmtBytes(p.optLong("uploaded"))}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = {
+                                    onPatch("torrent_ban_peer", JSONObject().put("addr", p.optString("addr")).toString())
+                                }) { Text(tr("Ban"), style = MaterialTheme.typography.labelSmall) }
+                            }
                         }
                         TextButton(onClick = { peersOpen = true }) { Text(tr("Add peers")) }
                     }
@@ -2274,12 +2332,32 @@ private fun TorrentSheet(
     renameFile?.let { f ->
         val path = f.optString("path")
         val parts = path.split("/")
-        val depth = (parts.size - 1).coerceAtLeast(0)
+        var depth by remember(f) { mutableStateOf((parts.size - 1).coerceAtLeast(0)) }
         var name by remember(f) { mutableStateOf(parts.lastOrNull() ?: path) }
         AlertDialog(
             onDismissRequest = { renameFile = null },
             title = { Text("Rename file") },
-            text = { TextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (parts.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            parts.forEachIndexed { i, part ->
+                                Surface(
+                                    onClick = { depth = i; name = part },
+                                    shape = RoundedCornerShape(percent = 50),
+                                    color = if (depth == i) colors.secondaryContainer else colors.surfaceContainerHigh,
+                                ) {
+                                    Text(part, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                                }
+                            }
+                        }
+                    }
+                    TextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
             confirmButton = {
                 TextButton(
                     enabled = name.isNotBlank(),
@@ -2297,6 +2375,32 @@ private fun TorrentSheet(
                 ) { Text(tr("Rename")) }
             },
             dismissButton = { TextButton(onClick = { renameFile = null }) { Text(tr("Cancel")) } },
+        )
+    }
+    if (uploadLimitOpen) {
+        val cur = json?.optLong("upload_limit") ?: 0L
+        var text by remember(cur) { mutableStateOf(if (cur > 0) (cur / 1024).toString() else "") }
+        AlertDialog(
+            onDismissRequest = { uploadLimitOpen = false },
+            title = { Text(tr("Upload limit")) },
+            text = {
+                TextField(
+                    text,
+                    { text = it.filter(Char::isDigit) },
+                    singleLine = true,
+                    placeholder = { Text("KB/s (empty: none)") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val kb = text.toIntOrNull()
+                    val limit = if (kb != null && kb > 0) kb.toLong() * 1024L else null
+                    onPatch("torrent_upload_limit", JSONObject().put("limit", limit ?: JSONObject.NULL).toString())
+                    uploadLimitOpen = false
+                }) { Text(tr("Save")) }
+            },
+            dismissButton = { TextButton(onClick = { uploadLimitOpen = false }) { Text(tr("Cancel")) } },
         )
     }
     if (shareOpen) {

@@ -83,6 +83,7 @@ enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
     Connection("Connection", R.drawable.glyph_wifi),
     Torrents("Torrents", R.drawable.glyph_share),
     Videos("Videos", R.drawable.glyph_video),
+    Helpers("Helpers", R.drawable.glyph_download),
     Archives("Archives", R.drawable.glyph_folder),
     Grabber("Link grabber", R.drawable.glyph_search),
     Browser("Browser", R.drawable.glyph_globe),
@@ -202,6 +203,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Create a folder per torrent", "torrent_create_folder"),
                 SettingSpec.Toggle("Stop idle torrents", "torrent_stop_idle"),
                 SettingSpec.Toggle("Use proxy for torrents", "torrent_proxy"),
+                SettingSpec.Text("Watched folder for .torrent files", "torrent_watch_dir"),
                 SettingSpec.Toggle("Quiet torrent watch folder", "torrent_watch_quiet"),
             ),
         MdmSettingsSection.Videos to
@@ -265,6 +267,7 @@ private val sectionKeywords: Map<MdmSettingsSection, List<String>> =
         MdmSettingsSection.Connection to listOf("speed", "limit", "connections", "ftp", "proxy"),
         MdmSettingsSection.Torrents to listOf("share", "dht", "upnp", "upload", "magnet", "torrent"),
         MdmSettingsSection.Videos to listOf("chapters", "cover", "video"),
+        MdmSettingsSection.Helpers to listOf("helpers", "yt-dlp", "ffmpeg", "gallery-dl", "node"),
         MdmSettingsSection.Archives to listOf("extract", "zip", "rar", "archive"),
         MdmSettingsSection.Grabber to listOf("links", "grabber", "pages"),
         MdmSettingsSection.Browser to listOf("ads", "trackers", "search engine", "adblock"),
@@ -307,6 +310,8 @@ fun MdmSettingsScreen(
     categories: JSONArray = JSONArray(),
     languages: JSONObject = JSONObject(),
     accountStatus: JSONObject? = null,
+    helpers: JSONObject = JSONObject(),
+    onHelperInstall: (String) -> Unit = {},
     onCategorySave: (String) -> Unit = {},
     onCategoryDelete: (String) -> Unit = {},
     onSetLanguage: (String) -> Unit = {},
@@ -594,6 +599,8 @@ fun MdmSettingsScreen(
                             }
                             ExceptionsEditor(settings, onSettingChange)
                         }
+                    MdmSettingsSection.Helpers ->
+                        HelpersPage(helpers, onHelperInstall)
                     MdmSettingsSection.Language ->
                         LanguagePage(languages, onSetLanguage)
                     MdmSettingsSection.Appearance ->
@@ -1893,5 +1900,53 @@ private fun dnsFieldError(key: String, settings: JSONObject?): String? {
             }
         }
         else -> null
+    }
+}
+
+
+@Composable
+private fun HelpersPage(helpers: JSONObject, onInstall: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tools = helpers.optJSONArray("tools") ?: JSONArray()
+    val installing = helpers.optJSONArray("installing") ?: JSONArray()
+    val busy = HashSet<String>()
+    for (i in 0 until installing.length()) busy.add(installing.optString(i))
+    val error = helpers.optString("error")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        error.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error)
+        }
+        MdmGroupedColumn(count = tools.length()) { index, shape ->
+            val t = tools.optJSONObject(index) ?: return@MdmGroupedColumn
+            val id = t.optString("id")
+            val installed = t.optBoolean("installed")
+            val canInstall = t.optBoolean("can_install")
+            val isBusy = id in busy
+            MdmCompactCard(shape = shape) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(id, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        when {
+                            isBusy -> tr("Installing…")
+                            installed && t.optString("version").isNotBlank() -> t.optString("version")
+                            installed -> tr("Installed")
+                            else -> tr("Not installed")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (installed) colors.primary else colors.onSurfaceVariant,
+                    )
+                }
+                if (canInstall) {
+                    TextButton(enabled = !isBusy, onClick = { onInstall(id) }) {
+                        Text(if (installed) tr("Update") else tr("Install"))
+                    }
+                }
+            }
+        }
+        Text(
+            helpers.optString("dir"),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
     }
 }

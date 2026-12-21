@@ -96,6 +96,7 @@ fun MdmDownloadsScreen(
     onImportFile: (() -> Unit)? = null,
     onBatchDownload: (() -> Unit)? = null,
     onLinkGrabber: (() -> Unit)? = null,
+    onAddTorrent: (() -> Unit)? = null,
     onFilterChange: (String) -> Unit = {},
     onItemClick: (MdmDownload) -> Unit = {},
     onItemAction: (MdmDownload) -> Unit = {},
@@ -178,6 +179,7 @@ fun MdmDownloadsScreen(
         onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
         onBatch = if (items.isEmpty() || selecting) null else onBatchDownload,
         onLinkGrabber = if (items.isEmpty() || selecting) null else onLinkGrabber,
+        onAddTorrent = if (items.isEmpty() || selecting) null else onAddTorrent,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
         screenTitle = if (selecting) "${picked.size} selected" else null,
         bottomBar =
