@@ -1820,7 +1820,7 @@ private fun AddLinkDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.glyph_download), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                     Text(
                         dir.ifBlank { tr("Default folder") },
                         style = MaterialTheme.typography.bodyMedium,
