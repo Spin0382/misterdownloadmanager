@@ -75,9 +75,12 @@ abajo para que no se pierdan.
   añadida, terminada, log de eventos, conexiones vivas, número de segmentos y
   edición de petición (descripción, Referer, User-Agent, proxy/directo,
   conexiones, headers, login y mover a carpeta) con `apply_properties`.
-- Sigue faltando: página/ventana de progreso completo con detalle de segmentos
-  (solo se muestra su número), editar más campos avanzados de File Properties de
-  escritorio, y opciones de vídeo dentro de Add link (se abren en su diálogo).
+- Hecho: detalle de segmentos en propiedades (hasta 16, inicio/progreso/total),
+  aviso de permisos de alarmas exactas en colas programadas y apertura del
+  selector de `.torrent` desde el menú FAB.
+- Sigue faltando: ventana de progreso independiente, editar más campos
+  avanzados de File Properties de escritorio, y opciones de vídeo dentro de
+  Add link (se abren en su diálogo).
 - `Save to` ya no es fijo, pero `one_folder`/categorías no comparten un único
   picker global más allá del selector de cada categoría.
 - No hay acciones rápidas “Delete completed”/“Delete missing” en el menú de
@@ -106,9 +109,12 @@ abajo para que no se pierdan.
   tracker, Recheck, Reannounce, compartir/dejar de compartir, copiar magnet.
 - Hecho: el diálogo de share limits precarga ratio/minutos/idle y permite elegir
   qué hacer al alcanzar el límite (`Stop`, `Remove`, `RemoveWithFiles`).
-- Faltan: mapa de piezas, límites de subida/bajada por torrent, ratio/seeders
-  actuales visibles, banear pares, renombrar componentes de carpeta distintos
-  del último segmento, estado/niveles de trackers.
+- Hecho: mapa de piezas (barra compacta y recuento), ratio visible, límite de
+  subida por torrent, banear pares desde la lista, renombrar cualquier
+  componente de la ruta, selector de `.torrent` en la app y ajuste de carpeta
+  vigilada (`torrent_watch_dir`).
+- Faltan: elegir archivos/prioridades/carpeta antes de añadir un `.torrent`,
+  estado/niveles de trackers y límites de bajada por torrent.
 - Al añadir un `.torrent`/magnet no hay diálogo previo para elegir archivos,
   prioridades o carpeta; se añade directamente (los archivos se eligen después).
 - No hay selector de archivo `.torrent` dentro de la app (solo compartir/abrir
@@ -125,9 +131,13 @@ abajo para que no se pierdan.
 - **yt-dlp no estaba presente** en el APK armv7 de prueba
   (`helpers: yt-dlp missing, ffmpeg found`), así que las descargas de vídeo que
   lo requieren no se pudieron probar en el dispositivo.
-- No hay UI de estado/instalación/actualización de helpers (yt-dlp, gallery-dl,
-  ffmpeg, 7-Zip) ni ajustes de Gallery-dl; la descarga de galerías no está
-  expuesta en M3E.
+- Hecho: sección Helpers en Ajustes con estado/versión e instalación o
+  actualización de yt-dlp, ffmpeg, gallery-dl y Node.js mediante
+  `ui_helpers`/`helper_install` (la instalación usa el instalador verificado del
+  motor).
+- Falta exponer la descarga de galerías desde una página y los ajustes de
+  Gallery-dl; el enlace de ayuda del `notice` se muestra como texto, no como
+  botón.
 - El botón “Video found → More qualities” del navegador está cableado a
   `M3eActivity.EXTRA_VIDEO_PAGE`, pero no se verificó en dispositivo con una
   página de vídeo real.
@@ -152,8 +162,9 @@ abajo para que no se pierdan.
   miembro y borrar cola.
 - Hecho: la página de cola muestra/edita `sync` (“Synchronization queue”) y los
   horarios aceptan `HH:MM:SS` (los segundos se guardan y se muestran).
-- No hay selector de carpeta de sincronización ni aviso/UI para permisos de
-  alarmas exactas de Android (`SCHEDULE_EXACT_ALARM`) si el sistema los limita.
+- Hecho: aviso y botón “Allow” para permisos de alarmas exactas de Android
+  cuando una cola tiene horario y el sistema las limita.
+- No hay selector de carpeta de sincronización.
 - No se probó en dispositivo el disparo de una cola programada con la app
   cerrada (el flujo de alarmas/servicio sí existe en Android).
 
@@ -182,9 +193,10 @@ abajo para que no se pierdan.
 - Los bridge tests de M3E cubren una parte del puente
   (`add_checksum_tests`, `android::`, `edition::`, incluyendo add con
   nombre/cola, `set_setting`, query con URL que no añade,
-  delete/undo/finalize, `add_link` con duplicados, `apply_properties` y
-  `ui_torrent` con share limits). No cubren `refresh_address`, vídeo, categorías,
-  cuentas, DNS/proxy, colas programadas ni i18n/RTL.
+  delete/undo/finalize, `add_link` con duplicados, `apply_properties`,
+  `ui_torrent` con share limits y `queue_update` con sync/segundos). No cubren
+  `refresh_address`, torrents avanzados, vídeo, categorías, cuentas, DNS/proxy,
+  helpers ni i18n/RTL.
 - No hay tests instrumentados de UI Compose más allá de las capturas Preview;
   la verificación de dispositivo fue manual.
 - El job `Release build (unsigned)` de Android terminó en verde en la run
