@@ -101,7 +101,21 @@ private const val SPANISH_PREVIEW_TSV =
         "\tSearch downloads\tBuscar descargas\n" +
         "\tNo downloads yet\tAún no hay descargas\n" +
         "\tAdd link\tAñadir vínculo\n" +
-        "\tSort downloads\tOrdenar descargas\n"
+        "\tSort downloads\tOrdenar descargas\n" +
+        "\t3 min left\t3 min restantes\n" +
+        "\tToday, 22:00\tHoy, 22:00\n" +
+        "\t1 paused\t1 pausada\n" +
+        "\tOffer to download links copied to the clipboard\tOfrecer la descarga de los enlaces copiados al portapapeles\n" +
+        "\tConfirm before deleting downloads\tConfirmar antes de eliminar descargas\n" +
+        "\tShow Download complete dialog\tMostrar diálogo de descarga completada\n" +
+        "\tDelete finished files permanently\tEliminar archivos terminados definitivamente\n" +
+        "\tKeep private-window downloads in the list\tMantener en la lista las descargas de ventanas privadas\n" +
+        "\tRecord download statistics\tRegistrar estadísticas de descargas\n" +
+        "\tMain download queue\tCola de descarga principal\n" +
+        "\tSynchronization queue\tCola de sincronización\n" +
+        "\t{n} downloads\t{n} descargas\n" +
+        "\tStart\tIniciar\n" +
+        "\tStop\tDetener\n"
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {
@@ -290,6 +304,23 @@ fun DownloadsSpanishPreview() {
                             detail = "4.2 MB/s, 3 min left",
                             progress = 0.62f,
                         ),
+                    )
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Queues Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuesSpanishPreview() {
+    SpanishStrings {
+        MdmTheme(dark = true) {
+            MdmQueuesScreen(
+                queues =
+                    listOf(
+                        MdmQueue("Main download queue", running = false, count = 0, builtin = true),
+                        MdmQueue("Synchronization queue", running = false, count = 0, builtin = true),
                     )
             )
         }

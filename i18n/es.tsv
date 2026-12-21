@@ -14829,3 +14829,12 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Sat	Sáb
 	Sun	Dom
 	Move to folder (optional)	Mover a carpeta (opcional)
+	1 paused	1 pausada
+	Downloading {percent}%	Descargando {percent}%
+	Waiting in queue	En cola de espera
+	{n} h left	{n} h restantes
+	{n} min left	{n} min restantes
+	{n} s left	{n} s restantes
+	Today, 22:00	Hoy, 22:00
+	3 min left	3 min restantes
+	First run	Primera ejecución

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -122,7 +123,7 @@ fun MdmHomeScreen(
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
                         .padding(bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {
                     IdleCard(onAddLink = onAddLink)
@@ -148,8 +149,8 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
         contentColor = colors.onPrimaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 tr("Downloading now"),
@@ -200,7 +201,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     )
                     if (state.paused > 0) {
                         Text(
-                            tr("{n} paused").replace("{n}", state.paused.toString()).ltrIsolated(),
+                            (if (state.paused == 1) tr("1 paused") else tr("{n} paused").replace("{n}", state.paused.toString())).ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
@@ -284,7 +285,11 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
         )
         MdmGroupedColumn(count = rows.size) { index, shape ->
             val row = rows[index]
-            MdmCompactCard(onClick = onOpenDownloads, shape = shape) {
+            MdmCompactCard(
+                onClick = onOpenDownloads,
+                shape = shape,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
                 StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
                 Text(
                     row.label,

@@ -1195,13 +1195,13 @@ class M3eActivity : ComponentActivity() {
                     when (item.status) {
                         MdmDownloadStatus.Active -> {
                             downloading++
-                            "Downloading ${(item.progress * 100).toInt()}%"
+                            uiText("Downloading {percent}%").replace("{percent}", (item.progress * 100).toInt().toString())
                         }
-                        MdmDownloadStatus.Done -> "Done"
+                        MdmDownloadStatus.Done -> uiText("Done")
                         MdmDownloadStatus.Failed -> item.detail
                         else -> {
                             waiting++
-                            if (running) "Waiting for its turn" else "Waiting for the queue to start"
+                            uiText(if (running) "Waiting for its turn" else "Waiting for the queue to start")
                         }
                     },
                 )
@@ -1301,11 +1301,11 @@ class M3eActivity : ComponentActivity() {
                         listOfNotNull(
                             formatRate(speed).takeIf { speed > 0 },
                             left?.let(::formatLeft),
-                        ).joinToString(", ").ifEmpty { "Downloading" }
-                    MdmDownloadStatus.Queued -> "Waiting in queue"
-                    MdmDownloadStatus.Paused -> "Paused"
-                    MdmDownloadStatus.Done -> if (size > 0) formatBytes(size) else "Finished"
-                    MdmDownloadStatus.Failed -> error ?: "Failed"
+                        ).joinToString(", ").ifEmpty { uiText("Downloading") }
+                    MdmDownloadStatus.Queued -> uiText("Waiting in queue")
+                    MdmDownloadStatus.Paused -> uiText("Paused")
+                    MdmDownloadStatus.Done -> if (size > 0) formatBytes(size) else uiText("Finished")
+                    MdmDownloadStatus.Failed -> error ?: uiText("Failed")
                 }
             downloads.add(
                 MdmDownload(
@@ -1352,7 +1352,7 @@ class M3eActivity : ComponentActivity() {
         val unfinished = active + queued + paused + failed
         val free =
             if (root.has("free") && !root.isNull("free")) formatBytes(root.optLong("free"))
-            else "Unknown"
+            else uiText("Unknown")
         val home =
             MdmHomeState(
                 allDone = downloads.isEmpty() || downloads.all { it.status == MdmDownloadStatus.Done },
@@ -1407,9 +1407,9 @@ class M3eActivity : ComponentActivity() {
 
     private fun formatLeft(seconds: Long): String =
         when {
-            seconds >= 3600 -> "${seconds / 3600} h left"
-            seconds >= 60 -> "${seconds / 60} min left"
-            else -> "$seconds s left"
+            seconds >= 3600 -> uiText("{n} h left").replace("{n}", (seconds / 3600).toString())
+            seconds >= 60 -> uiText("{n} min left").replace("{n}", (seconds / 60).toString())
+            else -> uiText("{n} s left").replace("{n}", seconds.toString())
         }
 }
 
