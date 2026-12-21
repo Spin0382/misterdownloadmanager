@@ -114,6 +114,7 @@ fun MdmHomeScreen(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(inner)
+                    .padding(bottom = 76.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
         ) {
@@ -213,7 +214,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     }
                     if (state.summary.isNotBlank()) {
                         Text(
-                            state.summary.ltrIsolated(),
+                            tr(state.summary).ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
