@@ -840,6 +840,7 @@ class M3eActivity : ComponentActivity() {
                         refreshNow()
                     },
                     onVerifyChecksum = { checksumItem.value = it },
+                    onProperties = { item -> detailId = item.id },
                 )
             MdmTab.Queues ->
                 MdmQueuesScreen(

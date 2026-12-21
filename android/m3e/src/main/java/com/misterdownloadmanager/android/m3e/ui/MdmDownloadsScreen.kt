@@ -108,6 +108,7 @@ fun MdmDownloadsScreen(
     onRedownload: (List<Int>) -> Unit = {},
     onAddToQueue: (List<Int>, String) -> Unit = { _, _ -> },
     onVerifyChecksum: (MdmDownload) -> Unit = {},
+    onProperties: (MdmDownload) -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -365,6 +366,7 @@ fun MdmDownloadsScreen(
                             onOpenFolder = { onOpenFolder(item) },
                             onDelete = { deleteAsk = listOf(item) },
                             onVerifyChecksum = { onVerifyChecksum(item) },
+                            onProperties = { onProperties(item) },
                         )
                     }
                 }
@@ -534,6 +536,7 @@ private fun DownloadRow(
     onOpenFolder: () -> Unit,
     onDelete: () -> Unit,
     onVerifyChecksum: () -> Unit,
+    onProperties: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
@@ -646,6 +649,10 @@ private fun DownloadRow(
                                 Triple(R.drawable.glyph_check, "Verify checksum") {
                                     menuOpen = false
                                     onVerifyChecksum()
+                                },
+                                Triple(R.drawable.glyph_sliders, tr("Properties")) {
+                                    menuOpen = false
+                                    onProperties()
                                 },
                             )
                         actions.forEachIndexed { i, (icon, label, action) ->
