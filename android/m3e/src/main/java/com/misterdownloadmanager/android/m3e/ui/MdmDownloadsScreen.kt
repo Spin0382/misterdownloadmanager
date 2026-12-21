@@ -193,7 +193,13 @@ fun MdmDownloadsScreen(
         onLinkGrabber = if (items.isEmpty() || selecting) null else onLinkGrabber,
         onAddTorrent = if (items.isEmpty() || selecting) null else onAddTorrent,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
-        screenTitle = if (selecting) tr("{n} selected").replace("{n}", picked.size.toString()) else null,
+        screenTitle =
+            if (selecting) {
+                if (picked.size == 1) tr("1 selected")
+                else tr("{n} selected").replace("{n}", picked.size.toString())
+            } else {
+                null
+            },
         bottomBar =
             if (selecting) {
                 {
