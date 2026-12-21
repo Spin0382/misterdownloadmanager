@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
@@ -523,21 +524,50 @@ class M3eActivity : ComponentActivity() {
         return runCatching { JSONObject(answer).optBoolean("video") }.getOrDefault(false)
     }
 
+    private fun runAddLink(patch: JSONObject): JSONObject {
+        val answer = UiEngine.ask(JSONObject().put("action", "add_link").put("url", patch.toString()).toString())
+        return runCatching { JSONObject(answer) }.getOrNull() ?: JSONObject().put("error", "No answer from the engine")
+    }
+
     private fun addLink(
         url: String,
         name: String = "",
         later: Boolean = false,
         queue: String? = null,
     ): String? {
-        val obj = JSONObject().put("url", url).put("silent", !later)
-        if (name.isNotBlank()) obj.put("name", name.trim())
-        if (later) {
-            obj.put("later", true)
-            if (!queue.isNullOrBlank()) obj.put("queue", queue)
+        val patch = JSONObject().put("url", url).put("later", later).put("duplicate", "add")
+        if (name.isNotBlank()) patch.put("name", name.trim())
+        if (later && !queue.isNullOrBlank()) patch.put("queue", queue)
+        val root = runAddLink(patch)
+        val err = root.optString("error")
+        return if (err.isNotEmpty()) err else null
+    }
+
+    private fun addPageFiles(patch: JSONObject) {
+        val page = patch.optString("url")
+        commands.execute {
+            val links = readPageLinks(page)
+            if (links.isEmpty()) {
+                main.post { Toast.makeText(this, "No files found on the page", Toast.LENGTH_SHORT).show() }
+                return@execute
+            }
+            var added = 0
+            var error: String? = null
+            for (u in links) {
+                val p = JSONObject(patch.toString())
+                p.put("url", u)
+                p.put("page_files", false)
+                p.put("duplicate", "add")
+                val r = runAddLink(p)
+                val err = r.optString("error")
+                if (err.isEmpty()) added++ else error = err
+            }
+            main.post {
+                val msg = if (added > 0) "Added $added link(s)" else error ?: "Nothing added"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                refreshNow()
+            }
         }
-        val answer = UiEngine.ask(obj.toString())
-        val root = runCatching { JSONObject(answer) }.getOrNull() ?: return "No answer from the engine"
-        return if (root.has("error")) root.optString("error") else null
     }
 
     private fun linkFromText(text: String): String? {
@@ -608,7 +638,12 @@ class M3eActivity : ComponentActivity() {
         fun addUrls(urls: List<String>) {
             commands.execute {
                 for (u in urls) {
-                    UiEngine.ask(JSONObject().put("url", u).put("silent", true).toString())
+                    UiEngine.ask(
+                        JSONObject()
+                            .put("action", "add_link")
+                            .put("url", JSONObject().put("url", u).put("duplicate", "add").toString())
+                            .toString(),
+                    )
                 }
                 main.post { refreshNow() }
             }
@@ -636,6 +671,17 @@ class M3eActivity : ComponentActivity() {
             }
         val ui = state.value
         val queues = parseUiQueues(uiQueuesRaw.value, ui.downloads).ifEmpty { ui.queues }
+        val addCategories = ArrayList<Pair<String, String>>()
+        var addDefaultDir = ""
+        runCatching { JSONArray(categoriesRaw.value ?: "[]") }.getOrNull()?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val key = o.optString("key")
+                if (key.isEmpty()) continue
+                addCategories.add(key to o.optString("name").ifEmpty { key })
+                if (key == "General") addDefaultDir = o.optString("folder")
+            }
+        }
 
         fun handleTab(next: MdmTab) {
             if (next == MdmTab.Browser) {
@@ -863,12 +909,31 @@ class M3eActivity : ComponentActivity() {
             if (item == null) {
                 detailId = null
             } else {
+                val detailJson = remember(item.id) { mutableStateOf<JSONObject?>(null) }
+                LaunchedEffect(item.id) {
+                    while (true) {
+                        val q = UiEngine.ask(JSONObject().put("query", "ui_download").put("ids", JSONArray().put(item.id)).toString())
+                        runCatching { JSONObject(q) }.getOrNull()?.takeIf { !it.has("error") }?.let { detailJson.value = it }
+                        delay(1000)
+                    }
+                }
                 DownloadPropertiesSheet(
                     item = item,
+                    json = detailJson.value,
                     onDismiss = { detailId = null },
                     onAction = { onDownloadAction(item) },
                     onMoveRename = { moveIds = listOf(item.id); detailId = null },
                     onVerifyChecksum = { checksumItem.value = item; detailId = null },
+                    onPickFolder = { start, cb -> pickFolder(start, cb) },
+                    onSave = { patch ->
+                        command(
+                            JSONObject()
+                                .put("action", "apply_properties")
+                                .put("url", patch.put("id", item.id).toString())
+                                .toString(),
+                        )
+                        refreshNow()
+                    },
                     onRefreshAddress = { newUrl ->
                         command(
                             JSONObject()
@@ -1021,16 +1086,25 @@ class M3eActivity : ComponentActivity() {
         if (showAdd) {
             AddLinkDialog(
                 queues = ui.queues.map { it.name },
+                categories = addCategories,
                 initialUrl = addPrefill,
+                initialDir = addDefaultDir,
+                onPickFolder = { start, cb -> pickFolder(start, cb) },
                 onDismiss = { closeAdd() },
-                onAdd = { url, name, later, queue ->
-                    if (name.isBlank() && !later && isVideoPage(url)) {
-                        videoRequest.value = JSONObject().put("page", url)
-                        null
+                onSubmit = { patch ->
+                    val link = patch.optString("url")
+                    val name = patch.optString("name")
+                    val later = patch.optBoolean("later")
+                    if (name.isBlank() && !later && isVideoPage(link)) {
+                        videoRequest.value = JSONObject().put("page", link)
+                        JSONObject()
+                    } else if (patch.optBoolean("page_files")) {
+                        addPageFiles(patch)
+                        JSONObject()
                     } else {
-                        val why = addLink(url, name, later, queue)
-                        if (why == null) refreshNow()
-                        why
+                        val r = runAddLink(patch)
+                        if (r.optString("error").isEmpty() && !r.has("duplicate") && !r.has("skipped")) refreshNow()
+                        r
                     }
                 },
             )
@@ -1301,30 +1375,70 @@ class M3eActivity : ComponentActivity() {
 @Composable
 private fun DownloadPropertiesSheet(
     item: MdmDownload,
+    json: JSONObject?,
     onDismiss: () -> Unit,
     onAction: () -> Unit,
     onMoveRename: () -> Unit,
     onVerifyChecksum: () -> Unit,
+    onPickFolder: (String, (String?) -> Unit) -> Unit,
+    onSave: (JSONObject) -> Unit,
     onRefreshAddress: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var refreshOpen by remember { mutableStateOf(false) }
-    val rows =
-        listOf(
-            "Name" to item.name,
-            "Status" to item.status.name,
-            "Details" to item.detail,
-            "Kind" to (item.kind ?: "File"),
-            "Category" to item.category,
-            "Size" to if (item.size > 0) fmtBytes(item.size) else "Unknown",
-            "Downloaded" to if (item.size > 0) "${fmtBytes(item.downloaded)} (${(item.progress * 100).toInt()}%)" else fmtBytes(item.downloaded),
-            "Speed" to if (item.speed > 0) fmtBytes(item.speed) + "/s" else "",
-            "Saved to" to item.path,
-            "Address" to item.url,
-            "Added" to item.added,
-            "File exists" to when (item.exists) { true -> "Yes"; false -> "No"; null -> "" },
-        ).filter { it.second.isNotBlank() }
+    var editOpen by remember { mutableStateOf(false) }
+    val j = json
+    fun str(key: String): String =
+        if (j != null && j.has(key) && !j.isNull(key)) j.optString(key) else ""
+    fun num(key: String, fallback: Long): Long =
+        if (j != null && j.has(key) && !j.isNull(key)) j.optLong(key, fallback) else fallback
+    fun has(key: String): Boolean = j != null && j.has(key) && !j.isNull(key)
+    val rows = ArrayList<Pair<String, String>>()
+    fun add(label: String, value: String) {
+        if (value.isNotBlank()) rows.add(label to value)
+    }
+    val size = item.size.takeIf { it > 0 } ?: num("size", 0)
+    val downloaded = num("downloaded", item.downloaded)
+    val speed = num("rate", item.speed)
+    val left = num("time_left", 0)
+    add("Name", str("name").ifEmpty { item.name })
+    add("Status", str("status").ifEmpty { item.status.name })
+    add("Details", item.detail)
+    add("Kind", item.kind ?: "File")
+    add("Category", str("category").ifEmpty { item.category })
+    add("Size", if (size > 0) fmtBytes(size) else "Unknown")
+    add("Downloaded", if (size > 0) "${fmtBytes(downloaded)} (${(item.progress * 100).toInt()}%)" else fmtBytes(downloaded))
+    add("Speed", if (speed > 0) fmtBytes(speed) + "/s" else "")
+    add("Time left", if (left > 0) fmtTimeLeft(left) else "")
+    add("Average speed", str("average_speed"))
+    add("Time taken", str("time_taken"))
+    add("Saved to", str("path").ifEmpty { item.path })
+    add("Address", str("url").ifEmpty { item.url })
+    add("Referer", str("referer"))
+    add("User-Agent", str("user_agent"))
+    add("Proxy", if (has("proxy") && str("proxy") == "") "Direct" else str("proxy"))
+    val conns = if (j != null && j.has("connections") && !j.isNull("connections")) j.optInt("connections").toString() else ""
+    add("Connections", conns.ifEmpty { num("max_connections", 0).takeIf { it > 0 }?.let { "$it (default)" }.orEmpty() })
+    add("Service", str("service"))
+    if (str("service").isNotBlank()) add("Route", if (j?.optBoolean("direct") == true) "Direct" else "Through account")
+    add("Resumable", if (has("resumable")) if (j?.optBoolean("resumable") == true) "Yes" else "No" else "")
+    add("File exists", when { has("exists") -> if (j?.optBoolean("exists") == true) "Yes" else "No"; item.exists == true -> "Yes"; item.exists == false -> "No"; else -> "" })
+    add("Checksum", str("checksum"))
+    add("Login", str("login"))
+    add("Description", str("description"))
+    add("Page", str("page"))
+    add("Added", str("added").ifEmpty { item.added })
+    add("Finished", str("finished"))
+    add("Move refused", str("move_refused"))
+    j?.optJSONArray("headers")?.let { h ->
+        val lines = ArrayList<String>()
+        for (i in 0 until h.length()) {
+            val pair = h.optJSONArray(i) ?: continue
+            lines.add("${pair.optString(0)}: ${pair.optString(1)}")
+        }
+        add("Headers", lines.joinToString("\n"))
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1355,6 +1469,31 @@ private fun DownloadPropertiesSheet(
                         Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                     }
                 }
+                val live = j?.optJSONArray("connections_live")
+                if (live != null && live.length() > 0) {
+                    Text(tr("Connections"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    for (i in 0 until live.length()) {
+                        val c = live.optJSONObject(i) ?: continue
+                        Text(
+                            "#${c.optString("id")} · ${c.optString("status")} · ↓ ${fmtBytes(c.optLong("downloaded"))}" +
+                                if (c.optLong("speed") > 0) " · ${fmtBytes(c.optLong("speed"))}/s" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                val segs = j?.optJSONArray("segments")
+                if (segs != null && segs.length() > 0) {
+                    Text("Segments: ${segs.length()}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                val log = j?.optJSONArray("log")
+                if (log != null && log.length() > 0) {
+                    Text(tr("Event log"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    for (i in 0 until log.length()) {
+                        val e = log.optJSONArray(i) ?: continue
+                        Text(e.optString(1), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1368,12 +1507,19 @@ private fun DownloadPropertiesSheet(
                 }
                 TextButton(onClick = onVerifyChecksum) { Text(tr("Verify checksum")) }
                 TextButton(onClick = { refreshOpen = true }) { Text(tr("New address")) }
+                TextButton(onClick = { editOpen = true }, enabled = j != null) { Text(tr("Edit")) }
+                if (str("service").isNotBlank()) {
+                    val direct = j?.optBoolean("direct") == true
+                    TextButton(onClick = { onSave(JSONObject().put("direct", !direct)) }) {
+                        Text(if (direct) tr("Through account") else tr("Direct"))
+                    }
+                }
             }
         }
     }
 
     if (refreshOpen) {
-        var newUrl by remember(item.id) { mutableStateOf(item.url) }
+        var newUrl by remember(item.id) { mutableStateOf(str("url").ifEmpty { item.url }) }
         AlertDialog(
             onDismissRequest = { refreshOpen = false },
             title = { Text(tr("New address")) },
@@ -1395,6 +1541,115 @@ private fun DownloadPropertiesSheet(
             dismissButton = { TextButton(onClick = { refreshOpen = false }) { Text(tr("Cancel")) } },
         )
     }
+    if (editOpen && j != null) {
+        PropertiesEditDialog(
+            json = j,
+            onPickFolder = onPickFolder,
+            onDismiss = { editOpen = false },
+            onSave = { patch ->
+                editOpen = false
+                onSave(patch)
+            },
+        )
+    }
+}
+
+@Composable
+private fun PropertiesEditDialog(
+    json: JSONObject,
+    onPickFolder: (String, (String?) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: (JSONObject) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    fun str(key: String): String =
+        if (json.has(key) && !json.isNull(key)) json.optString(key) else ""
+    val initialHeaders =
+        json.optJSONArray("headers")?.let { h ->
+            val lines = ArrayList<String>()
+            for (i in 0 until h.length()) {
+                val pair = h.optJSONArray(i) ?: continue
+                lines.add("${pair.optString(0)}: ${pair.optString(1)}")
+            }
+            lines.joinToString("\n")
+        } ?: ""
+    var description by remember { mutableStateOf(str("description")) }
+    var referer by remember { mutableStateOf(str("referer")) }
+    var userAgent by remember { mutableStateOf(str("user_agent")) }
+    var proxy by remember { mutableStateOf(str("proxy")) }
+    var connections by remember {
+        mutableStateOf(if (json.has("connections") && !json.isNull("connections")) json.optInt("connections").toString() else "")
+    }
+    var headers by remember { mutableStateOf(initialHeaders) }
+    var user by remember { mutableStateOf(str("login")) }
+    var password by remember { mutableStateOf("") }
+    var loginChanged by remember { mutableStateOf(false) }
+    var folder by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Edit request")) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TextField(description, { description = it }, singleLine = true, placeholder = { Text(tr("Description")) }, modifier = Modifier.fillMaxWidth())
+                TextField(referer, { referer = it }, singleLine = true, placeholder = { Text("Referer") }, modifier = Modifier.fillMaxWidth())
+                TextField(userAgent, { userAgent = it }, singleLine = true, placeholder = { Text("User-Agent") }, modifier = Modifier.fillMaxWidth())
+                TextField(proxy, { proxy = it }, singleLine = true, placeholder = { Text("Proxy (empty: global, direct: none)") }, modifier = Modifier.fillMaxWidth())
+                TextField(connections, { connections = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Connections") }, modifier = Modifier.fillMaxWidth())
+                TextField(headers, { headers = it }, placeholder = { Text("Headers (Name: value, one per line)") }, modifier = Modifier.fillMaxWidth())
+                TextField(user, { user = it; loginChanged = true }, singleLine = true, placeholder = { Text("User name") }, modifier = Modifier.fillMaxWidth())
+                TextField(password, { password = it; loginChanged = true }, singleLine = true, placeholder = { Text(tr("Password")) }, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(folder.ifBlank { tr("Move to folder (optional)") }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextButton(onClick = { onPickFolder(folder) { picked -> if (!picked.isNullOrBlank()) folder = picked } }) { Text(tr("Choose a folder")) }
+                    if (folder.isNotBlank()) TextButton(onClick = { folder = "" }) { Text(tr("Clear")) }
+                }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val list = JSONArray()
+                var bad: String? = null
+                for (line in headers.lines()) {
+                    val t = line.trim()
+                    if (t.isEmpty()) continue
+                    val at = t.indexOf(':')
+                    if (at <= 0) {
+                        bad = line
+                        break
+                    }
+                    list.put(JSONArray().put(t.substring(0, at).trim()).put(t.substring(at + 1).trim()))
+                }
+                var valid = bad == null
+                var connVal: Int? = null
+                if (connections.isNotBlank()) {
+                    connVal = connections.trim().toIntOrNull()
+                    if (connVal == null || connVal < 1 || connVal > 64) valid = false
+                }
+                if (!valid) {
+                    error = if (bad != null) "Bad header: $bad (Name: value)" else "Connections: 1 to 64"
+                } else {
+                    val p = JSONObject()
+                    p.put("description", description)
+                    p.put("referer", if (referer.isBlank()) JSONObject.NULL else referer.trim())
+                    p.put("user_agent", if (userAgent.isBlank()) JSONObject.NULL else userAgent.trim())
+                    p.put("proxy", if (proxy.isBlank()) JSONObject.NULL else proxy.trim())
+                    p.put("connections", if (connections.isBlank()) JSONObject.NULL else connVal)
+                    p.put("headers", list)
+                    if (loginChanged) {
+                        p.put("login", if (user.isBlank()) JSONObject.NULL else JSONArray().put(user.trim()).put(password))
+                    }
+                    if (folder.isNotBlank()) p.put("move_to", folder.trim())
+                    onSave(p)
+                }
+            }) { Text(tr("Save")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
 }
 
 @Composable
@@ -1422,24 +1677,49 @@ private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -
 @Composable
 private fun AddLinkDialog(
     queues: List<String>,
+    categories: List<Pair<String, String>> = emptyList(),
     initialUrl: String = "",
+    initialDir: String = "",
+    onPickFolder: (String, (String?) -> Unit) -> Unit = { _, _ -> },
+    onSubmit: (JSONObject) -> JSONObject,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Boolean, String?) -> String?,
 ) {
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var name by remember { mutableStateOf("") }
     var later by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf<String?>(null) }
+    var dir by remember(initialDir) { mutableStateOf(initialDir) }
+    var category by remember { mutableStateOf<String?>(null) }
+    var checksum by remember { mutableStateOf("") }
+    var pageFiles by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var duplicate by remember { mutableStateOf<JSONObject?>(null) }
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    fun submit() {
+    fun send(dup: String? = null) {
         val link = url.trim()
         if (link.isEmpty()) {
             error = "Enter a link"
+            return
+        }
+        val patch = JSONObject().put("url", link).put("later", later).put("duplicate", dup ?: "ask")
+        if (name.isNotBlank()) patch.put("name", name.trim())
+        if (dir.isNotBlank()) patch.put("dir", dir.trim())
+        if (!category.isNullOrBlank()) patch.put("category", category)
+        if (checksum.isNotBlank()) patch.put("checksum", checksum.trim())
+        if (later && queue != null) patch.put("queue", queue)
+        if (pageFiles) patch.put("page_files", true)
+        val answer = onSubmit(patch)
+        val err = answer.optString("error")
+        if (err.isNotEmpty()) {
+            error = err
+            return
+        }
+        error = null
+        if (answer.has("duplicate")) {
+            duplicate = answer
         } else {
-            val why = onAdd(link, name, later, queue)
-            if (why == null) onDismiss() else error = why
+            onDismiss()
         }
     }
     ModalBottomSheet(
@@ -1451,6 +1731,7 @@ private fun AddLinkDialog(
         Column(
             modifier =
                 Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1528,6 +1809,67 @@ private fun AddLinkDialog(
                     ),
                 modifier = Modifier.fillMaxWidth(),
             )
+            Surface(
+                onClick = { onPickFolder(dir) { picked -> if (!picked.isNullOrBlank()) dir = picked } },
+                shape = RoundedCornerShape(12.dp),
+                color = colors.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Text(
+                        dir.ifBlank { tr("Default folder") },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (dir.isBlank()) colors.onSurfaceVariant else colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (categories.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        onClick = { category = null },
+                        shape = RoundedCornerShape(percent = 50),
+                        color = if (category == null) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            tr("By type"),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                    categories.forEach { (key, label) ->
+                        Surface(
+                            onClick = { category = key },
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (category == key) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            TextField(
+                value = checksum,
+                onValueChange = { checksum = it },
+                placeholder = { Text("Checksum (optional: sha256:…, MD5, CRC32)") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1546,6 +1888,18 @@ private fun AddLinkDialog(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
+                }
+                Surface(
+                    onClick = { pageFiles = !pageFiles },
+                    shape = RoundedCornerShape(percent = 50),
+                    color = if (pageFiles) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    contentColor = if (pageFiles) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                ) {
+                    Text(
+                        tr("Add the page's files"),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
                 }
             }
             if (later && queues.isNotEmpty()) {
@@ -1592,13 +1946,38 @@ private fun AddLinkDialog(
                     Text(tr("Cancel"))
                 }
                 Button(
-                    onClick = { submit() },
+                    onClick = { send() },
                     shape = RoundedCornerShape(percent = 50),
                 ) {
                     Text(tr("Add"))
                 }
             }
         }
+    }
+    duplicate?.let { d ->
+        AlertDialog(
+            onDismissRequest = { duplicate = null },
+            title = { Text(tr("Already in the list")) },
+            text = {
+                Text(
+                    listOf(d.optString("name"), d.optString("url")).filter { it.isNotBlank() }.joinToString("\n"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        duplicate = null
+                        send("overwrite")
+                    }) { Text(tr("Replace")) }
+                    TextButton(onClick = {
+                        duplicate = null
+                        send("add")
+                    }) { Text(tr("Add again")) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { duplicate = null }) { Text(tr("Cancel")) } },
+        )
     }
 }
 
@@ -1656,6 +2035,13 @@ private fun MoveRenameDialog(
     )
 }
 
+
+private fun fmtTimeLeft(seconds: Long): String =
+    when {
+        seconds >= 3600 -> "${seconds / 3600} h left"
+        seconds >= 60 -> "${seconds / 60} min left"
+        else -> "$seconds s left"
+    }
 
 private fun fmtBytes(b: Long): String {
     if (b < 1024) return "$b B"
@@ -1903,6 +2289,7 @@ private fun TorrentSheet(
     }
     if (shareOpen) {
         TorrentShareDialog(
+            initial = json?.optJSONObject("share"),
             onDismiss = { shareOpen = false },
             onSave = { share ->
                 onPatch("torrent_share_limits", share?.toString() ?: "null")
@@ -1961,18 +2348,56 @@ private fun TorrentSheet(
 }
 
 @Composable
-private fun TorrentShareDialog(onDismiss: () -> Unit, onSave: (JSONObject?) -> Unit) {
-    var ratio by remember { mutableStateOf("") }
-    var minutes by remember { mutableStateOf("") }
-    var idle by remember { mutableStateOf("") }
+private fun TorrentShareDialog(initial: JSONObject?, onDismiss: () -> Unit, onSave: (JSONObject?) -> Unit) {
+    fun value(key: String): String =
+        if (initial != null && initial.has(key) && !initial.isNull(key)) initial.optInt(key).takeIf { it > 0 }?.toString().orEmpty() else ""
+    var ratio by remember {
+        mutableStateOf(
+            if (initial != null && initial.has("ratio") && !initial.isNull("ratio") && initial.optInt("ratio") > 0) {
+                String.format(Locale.US, "%.2f", initial.optInt("ratio") / 100.0)
+            } else {
+                ""
+            },
+        )
+    }
+    var minutes by remember { mutableStateOf(value("minutes")) }
+    var idle by remember { mutableStateOf(value("idle_minutes")) }
+    var then by remember {
+        mutableStateOf(
+            initial?.optString("then")?.takeIf { it in listOf("Stop", "Remove", "RemoveWithFiles") } ?: "Stop",
+        )
+    }
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Share limits")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TextField(ratio, { ratio = it }, singleLine = true, placeholder = { Text("Share ratio (e.g. 1.50)") }, modifier = Modifier.fillMaxWidth())
                 TextField(minutes, { minutes = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Minutes sharing") }, modifier = Modifier.fillMaxWidth())
                 TextField(idle, { idle = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Minutes idle") }, modifier = Modifier.fillMaxWidth())
+                Text(tr("When a limit is reached"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                        "Stop" to tr("Stop sharing"),
+                        "Remove" to tr("Remove from list"),
+                        "RemoveWithFiles" to tr("Remove with files"),
+                    ).forEach { (key, label) ->
+                        Surface(
+                            onClick = { then = key },
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (then == key) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -1981,7 +2406,8 @@ private fun TorrentShareDialog(onDismiss: () -> Unit, onSave: (JSONObject?) -> U
                 ratio.replace(',', '.').toDoubleOrNull()?.let { if (it > 0) obj.put("ratio", Math.round(it * 100).toInt()) }
                 minutes.toIntOrNull()?.let { if (it > 0) obj.put("minutes", it) }
                 idle.toIntOrNull()?.let { if (it > 0) obj.put("idle_minutes", it) }
-                onSave(obj.takeIf { it.length() > 1 })
+                if (then != "Stop") obj.put("then", then)
+                onSave(obj.takeIf { it.length() > 0 })
             }) { Text(tr("Save")) }
         },
         dismissButton = {

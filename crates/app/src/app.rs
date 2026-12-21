@@ -12730,7 +12730,7 @@ impl App {
                     "page": item.web_page(),
                     "time_taken": item.time_taken(),
                     "average_speed": item.average_rate().map(crate::model::rate),
-                    "move_refused": item.move_refused().map(crate::i18n::t),
+                    "move_refused": item.move_refused().map(|s| crate::i18n::t(s).to_owned()),
                     "request_editable": crate::properties::Properties::request_editable(item),
                     "connections_live": connections_live,
                     "segments": segments,
@@ -12835,6 +12835,7 @@ impl App {
                     "magnet": magnet,
                     "uploaded": spec.map_or(0, |t| t.uploaded),
                     "seeded_secs": spec.map_or(0, |t| t.seeded_secs),
+                    "share": spec.and_then(|t| t.share),
                     "stats": stats,
                     "files": files,
                     "peers": peers,
@@ -13301,25 +13302,21 @@ impl App {
                         }
                     }
                 }
+                let text = |key: &str| {
+                    patch
+                        .get(key)
+                        .and_then(|v| v.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                };
                 let add = ipc::Command {
                     url: Some(url),
-                    name: patch
-                        .get("name")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned),
-                    dir: patch.get("dir").and_then(|v| v.as_str()).map(str::to_owned),
-                    category: patch
-                        .get("category")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned),
-                    checksum: patch
-                        .get("checksum")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned),
-                    queue: patch
-                        .get("queue")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned),
+                    name: text("name"),
+                    dir: text("dir"),
+                    category: text("category"),
+                    checksum: text("checksum"),
+                    queue: text("queue"),
                     later: patch
                         .get("later")
                         .and_then(|v| v.as_bool())
@@ -26539,6 +26536,131 @@ mod add_checksum_tests {
             app.settings.torrent_share_asked,
             "applied as the phone's page does"
         );
+    }
+
+    /// The Compose properties sheet reads and writes a download's request fields through the
+    /// bridge, and keeps what the sheet didn't change.
+    #[test]
+    fn a_ui_apply_properties_edits_and_keeps_the_rest() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.answer_ui(
+            &ipc::Command {
+                url: Some("http://127.0.0.1:9/a.bin".into()),
+                later: true,
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let id = app.items[0].id;
+        let answer = app.answer_ui(
+            &ipc::Command {
+                action: Some("apply_properties".into()),
+                url: Some(
+                    serde_json::json!({
+                        "id": id,
+                        "description": "note",
+                        "referer": "http://127.0.0.1:9/",
+                        "user_agent": "Test/1",
+                        "headers": [["X-One", "1"]],
+                        "connections": 4,
+                        "proxy": "http://127.0.0.1:8",
+                        "login": ["u", "p"],
+                    })
+                    .to_string(),
+                ),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(!answer.contains("error"), "{answer}");
+        let item = &app.items[0];
+        assert_eq!(item.description, "note");
+        assert_eq!(item.referer.as_deref(), Some("http://127.0.0.1:9/"));
+        assert_eq!(item.own.user_agent.as_deref(), Some("Test/1"));
+        assert_eq!(item.own.headers, vec![("X-One".into(), "1".into())]);
+        assert_eq!(item.own.connections, Some(4));
+        assert_eq!(item.own.proxy.as_deref(), Some("http://127.0.0.1:8"));
+        assert_eq!(item.login, Some(("u".into(), "p".into())));
+        let query = app.answer_ui(
+            &ipc::Command {
+                query: Some("ui_download".into()),
+                ids: vec![id],
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let q: serde_json::Value = serde_json::from_str(&query).unwrap();
+        assert_eq!(q["description"], "note");
+        assert_eq!(q["user_agent"], "Test/1");
+        assert_eq!(q["headers"][0][0], "X-One");
+        assert_eq!(q["connections"], 4);
+    }
+
+    /// Add link's duplicate question: ask reports the existing download without adding; skip
+    /// adds nothing; add goes on with a second row.
+    #[test]
+    fn a_ui_add_link_asks_about_duplicates() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        let one = |duplicate: &str| ipc::Command {
+            action: Some("add_link".into()),
+            url: Some(
+                serde_json::json!({
+                    "url": "http://127.0.0.1:9/a.bin",
+                    "later": true,
+                    "duplicate": duplicate,
+                })
+                .to_string(),
+            ),
+            ..Default::default()
+        };
+        let answer = app.answer_ui(&one("ask"), &ctx);
+        assert!(answer.contains("\"id\""), "{answer}");
+        assert_eq!(app.items.len(), 1);
+        let ask = app.answer_ui(&one("ask"), &ctx);
+        assert!(ask.contains("\"duplicate\""), "{ask}");
+        assert_eq!(app.items.len(), 1);
+        let skip = app.answer_ui(&one("skip"), &ctx);
+        assert!(skip.contains("\"skipped\""), "{skip}");
+        assert_eq!(app.items.len(), 1);
+        let add = app.answer_ui(&one("add"), &ctx);
+        assert!(add.contains("\"id\""), "{add}");
+        assert_eq!(app.items.len(), 2);
+    }
+
+    /// The video-page query is answered before the add path, and `ui_torrent` reports a
+    /// torrent's own share limits (when set).
+    #[test]
+    fn a_ui_torrent_query_reports_share_limits() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.answer_ui(
+            &ipc::Command {
+                url: Some("http://127.0.0.1:9/a.torrent".into()),
+                later: true,
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let id = app.items[0].id;
+        app.items[0].torrent = Some(
+            serde_json::from_str(
+                r#"{"hash":"abc","files":null,"folder":"a","share":{"ratio":150,"minutes":10}}"#,
+            )
+            .unwrap(),
+        );
+        let query = app.answer_ui(
+            &ipc::Command {
+                query: Some("ui_torrent".into()),
+                ids: vec![id],
+                ..Default::default()
+            },
+            &ctx,
+        );
+        let q: serde_json::Value = serde_json::from_str(&query).unwrap();
+        assert_eq!(q["share"]["ratio"], 150);
+        assert_eq!(q["share"]["minutes"], 10);
     }
 }
 
