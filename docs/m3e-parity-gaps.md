@@ -15,6 +15,14 @@ abajo para que no se pierdan.
 - CI Android (`d7599bb`, run 50683993572): core tests, Debug APK full/play,
   smoke Android 14 y 16, phone screens en/de-ar y `Release build (unsigned)` en
   verde. La run completa terminó en `success` (comprobado el 2026-12-20).
+- Probado en el Redmi 9A con el APK final (`c950129` / `328e5b8`):
+  - Helpers: sección “Ayudantes” con estado de yt-dlp/ffmpeg/gallery-dl/node y botón
+    Install, sin el texto `null`.
+  - Add link: carpeta, categorías, checksum y “Add the page's files” visibles;
+    alta correcta desde Share.
+  - Propiedades: menú “Propiedades” en descarga completada, conexiones/velocidad
+    media/tiempo/event log, hoja acotada con botones Pause/Verify/New address/Edit
+    visibles, y diálogo “Edit request” completo.
 - Correcciones importantes de la recta final:
   - parche local de `crash-handler` para no interponer `pthread_create` en
     Android (causaba `SIGABRT` en el primer hilo);
