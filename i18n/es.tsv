@@ -8252,7 +8252,7 @@
 #. the phone's bottom bar: the page of the app's settings
 #. the phone's browser's menu: the browser's settings
 #, machine
-	Settings	Configuración
+	Settings	Ajustes
 #. button in the Options window
 #. button: opens the DNS's details (how it's asked, its servers, a test)
 #. the trailing ... means it opens a window: keep it
@@ -13404,7 +13404,7 @@ extension	Server not reached	Servidor no alcanzado
 #. text in the browser extension
 #. tab in the toolbar button's popup: the extension's settings; noun, short
 #, machine
-extension	Settings	Configuración
+extension	Settings	Ajustes
 #. text in the browser extension
 #. command in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): opens the system's share sheet for the file
 #. the trailing ... means it is still going on: keep it
@@ -14683,3 +14683,149 @@ unit	{n} MB/sec	{n} MB/s
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} Mbit/s	{n} Mbit/s
+	Appearance	Apariencia
+	Browser & network	Navegador y red
+	Privacy & accounts	Privacidad y cuentas
+	Data & app	Datos y app
+	Show desktop settings	Mostrar ajustes de escritorio
+	A time as HH:MM or HH:MM:SS	Una hora como HH:MM o HH:MM:SS
+	API token	Token de API
+	Add a link or share one to start downloading.	Añade un vínculo o comparte uno para empezar a descargar.
+	Add a link to start a queue.	Añade un vínculo para crear una cola.
+	Add login	Añadir inicio de sesión
+	Apply	Aplicar
+	Change folder	Cambiar carpeta
+	Choose a folder	Elegir carpeta
+	Copy settings as text	Copiar ajustes como texto
+	Delete login	Eliminar inicio de sesión
+	Delete rule	Eliminar regla
+	Download file-host links through these accounts	Descargar enlaces de servidores de archivos con estas cuentas
+	Downloading now	Descargando ahora
+	Exact alarms aren't allowed: the queue may start late.	Las alarmas exactas no están permitidas: la cola puede iniciarse tarde.
+	From clipboard	Desde el portapapeles
+	HH:MM or HH:MM:SS	HH:MM o HH:MM:SS
+	Import text file	Importar archivo de texto
+	In this queue	En esta cola
+	Install	Instalar
+	Installing…	Instalando…
+	License	Licencia
+	More actions for {name}	Más acciones para {name}
+	Move to {queue}	Mover a {queue}
+	No downloads in this queue. In Add link, choose Download later and this queue.	No hay descargas en esta cola. En Añadir vínculo, elige Descargar más tarde y esta cola.
+	No downloads match	Ninguna descarga coincide
+	No queues yet	Aún no hay colas
+	No settings found	No se encontraron ajustes
+	Number of connections	Número de conexiones
+	Open .torrent file	Abrir archivo .torrent
+	Paste settings from text	Pegar ajustes desde texto
+	Pure black (AMOLED)	Negro puro (AMOLED)
+	Queue name	Nombre de la cola
+	Remove account	Eliminar cuenta
+	Remove certificate	Eliminar certificado
+	Remove this certificate?	¿Eliminar este certificado?
+	Search settings	Buscar ajustes
+	Server (e.g. *.example.com)	Servidor (p. ej. *.example.com)
+	Sign in with token	Iniciar sesión con token
+	Sort downloads	Ordenar descargas
+	Start {name}	Iniciar {name}
+	The site will be asked about its certificate again.	Se volverá a preguntar al sitio por su certificado.
+	This isn't a settings file.	Este no es un archivo de ajustes.
+	This replaces the app's current settings with the imported ones.	Esto reemplaza los ajustes actuales de la aplicación por los importados.
+	Type the NextDNS configuration ID.	Escribe el ID de configuración de NextDNS.
+	Type the server's https:// address.	Escribe la dirección https:// del servidor.
+	User name	Nombre de usuario
+	Version	Versión
+	{name} leaves this queue. It stays in Downloads, where you can start it yourself.	{name} sale de esta cola. Se queda en Descargas, donde puedes iniciarla.
+	{n} downloads	{n} descargas
+	{n} downloads selected	{n} descargas seleccionadas
+	{n} paused	{n} pausadas
+	{n} queued	{n} en cola
+	{n} running	{n} en ejecución
+	{n} selected	{n} seleccionadas
+	7-Zip path	Ruta de 7-Zip
+	Add files of a page	Añadir archivos de una página
+	Add public trackers	Añadir rastreadores públicos
+	Advanced integration	Integración avanzada
+	Audio language	Idioma del audio
+	Change folder on the last download	Cambiar carpeta en la última descarga
+	Check for updates weekly	Buscar actualizaciones semanalmente
+	Check links when they arrive	Comprobar enlaces al llegar
+	Close to the notification area	Cerrar al área de notificación
+	Create a folder per torrent	Crear una carpeta por torrent
+	DNS	DNS
+	DNS fallback	Reserva de DNS
+	DNS over TLS name	Nombre DNS sobre TLS
+	Delete archive after extraction	Eliminar archivo tras extraer
+	Delete files on the phone too	Eliminar también los archivos del teléfono
+	Delete finished files permanently	Eliminar archivos terminados definitivamente
+	Delete unfinished files with the download	Eliminar archivos sin terminar con la descarga
+	Detailed progress	Progreso detallado
+	Double-click opens the download	Doble clic abre la descarga
+	Download limit (MB)	Límite de descarga (MB)
+	Every (hours)	Cada (horas)
+	Exit when all downloads finish	Salir cuando terminen todas las descargas
+	Extract archives when downloads complete	Extraer archivos al completar las descargas
+	Extract in place	Extraer en el mismo lugar
+	FTP proxy	Proxy FTP
+	HTTP proxy	Proxy HTTP
+	HTTPS proxy	Proxy HTTPS
+	Hold pop-ups while full-screen	Retener ventanas emergentes en pantalla completa
+	Host	Host
+	Keep sharing after downloads finish	Seguir compartiendo al terminar las descargas
+	Limit all downloads together	Limitar todas las descargas juntas
+	Limit only while active	Limitar solo mientras está activo
+	Limit upload speed	Limitar velocidad de subida
+	Local peer discovery	Descubrimiento local de pares
+	Mark downloaded files	Marcar archivos descargados
+	Minimized progress window	Ventana de progreso minimizada
+	NextDNS configuration ID	ID de configuración de NextDNS
+	One folder for all downloads	Una carpeta para todas las descargas
+	Only add new downloads to a queue	Añadir solo descargas nuevas a una cola
+	Passive FTP	FTP pasivo
+	Pause on metered networks	Pausar en redes de datos móviles
+	Proxy mode	Modo de proxy
+	Proxy password	Contraseña del proxy
+	Quiet torrent watch folder	Silenciar carpeta de vigilancia de torrents
+	Record download statistics	Registrar estadísticas de descargas
+	Resolve DNS through the proxy	Resolver DNS a través del proxy
+	Retries for failed downloads	Reintentos para descargas fallidas
+	Set creation date	Establecer fecha de creación
+	Share ratio (%)	Proporción de compartición (%)
+	Show Download complete dialog	Mostrar diálogo de descarga completada
+	Show download progress window	Mostrar ventana de progreso de descargas
+	Speed limit (KB/s)	Límite de velocidad (KB/s)
+	Stack download windows	Apilar ventanas de descarga
+	Start with the system	Iniciar con el sistema
+	Stop after (minutes)	Detener después de (minutos)
+	Stop after (seeds)	Detener después de (semillas)
+	Stop after a time	Detener después de un tiempo
+	Stop after seeds	Detener después de semillas
+	Stop at share ratio	Detener en proporción de compartición
+	Stop idle torrents	Detener torrents inactivos
+	Subfolder depth	Profundidad de subcarpetas
+	Test archives after download	Probar archivos tras descargar
+	Test archives larger than (GB)	Probar archivos mayores de (GB)
+	Thumbnail as audio cover	Miniatura como carátula de audio
+	Total speed limit (KB/s)	Límite de velocidad total (KB/s)
+	Tray panel on click	Panel de bandeja al hacer clic
+	Turn on limiter at startup	Activar limitador al iniciar
+	Upload limit (KB/s)	Límite de subida (KB/s)
+	Use proxy for torrents	Usar proxy para torrents
+	Use proxy from browser request	Usar proxy de la petición del navegador
+	Use yt-dlp config	Usar configuración de yt-dlp
+	Video download panel	Panel de descarga de vídeo
+	uTP connections	Conexiones uTP
+	Android notification settings	Ajustes de notificaciones de Android
+	Server exceptions	Excepciones de servidor
+	System	Sistema
+	Delete {n} downloads?	¿Eliminar {n} descargas?
+	{n} downloading	{n} descargando
+	{n} waiting	{n} en espera
+	Mon	Lun
+	Tue	Mar
+	Wed	Mié
+	Thu	Jue
+	Fri	Vie
+	Sat	Sáb
+	Sun	Dom
+	Move to folder (optional)	Mover a carpeta (opcional)

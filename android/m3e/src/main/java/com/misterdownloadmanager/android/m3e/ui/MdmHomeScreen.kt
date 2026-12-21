@@ -120,8 +120,9 @@ fun MdmHomeScreen(
                 modifier =
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
-                        .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (state.allDone) {
                     IdleCard(onAddLink = onAddLink)
@@ -129,8 +130,7 @@ fun MdmHomeScreen(
                     DownloadingCard(state = state, onPauseAll = onPauseAll)
                 }
                 CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
-                Box(modifier = Modifier.padding(bottom = 20.dp)) { FactsSection(state = state) }
-                Spacer(Modifier.height(MdmFabClearance))
+                FactsSection(state = state)
             }
         }
     }
@@ -195,18 +195,18 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "${state.running} running".ltrIsolated(),
+                        tr("{n} running").replace("{n}", state.running.toString()).ltrIsolated(),
                         style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                     )
                     if (state.paused > 0) {
                         Text(
-                            "${state.paused} paused".ltrIsolated(),
+                            tr("{n} paused").replace("{n}", state.paused.toString()).ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
                     if (state.waitingInQueue > 0) {
                         Text(
-                            "${state.waitingInQueue} queued".ltrIsolated(),
+                            tr("{n} queued").replace("{n}", state.waitingInQueue.toString()).ltrIsolated(),
                             style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         )
                     }
@@ -277,7 +277,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 MaterialShapes.Cookie6Sided,
             ),
         )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr("Downloads"),
             style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
@@ -328,8 +328,8 @@ private fun FactsSection(state: MdmHomeState) {
         listOf(
             MdmFact(tr("Free space"), state.freeSpace),
             MdmFact(tr("Connection"), state.connection),
-            MdmFact(tr("Next run"), state.nextRun),
-            MdmFact(tr("Upload"), state.upload),
+            MdmFact(tr("Next run"), tr(state.nextRun)),
+            MdmFact(tr("Upload"), tr(state.upload)),
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -337,8 +337,8 @@ private fun FactsSection(state: MdmHomeState) {
         color = colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (pair in facts.chunked(2)) {
                 Row(

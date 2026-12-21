@@ -80,8 +80,10 @@ private fun startAtArray(time: String?): Any {
     return JSONArray().put(h).put(m).put(s)
 }
 
+@Composable
 private fun queueLine(q: MdmQueue): String {
-    val base = if (q.stateLine.isNotBlank()) q.stateLine else "${q.count} " + if (q.count == 1) "download" else "downloads"
+    val count = tr("{n} downloads").replace("{n}", q.count.toString())
+    val base = if (q.stateLine.isNotBlank()) q.stateLine else count
     val sched =
         when {
             q.startAt != null && q.days.all { it } -> " · $base · ${q.startAt}"
@@ -90,6 +92,11 @@ private fun queueLine(q: MdmQueue): String {
         }
     return if (sched.startsWith(" · ")) sched.removePrefix(" · ") else sched
 }
+
+@Composable
+private fun queueDisplayName(q: MdmQueue): String =
+    if (q.builtin || q.name == "Main download queue" || q.name == "Synchronization queue") tr(q.name)
+    else q.name
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -195,7 +202,7 @@ fun MdmQueuesScreen(
                 TextField(
                     value = newQueueName,
                     onValueChange = { newQueueName = it },
-                    placeholder = { Text("Queue name") },
+                    placeholder = { Text(tr("Queue name")) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors =
@@ -234,7 +241,7 @@ fun MdmQueuesScreen(
         AlertDialog(
             onDismissRequest = { deleteAsk = null },
             title = { Text(tr("Delete queue")) },
-            text = { Text("Delete the queue \"${q.name}\"? Its downloads stay in the list.") },
+            text = { Text(tr("Delete the queue \"{queue}\"? Its downloads stay in the list.").replace("{queue}", q.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -253,9 +260,9 @@ fun MdmQueuesScreen(
 private fun EmptyQueues(onAddLink: () -> Unit) {
     MdmEmptyState(
         icon = R.drawable.glyph_queues,
-        title = "No queues yet",
-        subtitle = "Add a link to start a queue.",
-        buttonLabel = "Add link",
+        title = tr("No queues yet"),
+        subtitle = tr("Add a link to start a queue."),
+        buttonLabel = tr("Add link"),
         onButtonClick = onAddLink,
     )
 }
@@ -294,7 +301,7 @@ private fun QueueCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(queue.name, style = MaterialTheme.typography.titleMedium)
+            Text(queueDisplayName(queue), style = MaterialTheme.typography.titleMedium)
             Text(
                 queueLine(queue).ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
@@ -307,7 +314,7 @@ private fun QueueCard(
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painterResource(R.drawable.glyph_trash),
-                    contentDescription = "Delete queue",
+                    contentDescription = tr("Delete queue"),
                     tint = colors.error,
                     modifier = Modifier.size(18.dp),
                 )
@@ -324,7 +331,13 @@ private fun QueueCard(
             Button(
                 onClick = onStart,
                 enabled = queue.count > 0,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                        disabledContainerColor = colors.onSurface.copy(alpha = 0.12f),
+                        disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
+                    ),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
             ) { Text(tr("Start")) }
@@ -354,7 +367,7 @@ private fun QueuePage(
     var retriesOpen by remember { mutableStateOf(false) }
     var doneOpen by remember { mutableStateOf(false) }
     var removeAsk by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    MdmShell(tab = MdmTab.Queues, onTab = onTab, back = onBack, screenTitle = queue.name) { inner ->
+    MdmShell(tab = MdmTab.Queues, onTab = onTab, back = onBack, screenTitle = queueDisplayName(queue)) { inner ->
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -369,7 +382,7 @@ private fun QueuePage(
                 Spacer(Modifier.height(4.dp))
                 MdmCompactCard {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(if (queue.running) "Running" else "Not running", style = MaterialTheme.typography.titleMedium)
+                        Text(tr(if (queue.running) "Running" else "Not running"), style = MaterialTheme.typography.titleMedium)
                         if (queue.stateLine.isNotBlank()) {
                             Text(queue.stateLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
@@ -377,23 +390,33 @@ private fun QueuePage(
                     if (queue.running) {
                         OutlinedButton(onClick = onStop) { Text(tr("Stop")) }
                     } else {
-                        Button(onClick = onStart, enabled = queue.count > 0) { Text(tr("Start now")) }
+                        Button(
+                            onClick = onStart,
+                            enabled = queue.count > 0,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = colors.primary,
+                                    contentColor = colors.onPrimary,
+                                    disabledContainerColor = colors.onSurface.copy(alpha = 0.12f),
+                                    disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
+                                ),
+                        ) { Text(tr("Start now")) }
                     }
                 }
                 if (!builtin) {
-                    QueueRow("Rename", onClick = { renameOpen = true })
+                    QueueRow(tr("Rename"), onClick = { renameOpen = true })
                 }
-                QueueSwitchRow("Synchronization queue", queue.sync) { on ->
+                QueueSwitchRow(tr("Synchronization queue"), queue.sync) { on ->
                     onUpdate(JSONObject().put("sync", on).toString())
                 }
-                SectionLabel("Schedule")
-                QueueSwitchRow("Start at a set time", queue.startAt != null) { on ->
+                SectionLabel(tr("Schedule"))
+                QueueSwitchRow(tr("Start at a set time"), queue.startAt != null) { on ->
                     if (on) timeAsk = Triple(true, "23:00", false) else onUpdate(JSONObject().put("schedule", JSONObject().put("start_at", JSONObject.NULL)).toString())
                 }
                 queue.startAt?.let { at ->
-                    QueueRow("Start time", value = at, onClick = { timeAsk = Triple(true, at, false) })
+                    QueueRow(tr("Start time"), value = at, onClick = { timeAsk = Triple(true, at, false) })
                     val order = listOf(1, 2, 3, 4, 5, 6, 0)
-                    val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                    val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         order.forEachIndexed { k, day ->
                             val on = queue.days.getOrElse(day) { true }
@@ -411,13 +434,13 @@ private fun QueuePage(
                         }
                     }
                 }
-                QueueSwitchRow("Stop at a set time", queue.stopAt != null) { on ->
+                QueueSwitchRow(tr("Stop at a set time"), queue.stopAt != null) { on ->
                     if (on) timeAsk = Triple(false, "07:30", false) else onUpdate(JSONObject().put("schedule", JSONObject().put("stop_at", JSONObject.NULL)).toString())
                 }
                 queue.stopAt?.let { at ->
-                    QueueRow("Stop time", value = at, onClick = { timeAsk = Triple(false, at, false) })
+                    QueueRow(tr("Stop time"), value = at, onClick = { timeAsk = Triple(false, at, false) })
                 }
-                QueueSwitchRow("Start when the app starts", queue.startOnStartup) { on ->
+                QueueSwitchRow(tr("Start when the app starts"), queue.startOnStartup) { on ->
                     onUpdate(JSONObject().put("schedule", JSONObject().put("start_on_startup", on)).toString())
                 }
                 if (!exactAlarmsAllowed && (queue.startAt != null || queue.stopAt != null)) {
@@ -432,22 +455,22 @@ private fun QueuePage(
                         TextButton(onClick = onAllowExactAlarms) { Text(tr("Allow")) }
                     }
                 }
-                SectionLabel("Downloading")
-                QueueRow("Downloads at the same time", value = queue.filesAtOnce.toString(), onClick = { atOnceOpen = true })
+                SectionLabel(tr("Downloading"))
+                QueueRow(tr("Downloads at the same time"), value = queue.filesAtOnce.toString(), onClick = { atOnceOpen = true })
                 QueueRow(
-                    "Tries for a failed download",
-                    value = queue.retries?.toString() ?: "Until it works",
+                    tr("Tries for a failed download"),
+                    value = queue.retries?.toString() ?: tr("Until it works"),
                     onClick = { retriesOpen = true },
                 )
                 QueueRow(
-                    "When the queue is done",
-                    value = if (queue.exitWhenDone) "Close the app" else "Nothing",
+                    tr("When the queue is done"),
+                    value = tr(if (queue.exitWhenDone) "Close the app" else "Nothing"),
                     onClick = { doneOpen = true },
                 )
-                SectionLabel("In this queue (${queue.count})")
+                SectionLabel("${tr("In this queue")} (${queue.count})")
                 if (queue.items.isEmpty()) {
                     Text(
-                        "No downloads in this queue. In Add link, choose Download later and this queue.",
+                        tr("No downloads in this queue. In Add link, choose Download later and this queue."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -462,13 +485,13 @@ private fun QueuePage(
                                 Text(name, style = MaterialTheme.typography.bodyLarge)
                                 if (state.isNotBlank()) Text(state, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             }
-                            Icon(painterResource(R.drawable.glyph_close), contentDescription = "Remove from queue", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(painterResource(R.drawable.glyph_close), contentDescription = tr("Remove from queue"), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
                 if (!builtin) {
                     Spacer(Modifier.height(8.dp))
-                    QueueRow("Delete queue", danger = true, onClick = onDelete)
+                    QueueRow(tr("Delete queue"), danger = true, onClick = onDelete)
                 }
                 Spacer(Modifier.height(MdmFabClearance))
             }
@@ -498,10 +521,10 @@ private fun QueuePage(
         val ok = Regex("^([01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$").matches(text.trim())
         AlertDialog(
             onDismissRequest = { timeAsk = null },
-            title = { Text(if (start) "Start time" else "Stop time") },
+            title = { Text(tr(if (start) "Start time" else "Stop time")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextField(text, { text = it; bad = false }, singleLine = true, placeholder = { Text("HH:MM or HH:MM:SS") })
+                    TextField(text, { text = it; bad = false }, singleLine = true, placeholder = { Text(tr("HH:MM or HH:MM:SS")) })
                     if (bad) Text(tr("A time as HH:MM or HH:MM:SS"), color = colors.error, style = MaterialTheme.typography.bodySmall)
                 }
             },
@@ -542,8 +565,8 @@ private fun QueuePage(
     if (retriesOpen) {
         val options = listOf<Int?>(null, 1, 3, 5, 10)
         ChoiceDialog(
-            title = "Tries for a failed download",
-            options = options.map { it?.toString() ?: "Until it works" },
+            title = tr("Tries for a failed download"),
+            options = options.map { it?.toString() ?: tr("Until it works") },
             selected = options.indexOf(queue.retries).coerceAtLeast(0),
             onDismiss = { retriesOpen = false },
             onPick = { i ->
@@ -556,8 +579,8 @@ private fun QueuePage(
     }
     if (doneOpen) {
         ChoiceDialog(
-            title = "When the queue is done",
-            options = listOf("Nothing", "Close the app"),
+            title = tr("When the queue is done"),
+            options = listOf(tr("Nothing"), tr("Close the app")),
             selected = if (queue.exitWhenDone) 1 else 0,
             onDismiss = { doneOpen = false },
             onPick = { i ->
@@ -570,7 +593,7 @@ private fun QueuePage(
         AlertDialog(
             onDismissRequest = { removeAsk = null },
             title = { Text(tr("Stop waiting in this queue?")) },
-            text = { Text("$name leaves this queue. It stays in Downloads, where you can start it yourself.") },
+            text = { Text(tr("{name} leaves this queue. It stays in Downloads, where you can start it yourself.").replace("{name}", name)) },
             confirmButton = {
                 TextButton(onClick = { onRemoveMember(id); removeAsk = null }) { Text(tr("Remove from queue")) }
             },

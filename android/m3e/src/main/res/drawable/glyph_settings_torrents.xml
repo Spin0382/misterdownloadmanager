@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings section icon: 24-unit outline grid, 2-unit round strokes. Tinted where it is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,5a2,2 0 1,0 0,4a2,2 0 1,0 0,-4M5,18a2,2 0 1,0 0,4a2,2 0 1,0 0,-4M19,18a2,2 0 1,0 0,4a2,2 0 1,0 0,-4M10.4,8.7L6.6,16.3M13.6,8.7L17.4,16.3M7,20H17"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

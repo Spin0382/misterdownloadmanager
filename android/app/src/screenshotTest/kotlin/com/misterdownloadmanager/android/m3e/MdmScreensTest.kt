@@ -1,6 +1,8 @@
 package com.misterdownloadmanager.android.m3e
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
@@ -14,6 +16,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsSection
+import com.misterdownloadmanager.android.m3e.ui.MdmStrings
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
@@ -49,6 +52,69 @@ private fun sampleDownloads(): List<MdmDownload> =
             detail = "Not enough free space",
         ),
     )
+
+
+private const val SPANISH_PREVIEW_TSV =
+    "\tHome\tInicio\n" +
+        "\tDownloads\tDescargas\n" +
+        "\tBrowser\tNavegador\n" +
+        "\tQueues\tColas\n" +
+        "\tSettings\tAjustes\n" +
+        "\tDownloading now\tDescargando ahora\n" +
+        "\t{n} running\t{n} en ejecución\n" +
+        "\t{n} paused\t{n} pausadas\n" +
+        "\t{n} queued\t{n} en cola\n" +
+        "\tPause all\tPausar todo\n" +
+        "\tUnfinished\tIncompletas\n" +
+        "\tFinished\tCompletadas\n" +
+        "\tFailed\tError\n" +
+        "\tFree space\tEspacio libre\n" +
+        "\tConnection\tConexión\n" +
+        "\tNext run\tPróxima ejecución\n" +
+        "\tUpload\tSubida\n" +
+        "\tNone\tNinguno\n" +
+        "\tGeneral\tGeneral\n" +
+        "\tBrowser & network\tNavegador y red\n" +
+        "\tPrivacy & accounts\tPrivacidad y cuentas\n" +
+        "\tData & app\tDatos y app\n" +
+        "\tConnection\tConexión\n" +
+        "\tTorrents\tTorrents\n" +
+        "\tVideos\tVídeos\n" +
+        "\tHelpers\tAyudantes\n" +
+        "\tArchives\tArchivos\n" +
+        "\tLink grabber\tCapturador de enlaces\n" +
+        "\tBrowser\tNavegador\n" +
+        "\tNotifications\tNotificaciones\n" +
+        "\tAppearance\tApariencia\n" +
+        "\tLanguage\tIdioma\n" +
+        "\tProxy / Socks\tProxy/Socks\n" +
+        "\tSite logins\tInicios de sesión de sitios\n" +
+        "\tAccounts\tCuentas\n" +
+        "\tSite rules\tReglas de sitio\n" +
+        "\tAllowed certificates\tCertificados permitidos\n" +
+        "\tExport and import\tExportar e importar\n" +
+        "\tAbout\tAcerca de\n" +
+        "\tSearch settings\tBuscar ajustes\n" +
+        "\tShow desktop settings\tMostrar ajustes de escritorio\n" +
+        "\tAll\tTodo\n" +
+        "\tDownloading\tDescargando\n" +
+        "\tSearch downloads\tBuscar descargas\n" +
+        "\tNo downloads yet\tAún no hay descargas\n" +
+        "\tAdd link\tAñadir vínculo\n" +
+        "\tSort downloads\tOrdenar descargas\n"
+
+@Composable
+private fun SpanishStrings(content: @Composable () -> Unit) {
+    val before = remember { MdmStrings.map to MdmStrings.rtl }
+    if (MdmStrings.map["Settings"] != "Ajustes") MdmStrings.load(SPANISH_PREVIEW_TSV, false)
+    DisposableEffect(Unit) {
+        onDispose {
+            MdmStrings.map = before.first
+            MdmStrings.rtl = before.second
+        }
+    }
+    content()
+}
 
 @PreviewTest
 @Preview(name = "Home light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
@@ -175,5 +241,57 @@ fun SettingsDarkPreview() {
 fun SettingsDownloadsPreview() {
     MdmTheme(dark = false) {
         MdmSettingsScreen(startSection = MdmSettingsSection.Downloads)
+    }
+}
+
+@PreviewTest
+@Preview(name = "Home Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun HomeSpanishPreview() {
+    SpanishStrings { MdmTheme(dark = true) { MdmHomeScreen(state = sampleHome()) } }
+}
+
+@PreviewTest
+@Preview(name = "Settings Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsSpanishPreview() {
+    SpanishStrings { MdmTheme(dark = true) { MdmSettingsScreen() } }
+}
+
+@PreviewTest
+@Preview(name = "Settings General", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsGeneralPreview() {
+    SpanishStrings {
+        MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.General) }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Downloads Spanish long error", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun DownloadsSpanishPreview() {
+    SpanishStrings {
+        MdmTheme(dark = true) {
+            MdmDownloadsScreen(
+                items =
+                    listOf(
+                        MdmDownload(
+                            id = 1,
+                            name = "a.bin",
+                            status = MdmDownloadStatus.Failed,
+                            detail =
+                                "No se pudo encontrar invalid.invalid (failed to lookup address information: No address associated with hostname)",
+                        ),
+                        MdmDownload(
+                            id = 2,
+                            name = "ubuntu-24.04.2-desktop-amd64.iso",
+                            status = MdmDownloadStatus.Active,
+                            detail = "4.2 MB/s, 3 min left",
+                            progress = 0.62f,
+                        ),
+                    )
+            )
+        }
     }
 }

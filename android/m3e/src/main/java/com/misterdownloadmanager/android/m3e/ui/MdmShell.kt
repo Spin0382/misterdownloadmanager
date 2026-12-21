@@ -126,7 +126,7 @@ fun MdmShell(
                         IconButton(onClick = back) {
                             Icon(
                                 painterResource(R.drawable.glyph_back),
-                                contentDescription = "Back",
+                                contentDescription = tr("Back"),
                             )
                         }
                     }
@@ -168,36 +168,36 @@ fun MdmShell(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (addExpanded && hasMenu) {
-                        MdmFabMenuAction("Add link", R.drawable.glyph_add) {
+                        MdmFabMenuAction(tr("Add link"), R.drawable.glyph_add) {
                             addExpanded = false
                             onAddLink()
                         }
                         if (onAddClipboard != null) {
-                            MdmFabMenuAction("From clipboard", R.drawable.glyph_share) {
+                            MdmFabMenuAction(tr("From clipboard"), R.drawable.glyph_share) {
                                 addExpanded = false
                                 onAddClipboard()
                             }
                         }
                         if (onImportFile != null) {
-                            MdmFabMenuAction("Import text file", R.drawable.glyph_folder) {
+                            MdmFabMenuAction(tr("Import text file"), R.drawable.glyph_folder) {
                                 addExpanded = false
                                 onImportFile()
                             }
                         }
                         if (onBatch != null) {
-                            MdmFabMenuAction("Batch download", R.drawable.glyph_download) {
+                            MdmFabMenuAction(tr("Batch download"), R.drawable.glyph_download) {
                                 addExpanded = false
                                 onBatch()
                             }
                         }
                         if (onLinkGrabber != null) {
-                            MdmFabMenuAction("Link grabber", R.drawable.glyph_globe) {
+                            MdmFabMenuAction(tr("Link grabber"), R.drawable.glyph_globe) {
                                 addExpanded = false
                                 onLinkGrabber()
                             }
                         }
                         if (onAddTorrent != null) {
-                            MdmFabMenuAction("Open .torrent file", R.drawable.glyph_folder) {
+                            MdmFabMenuAction(tr("Open .torrent file"), R.drawable.glyph_folder) {
                                 addExpanded = false
                                 onAddTorrent()
                             }
@@ -211,7 +211,7 @@ fun MdmShell(
                     ) {
                         Icon(
                             painterResource(if (addExpanded) R.drawable.glyph_close else R.drawable.glyph_add),
-                            contentDescription = if (addExpanded) "Close menu" else "Add link",
+                            contentDescription = tr(if (addExpanded) "Close menu" else "Add link"),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -372,14 +372,13 @@ private fun MdmFloatingNavItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val label = tr(item.source)
-    // Adaptive cap: longer labels (Downloads) stay at base size so they never ellipsize even at
-    // large system font scales; shorter ones may grow slightly.
+    // Compact caption, constrained to its cell so it ellipsizes instead of ever being clipped.
     val fontScale = LocalDensity.current.fontScale
     val long = label.length > 7
-    val labelScale = min(fontScale, if (long) 1.0f else 1.15f)
-    val baseSize = if (long) 8.2f else 9.8f
+    val labelScale = min(fontScale, if (long) 1.0f else 1.12f)
+    val baseSize = if (long) 8.4f else 9.6f
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow(width = if (long) 58f else 75f).let {
+        MaterialTheme.typography.labelSmall.mdmNarrow(width = 72f).let {
             it.copy(
                 fontSize = (baseSize * labelScale / fontScale).sp,
                 lineHeight = ((baseSize + 2f) * labelScale / fontScale).sp,
@@ -399,15 +398,17 @@ private fun MdmFloatingNavItem(
             label = "navItemContent",
         )
     Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
     ) {
         Column(
             modifier =
-                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                Modifier.fillMaxWidth()
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .padding(horizontal = 1.dp, vertical = 8.dp),
+                    .padding(horizontal = 2.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -423,12 +424,13 @@ private fun MdmFloatingNavItem(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
-/** The browser stands proud of the bar in the tertiary tone, a size larger than its neighbours. */
+/** The browser stands proud of the bar in the tertiary tone; icon only so its label never clips. */
 @Composable
 private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
     Surface(
@@ -439,25 +441,11 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onTertiary,
         shadowElevation = 6.dp,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(item.icon),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
-                tr(item.source),
-                style =
-                    MaterialTheme.typography.labelSmall.mdmNarrow().copy(
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                    ),
-                maxLines = 1,
-                softWrap = false,
+                contentDescription = tr(item.source),
+                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -486,7 +474,7 @@ fun MdmNoticeBar(
             }
             if (onDismiss != null) {
                 IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Dismiss", modifier = Modifier.size(16.dp))
+                    Icon(painterResource(R.drawable.glyph_close), contentDescription = tr("Dismiss"), modifier = Modifier.size(16.dp))
                 }
             }
         }

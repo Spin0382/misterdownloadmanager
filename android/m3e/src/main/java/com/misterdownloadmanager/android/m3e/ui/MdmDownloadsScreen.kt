@@ -83,6 +83,17 @@ data class MdmDownload(
 
 private val MdmFilters = listOf("All", "Downloading", "Unfinished", "Finished", "Failed")
 
+private val MdmSortOptions =
+    listOf(
+        "added" to "Order added",
+        "name_az" to "Name (A to Z)",
+        "name_za" to "Name (Z to A)",
+        "largest" to "Largest first",
+        "smallest" to "Smallest first",
+        "fastest" to "Fastest first",
+        "status" to "Status",
+    )
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MdmDownloadsScreen(
@@ -112,7 +123,7 @@ fun MdmDownloadsScreen(
     notice: (@Composable () -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf("Order added") }
+    var sort by rememberSaveable { mutableStateOf("added") }
     var selecting by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var deleteAsk by remember { mutableStateOf<List<MdmDownload>?>(null) }
@@ -140,18 +151,18 @@ fun MdmDownloadsScreen(
             }
             .let { list ->
                 when (sort) {
-                    "Name (A to Z)" -> list.sortedBy { it.name.lowercase() }
-                    "Name (Z to A)" -> list.sortedByDescending { it.name.lowercase() }
-                    "Largest first" -> list.sortedByDescending { it.size }
-                    "Smallest first" -> list.sortedBy { it.size }
-                    "Fastest first" -> list.sortedByDescending { it.speed }
-                    "Status" -> list.sortedBy { it.status.ordinal }
+                    "name_az" -> list.sortedBy { it.name.lowercase() }
+                    "name_za" -> list.sortedByDescending { it.name.lowercase() }
+                    "largest" -> list.sortedByDescending { it.size }
+                    "smallest" -> list.sortedBy { it.size }
+                    "fastest" -> list.sortedByDescending { it.speed }
+                    "status" -> list.sortedBy { it.status.ordinal }
                     else -> list
                 }
             }
     val pickedIds = picked.toList()
     val pickedItems = items.filter { it.id in picked }
-    val chipFilters: List<Pair<String, String>> =
+    val chipFilters: List<Triple<String, String, Int>> =
         buildList {
             addAll(
                 MdmFilters.map { f ->
@@ -163,12 +174,12 @@ fun MdmDownloadsScreen(
                             "Finished" -> items.count { it.status == MdmDownloadStatus.Done }
                             else -> items.count { it.status == MdmDownloadStatus.Failed }
                         }
-                    f to "$f ($n)"
+                    Triple(f, f, n)
                 },
             )
             categories.forEach { (key, name) ->
                 val n = items.count { it.category == key }
-                if (n > 0 || selectedFilter == "cat:$key") add("cat:$key" to "$name ($n)")
+                if (n > 0 || selectedFilter == "cat:$key") add(Triple("cat:$key", name, n))
             }
         }
     MdmShell(
@@ -182,7 +193,7 @@ fun MdmDownloadsScreen(
         onLinkGrabber = if (items.isEmpty() || selecting) null else onLinkGrabber,
         onAddTorrent = if (items.isEmpty() || selecting) null else onAddTorrent,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
-        screenTitle = if (selecting) "${picked.size} selected" else null,
+        screenTitle = if (selecting) tr("{n} selected").replace("{n}", picked.size.toString()) else null,
         bottomBar =
             if (selecting) {
                 {
@@ -226,13 +237,13 @@ fun MdmDownloadsScreen(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    chipFilters.forEach { (key, label) ->
+                    chipFilters.forEach { (key, name, count) ->
                         FilterChip(
                             selected = key == selectedFilter,
                             onClick = { onFilterChange(key) },
                             label = {
                                 Text(
-                                    tr(label),
+                                    "${tr(name)} ($count)",
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     softWrap = false,
@@ -302,20 +313,40 @@ fun MdmDownloadsScreen(
                         IconButton(onClick = { sortOpen = true }) {
                             Icon(
                                 painterResource(R.drawable.glyph_sliders),
-                                contentDescription = "Sort downloads",
+                                contentDescription = tr("Sort downloads"),
                                 tint = colors.onSurfaceVariant,
                             )
                         }
                         DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                                listOf("Order added", "Name (A to Z)", "Name (Z to A)", "Largest first", "Smallest first", "Fastest first", "Status")
-                                    .forEachIndexed { i, option ->
-                                        DropdownMenuItem(
-                                            onClick = { sort = option; sortOpen = false },
-                                            text = { Text(option) },
-                                            shape = MenuDefaults.itemShape(i, 7).shape,
-                                        )
-                                    }
+                            DropdownMenuGroup(
+                                shapes =
+                                    MenuDefaults.groupShape(0, 1).copy(
+                                        shape = RoundedCornerShape(16.dp),
+                                        inactiveShape = RoundedCornerShape(16.dp),
+                                    )
+                            ) {
+                                MdmSortOptions.forEachIndexed { i, (key, label) ->
+                                    val chosen = sort == key
+                                    DropdownMenuItem(
+                                        onClick = { sort = key; sortOpen = false },
+                                        text = { Text(tr(label)) },
+                                        leadingIcon = {
+                                            Box(
+                                                modifier = Modifier.size(20.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (chosen) {
+                                                    Icon(
+                                                        painterResource(R.drawable.glyph_check),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
+                                    )
+                                }
                             }
                         }
                     }
@@ -324,15 +355,15 @@ fun MdmDownloadsScreen(
                 if (items.isEmpty()) {
                     MdmEmptyState(
                         icon = R.drawable.glyph_download,
-                        title = "No downloads",
-                        subtitle = "Add a link or share one to start downloading.",
-                        buttonLabel = "Add link",
+                        title = tr("No downloads yet"),
+                        subtitle = tr("Add a link or share one to start downloading."),
+                        buttonLabel = tr("Add link"),
                         onButtonClick = onAddLink,
                     )
                 } else if (shown.isEmpty()) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            if (query.isNotBlank()) "No downloads match \"${query.trim()}\"" else "No downloads match",
+                            if (query.isNotBlank()) "${tr("No downloads match")} \"${query.trim()}\"" else tr("No downloads match"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -428,7 +459,7 @@ private fun SelectionBar(
             }
             Box {
                 IconButton(onClick = { more = true }) {
-                    Icon(painterResource(R.drawable.glyph_more), contentDescription = "More options")
+                    Icon(painterResource(R.drawable.glyph_more), contentDescription = tr("More options"))
                 }
                 DropdownMenuPopup(expanded = more, onDismissRequest = { more = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
@@ -468,7 +499,7 @@ private fun SelectionBar(
                         queues.forEach { q ->
                             DropdownMenuItem(
                                 onClick = { more = false; onAddToQueue(q.name) },
-                                text = { Text("Move to ${q.name}") },
+                                text = { Text(tr("Move to {queue}").replace("{queue}", q.name)) },
                                 shape = MenuDefaults.itemShape(0, 1).shape,
                             )
                         }
@@ -495,11 +526,11 @@ private fun DeleteDownloadsDialog(
     val n = items.size
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (n == 1) "Delete this download?" else "Delete $n downloads?") },
+        title = { Text(if (n == 1) tr("Delete this download?") else tr("Delete {n} downloads?").replace("{n}", n.toString())) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (n == 1) Text(items[0].name, style = MaterialTheme.typography.bodyMedium)
-                listOf(false to "Remove from the list only", true to "Delete the file too").forEach { (value, label) ->
+                listOf(false to tr("Remove from the list only"), true to tr("Delete the file too")).forEach { (value, label) ->
                     Surface(
                         onClick = { files = value },
                         shape = RoundedCornerShape(14.dp),
@@ -550,9 +581,9 @@ private fun DownloadRow(
         }
     val icon =
         when {
-            selected -> R.drawable.glyph_check
             item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn
             item.status == MdmDownloadStatus.Done -> R.drawable.glyph_check
+            selected -> R.drawable.glyph_check
             item.kind == "video" -> R.drawable.glyph_video
             else -> R.drawable.glyph_download
         }
@@ -606,6 +637,8 @@ private fun DownloadRow(
                         MdmDownloadStatus.Done -> colors.primary
                         else -> colors.onSurfaceVariant
                     },
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
             if (item.status == MdmDownloadStatus.Active) {
                 LinearWavyProgressIndicator(
@@ -624,7 +657,7 @@ private fun DownloadRow(
                 ) {
                     Icon(
                         painterResource(R.drawable.glyph_more),
-                        contentDescription = "More actions for ${item.name}",
+                        contentDescription = tr("More actions for {name}").replace("{name}", item.name),
                     )
                 }
                 DropdownMenuPopup(
@@ -634,19 +667,19 @@ private fun DownloadRow(
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
                         val actions =
                             listOf(
-                                Triple(R.drawable.glyph_open, "Open") {
+                                Triple(R.drawable.glyph_open, tr("Open")) {
                                     menuOpen = false
                                     onOpen()
                                 },
-                                Triple(R.drawable.glyph_share, "Share") {
+                                Triple(R.drawable.glyph_share, tr("Share")) {
                                     menuOpen = false
                                     onShare()
                                 },
-                                Triple(R.drawable.glyph_folder, "Open folder") {
+                                Triple(R.drawable.glyph_folder, tr("Open folder")) {
                                     menuOpen = false
                                     onOpenFolder()
                                 },
-                                Triple(R.drawable.glyph_check, "Verify checksum") {
+                                Triple(R.drawable.glyph_check, tr("Verify checksum")) {
                                     menuOpen = false
                                     onVerifyChecksum()
                                 },
@@ -697,14 +730,14 @@ private fun DownloadRow(
                     MdmDownloadStatus.Active ->
                         Icon(
                             painterResource(R.drawable.glyph_pause),
-                            contentDescription = "Pause ${item.name}",
+                            contentDescription = tr("Pause {name}").replace("{name}", item.name),
                         )
                     MdmDownloadStatus.Queued,
                     MdmDownloadStatus.Paused,
                     MdmDownloadStatus.Failed ->
                         Icon(
                             painterResource(R.drawable.glyph_play),
-                            contentDescription = "Start ${item.name}",
+                            contentDescription = tr("Start {name}").replace("{name}", item.name),
                         )
                     MdmDownloadStatus.Done -> Unit
                 }

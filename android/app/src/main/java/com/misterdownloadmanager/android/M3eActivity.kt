@@ -1160,8 +1160,8 @@ class M3eActivity : ComponentActivity() {
                 waitingInQueue = 0,
                 freeSpace = "…",
                 connection = "…",
-                nextRun = "None",
-                upload = "None",
+                nextRun = uiText("None"),
+                upload = uiText("None"),
             ),
         val downloads: List<MdmDownload> = emptyList(),
         val queues: List<MdmQueue> = emptyList(),
@@ -1223,9 +1223,9 @@ class M3eActivity : ComponentActivity() {
             val retries = if (sched != null && sched.has("retries") && !sched.isNull("retries")) sched.optInt("retries") else null
             val stateLine =
                 buildString {
-                    append("${ids.size} " + if (ids.size == 1) "download" else "downloads")
-                    if (downloading > 0) append(" · $downloading downloading")
-                    else if (waiting > 0) append(" · $waiting waiting")
+                    append(uiText("{n} downloads").replace("{n}", ids.size.toString()))
+                    if (downloading > 0) append(" · " + uiText("{n} downloading").replace("{n}", downloading.toString()))
+                    else if (waiting > 0) append(" · " + uiText("{n} waiting").replace("{n}", waiting.toString()))
                 }
             out.add(
                 MdmQueue(
@@ -1367,8 +1367,8 @@ class M3eActivity : ComponentActivity() {
                 waitingInQueue = queued,
                 freeSpace = free,
                 connection = connectionLabel(),
-                nextRun = "None",
-                upload = "None",
+                nextRun = uiText("None"),
+                upload = uiText("None"),
             )
         val categories = ArrayList<Pair<String, String>>()
         root.optJSONArray("categories")?.let { ca ->
@@ -1381,13 +1381,15 @@ class M3eActivity : ComponentActivity() {
         return M3eUiState(home = home, downloads = downloads, queues = queues, categories = categories)
     }
 
+    private fun uiText(source: String): String = MdmStrings.map[source] ?: source
+
     private fun connectionLabel(): String {
-        if (!Notify.online(this)) return "Offline"
+        if (!Notify.online(this)) return uiText("Offline")
         val metered = Notify.metered(this)
         return when {
             metered.endsWith(",wifi") -> "Wi-Fi"
-            metered.startsWith("1") -> "Mobile data"
-            else -> "Connected"
+            metered.startsWith("1") -> uiText("Mobile data")
+            else -> uiText("Connected")
         }
     }
 
