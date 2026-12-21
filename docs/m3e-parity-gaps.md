@@ -12,9 +12,9 @@ abajo para que no se pierdan.
   descarga en el APK armv7 real; añadir URL, descargar, borrar con Undo,
   finalizar borrado, cambiar ajustes e idioma sin crash.
 - CI M3E (`d7599bb`): screenshots, bridge tests y APK armv7 en verde.
-- CI Android (`d7599bb`): core tests, Debug APK full/play, smoke Android 14 y
-  16, phone screens en/de-ar en verde. El job `Release build (unsigned)` seguía
-  en curso en la última comprobación.
+- CI Android (`d7599bb`, run 50683993572): core tests, Debug APK full/play,
+  smoke Android 14 y 16, phone screens en/de-ar y `Release build (unsigned)` en
+  verde. La run completa terminó en `success` (comprobado el 2026-12-20).
 - Correcciones importantes de la recta final:
   - parche local de `crash-handler` para no interponer `pthread_create` en
     Android (causaba `SIGABRT` en el primer hilo);
@@ -187,8 +187,8 @@ abajo para que no se pierdan.
   categorías, cuentas, DNS/proxy, colas programadas ni i18n/RTL.
 - No hay tests instrumentados de UI Compose más allá de las capturas Preview;
   la verificación de dispositivo fue manual.
-- El job `Release build (unsigned)` de Android seguía en curso al escribir esto;
-  si falla, revisar antes de declarar CI completamente verde.
+- El job `Release build (unsigned)` de Android terminó en verde en la run
+  50683993572 (`d7599bb`), igual que la run completa de M3E (50681626160).
 
 ## Lo que no cuenta como diferencia
 

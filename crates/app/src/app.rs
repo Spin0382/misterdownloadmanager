@@ -12445,7 +12445,9 @@ impl App {
                 | "finalize_delete"
                 | "torrent_priorities"
                 | "torrent_rename_file"
-                | "refresh_address"),
+                | "refresh_address"
+                | "apply_properties"
+                | "add_link"),
             ) = cmd.action.as_deref()
         {
             return self.ui_action(action, cmd, ctx);
@@ -12654,6 +12656,49 @@ impl App {
                         code: Some("unknown-download".into()),
                     });
                 };
+                let headers: Vec<serde_json::Value> = item
+                    .own
+                    .headers
+                    .iter()
+                    .map(|(name, value)| serde_json::json!([name, value]))
+                    .collect();
+                let log: Vec<serde_json::Value> = item
+                    .log
+                    .iter()
+                    .map(|(at, text)| serde_json::json!([at, text]))
+                    .collect();
+                let snap = item.live.as_ref().map(|l| l.dl.snapshot());
+                let connections_live: Vec<serde_json::Value> = snap
+                    .as_ref()
+                    .map(|s| {
+                        s.connections
+                            .iter()
+                            .map(|c| {
+                                serde_json::json!({
+                                    "id": c.id.to_string(),
+                                    "downloaded": c.downloaded,
+                                    "speed": c.speed,
+                                    "status": crate::progress::conn_status(&c.status),
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let segments: Vec<serde_json::Value> = snap
+                    .as_ref()
+                    .map(|s| {
+                        s.segments
+                            .iter()
+                            .map(|g| {
+                                serde_json::json!({
+                                    "start": g.start,
+                                    "cursor": g.cursor,
+                                    "end": g.end,
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 serde_json::json!({
                     "id": id,
                     "checksum": item.checksum.as_ref().map(|h| h.display()),
@@ -12664,6 +12709,38 @@ impl App {
                     "moved_away": item.moved_away,
                     "exists": self.on_disk.last(&item.dest),
                     "category": item.category.key(),
+                    "name": item.file_name,
+                    "path": item.dest.to_string_lossy(),
+                    "url": item.url.as_str(),
+                    "status": format!("{:?}", item.status),
+                    "referer": item.referer,
+                    "user_agent": item.own.user_agent,
+                    "headers": headers,
+                    "proxy": item.own.proxy,
+                    "connections": item.own.connections,
+                    "max_connections": self.settings.max_connections,
+                    "direct": item.direct,
+                    "service": item.at_service().or_else(|| {
+                        self.debrid_route()
+                            .service(&item.url)
+                            .map(str::to_owned)
+                    }),
+                    "log": log,
+                    "description": item.description,
+                    "page": item.web_page(),
+                    "time_taken": item.time_taken(),
+                    "average_speed": item.average_rate().map(crate::model::rate),
+                    "move_refused": item.move_refused().map(crate::i18n::t),
+                    "request_editable": crate::properties::Properties::request_editable(item),
+                    "connections_live": connections_live,
+                    "segments": segments,
+                    "resumable": item.resumable,
+                    "time_left": item.seconds_left().map(|s| s.round() as u64),
+                    "rate": item.rate().round() as u64,
+                    "downloaded": item.downloaded,
+                    "size": item.size,
+                    "added": item.added,
+                    "finished": item.finished,
                 })
                 .to_string()
             }
@@ -13086,6 +13163,185 @@ impl App {
                 }
                 self.dirty = true;
                 answer.done.push(id);
+            }
+            "apply_properties" => {
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let Some(id) = patch.get("id").and_then(|v| v.as_u64()) else {
+                    return fail("bad-request", "missing download");
+                };
+                let Some(item) = self.items.iter().find(|i| i.id == id) else {
+                    return fail("no-such-download", "no such download");
+                };
+                // Start from the item's current values; only the keys present in the patch
+                // change, the rest keep what the item has.
+                let mut c = crate::properties::Changes {
+                    id,
+                    description: item.description.clone(),
+                    referer: item.referer.clone(),
+                    login: item.login.clone(),
+                    address: None,
+                    move_to: None,
+                    direct: None,
+                    own: None,
+                };
+                if let Some(s) = patch.get("description").and_then(|v| v.as_str()) {
+                    c.description = s.to_owned();
+                }
+                if let Some(v) = patch.get("referer") {
+                    c.referer = v.as_str().map(str::to_owned);
+                }
+                if let Some(v) = patch.get("login") {
+                    c.login = match v.as_array() {
+                        Some(pair) if pair.len() == 2 => {
+                            match (pair[0].as_str(), pair[1].as_str()) {
+                                (Some(u), Some(p)) => Some((u.to_owned(), p.to_owned())),
+                                _ => return fail("bad-request", "bad login"),
+                            }
+                        }
+                        // null (or any non-pair): clear the login.
+                        _ => None,
+                    };
+                }
+                let mut own = item.own.clone();
+                let mut own_changed = false;
+                if let Some(v) = patch.get("user_agent") {
+                    own.user_agent = v.as_str().map(str::to_owned);
+                    own_changed = true;
+                }
+                if let Some(v) = patch.get("headers") {
+                    let Some(list) = v.as_array() else {
+                        return fail("bad-request", "bad headers");
+                    };
+                    let mut headers = Vec::with_capacity(list.len());
+                    for pair in list {
+                        let Some(pair) = pair.as_array() else {
+                            return fail("bad-request", "bad headers");
+                        };
+                        let (Some(name), Some(value)) = (
+                            pair.first().and_then(|x| x.as_str()),
+                            pair.get(1).and_then(|x| x.as_str()),
+                        ) else {
+                            return fail("bad-request", "bad headers");
+                        };
+                        headers.push((name.to_owned(), value.to_owned()));
+                    }
+                    own.headers = headers;
+                    own_changed = true;
+                }
+                if let Some(v) = patch.get("connections") {
+                    own.connections = match v.as_u64() {
+                        Some(n) => Some(n as u32),
+                        None if v.is_null() => None,
+                        None => return fail("bad-request", "bad connections"),
+                    };
+                    own_changed = true;
+                }
+                if let Some(v) = patch.get("proxy") {
+                    own.proxy = v.as_str().map(str::to_owned);
+                    own_changed = true;
+                }
+                if own_changed {
+                    c.own = Some(own);
+                }
+                // `direct`: null means no change, a bool sets the route.
+                if let Some(b) = patch.get("direct").and_then(|v| v.as_bool()) {
+                    c.direct = Some(b);
+                }
+                if let Some(v) = patch.get("move_to") {
+                    c.move_to = v.as_str().map(PathBuf::from);
+                }
+                if let Some(raw) = patch.get("address").and_then(|v| v.as_str()) {
+                    let Some(url) = url::Url::parse(raw.trim())
+                        .ok()
+                        .filter(mdm_engine::supported)
+                    else {
+                        return fail("bad-request", "not an address MDM downloads");
+                    };
+                    c.address = Some(url);
+                }
+                self.apply_properties(c);
+                self.dirty = true;
+                answer.done.push(id);
+            }
+            "add_link" => {
+                let patch: serde_json::Value =
+                    serde_json::from_str(cmd.url.as_deref().unwrap_or("{}"))
+                        .unwrap_or(serde_json::Value::Null);
+                let url = patch
+                    .get("url")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                let duplicate = patch
+                    .get("duplicate")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("ask");
+                let existing = url::Url::parse(&url)
+                    .ok()
+                    .and_then(|u| self.items.iter().find(|i| i.url == u))
+                    .map(|i| (i.id, i.file_name.clone(), i.url.to_string()));
+                if let Some((dup_id, name, dup_url)) = existing {
+                    match duplicate {
+                        "skip" => {
+                            return serde_json::json!({ "skipped": true }).to_string();
+                        }
+                        // "overwrite" and "add" go on below with the matching duplicate choice.
+                        "overwrite" | "add" => {}
+                        // "ask" (or anything else): let the UI ask before adding.
+                        _ => {
+                            return serde_json::json!({
+                                "duplicate": dup_id,
+                                "name": name,
+                                "url": dup_url,
+                            })
+                            .to_string();
+                        }
+                    }
+                }
+                let add = ipc::Command {
+                    url: Some(url),
+                    name: patch
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned),
+                    dir: patch.get("dir").and_then(|v| v.as_str()).map(str::to_owned),
+                    category: patch
+                        .get("category")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned),
+                    checksum: patch
+                        .get("checksum")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned),
+                    queue: patch
+                        .get("queue")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned),
+                    later: patch
+                        .get("later")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                    ..Default::default()
+                };
+                // `remote_add` reads Options' duplicate choice; the UI's own choice for this
+                // add is applied just for the call, then Options' value is put back.
+                let saved = self.settings.duplicate_action;
+                let forced = match duplicate {
+                    "overwrite" => Some(2),
+                    "add" => Some(1),
+                    _ => None,
+                };
+                if let Some(action) = forced {
+                    self.settings.duplicate_action = action;
+                }
+                let answer = self.remote_add(add);
+                if forced.is_some() {
+                    self.settings.duplicate_action = saved;
+                }
+                return answer;
             }
             "delete_undoable" => {
                 let files = cmd.url.as_deref() == Some("files");

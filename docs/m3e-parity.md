@@ -353,14 +353,20 @@ recrea/destruye la Activity corta descargas y colas.
 
 ## 4. Verificación y CI
 
-- `.github/workflows/m3e.yml` solo corre el screenshot test (previews estáticas
-  con datos falsos). No compila el APK en push, no ejecuta tests del puente ni de
-  `parseSnapshot`, y el filtro de paths **no incluye** `BrowserActivity.kt`,
-  `Platform.kt`, `Alarms.kt`, `Transfers.kt`, etc., así que cambios en la
-  integración Android no disparan nada.
-- No hay ninguna prueba de que un comando M3E llegue a producir el efecto real
-  en el motor (add con nombre, cola, settings en caliente, cuentas, cola
-  programada).
+- `.github/workflows/m3e.yml` corre en cada push a `m3e/**` dos jobs: `M3E
+  screenshots` (previews estáticas con datos falsos) y `M3E bridge tests`
+  (`cargo test -p mdm-app --features android-core --lib -- android:: edition::`
+  y `add_checksum_tests`). El filtro de paths incluye
+  `android/app/src/main/java/com/misterdownloadmanager/android/**` (así que
+  `BrowserActivity.kt`, `Platform.kt`, `Alarms.kt`, `Transfers.kt` sí disparan
+  el workflow), `crates/app/src/app.rs`, `crates/app/src/android.rs`,
+  `crates/app/src/i18n.rs`, `crates/ipc/**`, `crates/crash/**`,
+  `android/third-party/**`, `Cargo.toml`/`Cargo.lock` e `i18n/*.tsv`.
+- El APK armv7 solo se construye en `workflow_dispatch` (job `M3E debug APK
+  (armeabi-v7a)`), no en push.
+- Los bridge tests cubren add con nombre/cola, `set_setting`, query con URL que
+  no añade y delete/undo/finalize; no cubren `refresh_address`, torrents,
+  vídeo, categorías, cuentas, DNS/proxy, colas programadas ni i18n/RTL.
 
 ---
 

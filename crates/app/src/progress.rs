@@ -3110,7 +3110,7 @@ fn wanted_connections(typed: &str, limit: u32) -> Option<u32> {
 }
 
 /// What a connection is doing, in words, wherever it fetches from.
-fn conn_status(status: &ConnStatus) -> String {
+pub(crate) fn conn_status(status: &ConnStatus) -> String {
     match status {
         ConnStatus::Connecting => crate::i18n::t("Connecting...").to_owned(),
         ConnStatus::Receiving => crate::i18n::t("Receiving data...").to_owned(),

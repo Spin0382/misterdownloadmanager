@@ -65,7 +65,10 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
@@ -100,11 +103,23 @@ private sealed interface SettingSpec {
     val key: String
     data class Toggle(override val label: String, override val key: String) : SettingSpec
     data class Number(override val label: String, override val key: String) : SettingSpec
-    data class Text(override val label: String, override val key: String) : SettingSpec
+    data class Text(
+        override val label: String,
+        override val key: String,
+        /** Shown as dots while typing (a password); the value is stored as typed. */
+        val secret: Boolean = false,
+    ) : SettingSpec
     data class Choice(
         override val label: String,
         override val key: String,
         val options: List<Pair<Int, String>>,
+    ) : SettingSpec
+
+    /** A choice whose values are strings (e.g. `proxy_kind`: "http", "socks5"), not numbers. */
+    data class TextChoice(
+        override val label: String,
+        override val key: String,
+        val options: List<Pair<String, String>>,
     ) : SettingSpec
 }
 
@@ -147,7 +162,19 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                     "dns_mode",
                     listOf(0 to "System", 1 to "Plain DNS", 2 to "DNS over TLS", 3 to "DNS over HTTPS"),
                 ),
-                SettingSpec.Text("DNS provider", "dns_provider"),
+                // The engine's DNS presets (mdm_engine::dns::PRESETS) plus "custom" for another DNS.
+                SettingSpec.TextChoice(
+                    "DNS service",
+                    "dns_provider",
+                    listOf(
+                        "cloudflare" to "Cloudflare",
+                        "google" to "Google",
+                        "quad9" to "Quad9",
+                        "adguard" to "AdGuard",
+                        "nextdns" to "NextDNS",
+                        "custom" to "Another DNS...",
+                    ),
+                ),
                 SettingSpec.Text("DNS servers", "dns_servers"),
                 SettingSpec.Text("DNS over TLS name", "dns_tls_name"),
                 SettingSpec.Text("DNS over HTTPS address", "dns_doh_url"),
@@ -219,8 +246,15 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                     "proxy_mode",
                     listOf(0 to "None", 1 to "System", 2 to "Automatic script", 3 to "Manual"),
                 ),
+                // ProxyKind serializes as a lowercase string (settings.rs); set_setting stores a
+                // string setting as typed, so these values parse straight back into the enum.
+                SettingSpec.TextChoice(
+                    "Proxy type",
+                    "proxy_kind",
+                    listOf("http" to "HTTP", "https" to "HTTPS", "socks5" to "SOCKS5", "socks4" to "SOCKS4"),
+                ),
                 SettingSpec.Text("Script address", "proxy_script"),
-                SettingSpec.Text("Proxy password", "proxy_pass"),
+                SettingSpec.Text("Proxy password", "proxy_pass", secret = true),
             ),
     )
 
@@ -443,14 +477,54 @@ fun MdmSettingsScreen(
                 when (section) {
                     MdmSettingsSection.Downloads ->
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // The engine overwrites name/types/sites with what the patch carries, so a
+                        // folder-only change sends the whole category as it is now.
+                        fun saveCategoryFolder(c: JSONObject, folder: String) {
+                            val patch = JSONObject(c.toString())
+                            patch.put("folder", folder)
+                            patch.put("key", c.optString("key"))
+                            patch.put("name", c.optString("name"))
+                            patch.put("types", c.optString("types"))
+                            patch.put("sites", c.optString("sites"))
+                            onCategorySave(patch.toString())
+                        }
+                        val generalCategory =
+                            (0 until categories.length())
+                                .mapNotNull { categories.optJSONObject(it) }
+                                .firstOrNull { it.optString("key") == "General" }
+                                ?: categories.optJSONObject(0)
+                        val generalFolder = generalCategory?.optString("folder").orEmpty()
                         MdmGroupedColumn(count = 15) { index, shape ->
                             when (index) {
                                 0 ->
-                                    InfoRow(
-                                        label = "Save to",
-                                        supporting = "Download/MisterDownloadManager",
-                                        shape = shape,
-                                    )
+                                    if (onPickFolder != null && generalCategory != null) {
+                                        MdmCompactCard(
+                                            onClick = {
+                                                onPickFolder(generalFolder) { picked ->
+                                                    if (!picked.isNullOrBlank()) saveCategoryFolder(generalCategory, picked)
+                                                }
+                                            },
+                                            shape = shape,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(tr("Save to"), style = MaterialTheme.typography.bodyLarge)
+                                                Text(
+                                                    generalFolder.ifBlank { "Download/MisterDownloadManager" }.ltrIsolated(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                        }
+                                    } else {
+                                        InfoRow(
+                                            label = "Save to",
+                                            supporting = generalFolder.ifBlank { "Download/MisterDownloadManager" },
+                                            shape = shape,
+                                        )
+                                    }
                                 1 -> ToggleSetting(SettingSpec.Toggle("Ask before each download", "show_start_dialog"), settings, onSettingChange, shape)
                                 2 -> ToggleSetting(SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"), settings, onSettingChange, shape)
                                 3 -> ToggleSetting(SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"), settings, onSettingChange, shape)
@@ -482,6 +556,18 @@ fun MdmSettingsScreen(
                                         val sub = listOfNotNull(c.optString("folder").takeIf { it.isNotBlank() }, c.optString("types").takeIf { it.isNotBlank() }?.let { "tipos: $it" }).joinToString(" · ")
                                         if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     }
+                                    if (onPickFolder != null && c.optString("key").isNotEmpty()) {
+                                        IconButton(
+                                            onClick = {
+                                                onPickFolder(c.optString("folder")) { picked ->
+                                                    if (!picked.isNullOrBlank()) saveCategoryFolder(c, picked)
+                                                }
+                                            },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(painterResource(R.drawable.glyph_folder), contentDescription = "Change folder", tint = colors.primary, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
                                     Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 }
                             }
@@ -494,8 +580,16 @@ fun MdmSettingsScreen(
                                 when (val spec = specs[index]) {
                                     is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape)
                                     is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
-                                    is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
+                                    is SettingSpec.Text ->
+                                        TextSetting(
+                                            spec,
+                                            settings,
+                                            onSettingChange,
+                                            shape,
+                                            error = dnsFieldError(spec.key, settings),
+                                        )
                                     is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
+                                    is SettingSpec.TextChoice -> TextChoiceSetting(spec, settings, onSettingChange, shape)
                                 }
                             }
                             ExceptionsEditor(settings, onSettingChange)
@@ -627,6 +721,7 @@ fun MdmSettingsScreen(
                                 is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape)
                                 is SettingSpec.Text -> TextSetting(spec, settings, onSettingChange, shape)
                                 is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape)
+                                is SettingSpec.TextChoice -> TextChoiceSetting(spec, settings, onSettingChange, shape)
                             }
                         }
                     }
@@ -780,18 +875,34 @@ private fun TextSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    error: String? = null,
 ) {
     val current = settings?.optString(spec.key, "") ?: ""
     var text by remember(spec.key, current) { mutableStateOf(current) }
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     MdmCompactCard(shape = shape) {
-        Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge)
+            if (error != null) {
+                Text(
+                    error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                    maxLines = 3,
+                )
+            }
+        }
         TextField(
             value = text,
             onValueChange = { text = it },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium,
+            visualTransformation =
+                if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
             shape = RoundedCornerShape(10.dp),
@@ -825,13 +936,22 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
     val colors = MaterialTheme.colorScheme
     val logins = settings?.optJSONArray("site_logins") ?: JSONArray()
     var showDialog by remember { mutableStateOf(false) }
+    var editIndex by remember { mutableStateOf(-1) }
     var site by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    fun openEntry(index: Int) {
+        val entry = if (index in 0 until logins.length()) logins.optJSONArray(index) else null
+        site = entry?.optString(0).orEmpty()
+        user = entry?.optString(1).orEmpty()
+        pass = entry?.optString(2).orEmpty()
+        editIndex = index
+        showDialog = true
+    }
     fun save(arr: JSONArray) = onSettingChange("site_logins", arr.toString())
     MdmGroupedColumn(count = logins.length() + 1) { index, shape ->
         if (index == logins.length()) {
-            MdmCompactCard(onClick = { site = ""; user = ""; pass = ""; showDialog = true }, shape = shape) {
+            MdmCompactCard(onClick = { openEntry(-1) }, shape = shape) {
                 Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                 Text("Add login", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
@@ -839,7 +959,7 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
             val entry = logins.optJSONArray(index)
             val host = entry?.optString(0).orEmpty()
             val who = entry?.optString(1).orEmpty()
-            MdmCompactCard(shape = shape) {
+            MdmCompactCard(onClick = { openEntry(index) }, shape = shape) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
                     if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -858,9 +978,10 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
         }
     }
     if (showDialog) {
+        val editing = editIndex in 0 until logins.length()
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("Add login") },
+            title = { Text(if (editing) tr("Edit login") else tr("New login")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
@@ -897,12 +1018,18 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
                     enabled = site.isNotBlank(),
                     onClick = {
                         val next = JSONArray()
-                        for (j in 0 until logins.length()) next.put(logins.get(j))
-                        next.put(JSONArray().put(site.trim()).put(user).put(pass))
+                        for (j in 0 until logins.length()) {
+                            if (j == editIndex) {
+                                next.put(JSONArray().put(site.trim()).put(user).put(pass))
+                            } else {
+                                next.put(logins.get(j))
+                            }
+                        }
+                        if (!editing) next.put(JSONArray().put(site.trim()).put(user).put(pass))
                         save(next)
                         showDialog = false
                     },
-                ) { Text(tr("Add")) }
+                ) { Text(if (editing) tr("Save") else tr("Add")) }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text(tr("Cancel")) } },
         )
@@ -1630,5 +1757,141 @@ private fun ChoiceSetting(
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
+    }
+}
+
+@Composable
+private fun TextChoiceSetting(
+    spec: SettingSpec.TextChoice,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fallback = spec.options.firstOrNull()?.first ?: ""
+    val current = settings?.optString(spec.key, fallback).orEmpty().ifEmpty { fallback }
+    var open by remember { mutableStateOf(false) }
+    val label = spec.options.firstOrNull { it.first == current }?.second ?: current
+    MdmCompactCard(onClick = { open = true }, shape = shape) {
+        Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(tr(label), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(tr(spec.label)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    spec.options.forEach { (value, name) ->
+                        Surface(
+                            onClick = {
+                                onSettingChange(spec.key, value)
+                                open = false
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (value == current) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        ) {
+                            Text(
+                                tr(name),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
+        )
+    }
+}
+
+/** An IPv4 address as typed (four numbers 0-255). */
+private fun looksLikeIpv4(s: String): Boolean {
+    val parts = s.split('.')
+    if (parts.size != 4) return false
+    return parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all { it.isDigit() } && (p.toIntOrNull() ?: 256) in 0..255 }
+}
+
+/** An IPv6 address as typed (hex digits, colons, and possibly a dotted IPv4 tail). */
+private fun looksLikeIpv6(s: String): Boolean {
+    if (!s.contains(':')) return false
+    return s.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }
+}
+
+/** An IP address with an optional port, as `parse_servers` in the engine reads them. */
+private fun looksLikeIpAddress(token: String): Boolean {
+    val t = token.trim()
+    if (t.isEmpty()) return false
+    if (t.startsWith("[")) {
+        val close = t.indexOf(']')
+        if (close <= 1) return false
+        val host = t.substring(1, close)
+        val rest = t.substring(close + 1)
+        if (rest.isNotEmpty() && !(rest.startsWith(":") && rest.drop(1).isNotEmpty() && rest.drop(1).all { it.isDigit() })) return false
+        return looksLikeIpv6(host)
+    }
+    if (looksLikeIpv4(t) || looksLikeIpv6(t)) return true
+    val at = t.lastIndexOf(':')
+    if (at > 0 && t.count { it == ':' } == 1) {
+        val port = t.substring(at + 1)
+        return looksLikeIpv4(t.substring(0, at)) && port.isNotEmpty() && port.all { it.isDigit() }
+    }
+    return false
+}
+
+/** A short hint under a DNS field when what is typed can't work; null when it can. */
+@Composable
+private fun dnsFieldError(key: String, settings: JSONObject?): String? {
+    if (settings == null) return null
+    val provider = settings.optString("dns_provider", "cloudflare").trim().ifEmpty { "cloudflare" }
+    val mode = settings.optInt("dns_mode", 0)
+    val custom = provider == "custom"
+    return when (key) {
+        "dns_nextdns_id" -> {
+            if (provider != "nextdns") {
+                null
+            } else {
+                val id = settings.optString("dns_nextdns_id").trim()
+                when {
+                    id.isEmpty() -> tr("Type the NextDNS configuration ID.")
+                    id.length != 6 || !id.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' } ->
+                        tr("A NextDNS configuration ID is six letters and digits (0-9, a-f).")
+                    else -> null
+                }
+            }
+        }
+        "dns_servers" -> {
+            // A preset service brings its own servers; only "custom" reads this field.
+            if (!custom) {
+                null
+            } else {
+                val raw = settings.optString("dns_servers").trim()
+                if (raw.isEmpty()) {
+                    if (mode == 1 || mode == 2) tr("Type at least one server address.") else null
+                } else {
+                    val bad =
+                        raw.split(' ', ',', ';', '\n', '\t')
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .firstOrNull { !looksLikeIpAddress(it) }
+                    if (bad != null) "\"$bad\" isn't an IP address." else null
+                }
+            }
+        }
+        "dns_doh_url" -> {
+            // A preset service brings its own address; only "custom" reads this field.
+            if (!custom) {
+                null
+            } else {
+                val url = settings.optString("dns_doh_url").trim()
+                when {
+                    url.isEmpty() -> if (mode == 3) tr("Type the server's https:// address.") else null
+                    !url.startsWith("https://", ignoreCase = true) -> tr("Type the server's https:// address.")
+                    else -> null
+                }
+            }
+        }
+        else -> null
     }
 }
