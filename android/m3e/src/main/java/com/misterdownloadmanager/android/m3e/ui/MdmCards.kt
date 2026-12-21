@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -122,6 +123,8 @@ internal fun MdmEmptyState(
     buttonLabel: String,
     onButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
+    secondaryButtonLabel: String? = null,
+    onSecondaryButtonClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -163,6 +166,15 @@ internal fun MdmEmptyState(
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
         ) {
             Text(buttonLabel, style = MaterialTheme.typography.labelLargeEmphasized)
+        }
+        if (secondaryButtonLabel != null && onSecondaryButtonClick != null) {
+            OutlinedButton(
+                onClick = onSecondaryButtonClick,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+            ) {
+                Text(secondaryButtonLabel, style = MaterialTheme.typography.labelLargeEmphasized)
+            }
         }
     }
 }

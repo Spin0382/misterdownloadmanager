@@ -18,11 +18,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -123,6 +128,10 @@ fun MdmQueuesScreen(
     var newQueueName by remember { mutableStateOf("") }
     var openName by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteAsk by remember { mutableStateOf<MdmQueue?>(null) }
+    fun openNewQueue() {
+        newQueueName = ""
+        showNewQueue = true
+    }
     val open = openName?.let { n -> queues.firstOrNull { it.name == n } }
     if (open != null) {
         QueuePage(
@@ -142,31 +151,35 @@ fun MdmQueuesScreen(
             tab = MdmTab.Queues,
             onTab = onTab,
             notice = notice,
-            onAddLink = if (queues.isEmpty()) null else onAddLink,
-            onAddClipboard = if (queues.isEmpty()) null else onAddClipboard,
-            onImportFile = if (queues.isEmpty()) null else onImportFile,
-            onBatch = if (queues.isEmpty()) null else onBatchDownload,
-            onLinkGrabber = if (queues.isEmpty()) null else onLinkGrabber,
-            onAddTorrent = if (queues.isEmpty()) null else onAddTorrent,
         ) { inner ->
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .padding(inner)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
-            ) {
+            if (queues.isEmpty()) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .padding(inner)
+                            .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                        EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+                    }
+                }
+            } else {
                 Column(
                     modifier =
-                        Modifier.fillMaxWidth()
-                            .widthIn(max = 560.dp)
-                            .align(Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.fillMaxSize()
+                            .padding(inner)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
                 ) {
-                    Spacer(Modifier.height(4.dp))
-                    if (queues.isEmpty()) {
-                        EmptyQueues(onAddLink = onAddLink)
-                    } else {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .widthIn(max = 560.dp)
+                                .align(Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Spacer(Modifier.height(4.dp))
                         MdmGroupedColumn(count = queues.size) { index, shape ->
                             val queue = queues[index]
                             QueueCard(
@@ -178,17 +191,18 @@ fun MdmQueuesScreen(
                                 onDelete = { deleteAsk = queue },
                             )
                         }
+                        Button(
+                            onClick = { openNewQueue() },
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        ) {
+                            Icon(painterResource(R.drawable.glyph_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(tr("New queue"))
+                        }
+                        Spacer(Modifier.height(24.dp))
                     }
-                    OutlinedButton(
-                        onClick = { newQueueName = ""; showNewQueue = true },
-                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                    ) {
-                        Icon(painterResource(R.drawable.glyph_add), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(tr("New queue"))
-                    }
-                    Spacer(Modifier.height(MdmFabClearance))
                 }
             }
         }
@@ -257,13 +271,26 @@ fun MdmQueuesScreen(
 }
 
 @Composable
-private fun EmptyQueues(onAddLink: () -> Unit) {
+private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
     MdmEmptyState(
         icon = R.drawable.glyph_queues,
         title = tr("No queues yet"),
-        subtitle = tr("Add a link to start a queue."),
+        subtitle = tr("Add a link or create a queue to organize your downloads."),
         buttonLabel = tr("Add link"),
         onButtonClick = onAddLink,
+        secondaryButtonLabel = tr("New queue"),
+        onSecondaryButtonClick = onNewQueue,
+    )
+}
+
+@Composable
+private fun queueStartColors(): ButtonColors {
+    val colors = MaterialTheme.colorScheme
+    return ButtonDefaults.buttonColors(
+        containerColor = colors.primary,
+        contentColor = colors.onPrimary,
+        disabledContainerColor = colors.surfaceContainerHighest,
+        disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.8f),
     )
 }
 
@@ -279,68 +306,116 @@ private fun QueueCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val builtin = queue.builtin || queue.name == "Main download queue" || queue.name == "Synchronization queue"
+    var menuOpen by remember { mutableStateOf(false) }
     MdmCompactCard(onClick = onOpen, shape = shape) {
-        Surface(
-            modifier = Modifier.size(36.dp),
-            shape =
-                if (queue.running) MaterialShapes.Cookie9Sided.toShape()
-                else MaterialShapes.Cookie12Sided.toShape(),
-            color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
-            contentColor =
-                if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(R.drawable.glyph_queues),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(queueDisplayName(queue), style = MaterialTheme.typography.titleMedium)
-            Text(
-                queueLine(queue).ltrIsolated(),
-                style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-        }
-        if (!builtin) {
-            IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painterResource(R.drawable.glyph_trash),
-                    contentDescription = tr("Delete queue"),
-                    tint = colors.error,
-                    modifier = Modifier.size(18.dp),
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape =
+                        if (queue.running) MaterialShapes.Cookie9Sided.toShape()
+                        else MaterialShapes.Cookie12Sided.toShape(),
+                    color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
+                    contentColor =
+                        if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_queues),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        queueDisplayName(queue),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        queueLine(queue).ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                if (!builtin) {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                painterResource(R.drawable.glyph_more),
+                                contentDescription = tr("Queue options"),
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuGroup(
+                                shapes =
+                                    MenuDefaults.groupShape(0, 1).copy(
+                                        shape = RoundedCornerShape(16.dp),
+                                        inactiveShape = RoundedCornerShape(16.dp),
+                                    )
+                            ) {
+                                DropdownMenuItem(
+                                    onClick = {
+                                        menuOpen = false
+                                        onDelete()
+                                    },
+                                    text = { Text(tr("Delete queue"), color = colors.error) },
+                                    leadingIcon = {
+                                        Icon(
+                                            painterResource(R.drawable.glyph_trash),
+                                            contentDescription = null,
+                                            tint = colors.error,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    shape = MenuDefaults.itemShape(0, 1).shape,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        }
-        if (queue.running) {
-            OutlinedButton(
-                onClick = onStop,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-            ) { Text(tr("Stop")) }
-        } else {
-            Button(
-                onClick = onStart,
-                enabled = queue.count > 0,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                        disabledContainerColor = colors.onSurface.copy(alpha = 0.12f),
-                        disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
-                    ),
-                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-            ) { Text(tr("Start")) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (queue.running) {
+                    OutlinedButton(
+                        onClick = onStop,
+                        modifier = Modifier.widthIn(min = 96.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) { Text(tr("Stop")) }
+                } else {
+                    Button(
+                        onClick = onStart,
+                        enabled = queue.count > 0,
+                        modifier = Modifier.widthIn(min = 96.dp),
+                        colors = queueStartColors(),
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) { Text(tr("Start")) }
+                }
+            }
         }
     }
 }
@@ -388,18 +463,13 @@ private fun QueuePage(
                         }
                     }
                     if (queue.running) {
-                        OutlinedButton(onClick = onStop) { Text(tr("Stop")) }
+                        OutlinedButton(onClick = onStop, modifier = Modifier.widthIn(min = 96.dp)) { Text(tr("Stop")) }
                     } else {
                         Button(
                             onClick = onStart,
                             enabled = queue.count > 0,
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = colors.primary,
-                                    contentColor = colors.onPrimary,
-                                    disabledContainerColor = colors.onSurface.copy(alpha = 0.12f),
-                                    disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
-                                ),
+                            modifier = Modifier.widthIn(min = 96.dp),
+                            colors = queueStartColors(),
                         ) { Text(tr("Start now")) }
                     }
                 }

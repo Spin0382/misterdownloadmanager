@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -83,6 +85,8 @@ fun MdmShell(
     onAddTorrent: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
+    topBarSearch: (@Composable () -> Unit)? = null,
+    topBarAction: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     notice: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
@@ -105,20 +109,30 @@ fun MdmShell(
                         )
                     } else {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Image(
                                 painterResource(R.drawable.mdm_logo),
                                 contentDescription = null,
-                                modifier = Modifier.size(30.dp).clip(CircleShape),
+                                modifier = Modifier.size(26.dp).clip(CircleShape),
                             )
-                            Text(tr("Mister Download Manager"),
+                            Text(
+                                "MDM",
                                 style = MaterialTheme.typography.titleMediumEmphasized,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
+                            if (topBarSearch != null) {
+                                Box(modifier = Modifier.weight(1f)) { topBarSearch() }
+                            }
                         }
+                    }
+                },
+                actions = {
+                    if (topBarAction != null) {
+                        Box(modifier = Modifier.padding(end = 8.dp)) { topBarAction() }
                     }
                 },
                 navigationIcon = {
@@ -448,6 +462,59 @@ private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
                 modifier = Modifier.size(24.dp),
             )
         }
+    }
+}
+
+/** A compact pill search field for the top app bar. */
+@Composable
+fun MdmSearchPill(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.height(46.dp),
+        shape = RoundedCornerShape(percent = 50),
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            modifier = Modifier.fillMaxSize(),
+            decorationBox = { inner ->
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_search),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                placeholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
+                    }
+                }
+            },
+        )
     }
 }
 

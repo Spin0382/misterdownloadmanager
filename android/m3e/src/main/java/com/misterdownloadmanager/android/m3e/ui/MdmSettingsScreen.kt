@@ -163,7 +163,11 @@ private val desktopDownloadKeys =
 private sealed interface SettingSpec {
     val label: String
     val key: String
-    data class Toggle(override val label: String, override val key: String) : SettingSpec
+    data class Toggle(
+        override val label: String,
+        override val key: String,
+        val supporting: String? = null,
+    ) : SettingSpec
     data class Number(override val label: String, override val key: String) : SettingSpec
     data class Text(
         override val label: String,
@@ -189,13 +193,13 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
     mapOf(
         MdmSettingsSection.General to
             listOf(
-                SettingSpec.Toggle("Offer to download links copied to the clipboard", "clipboard_autostart"),
+                SettingSpec.Toggle("Clipboard links", "clipboard_autostart", supporting = "Offer to download copied links"),
                 SettingSpec.Toggle("Confirm before deleting downloads", "confirm_delete"),
                 SettingSpec.Toggle("Show Download complete dialog", "show_complete"),
                 SettingSpec.Toggle("Hold pop-ups while full-screen", "hold_popups"),
                 SettingSpec.Toggle("Double-click opens the download", "double_click_open"),
                 SettingSpec.Toggle("Delete finished files permanently", "delete_for_good"),
-                SettingSpec.Toggle("Keep private-window downloads in the list", "keep_private_downloads"),
+                SettingSpec.Toggle("Private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list"),
                 SettingSpec.Toggle("Record download statistics", "stats_record"),
                 SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
                 SettingSpec.Toggle("Start with the system", "launch_on_startup"),
@@ -409,7 +413,6 @@ fun MdmSettingsScreen(
                 .getOrNull() ?: "—"
         }
     var query by rememberSaveable { mutableStateOf("") }
-    var showDesktop by rememberSaveable { mutableStateOf(false) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -420,7 +423,12 @@ fun MdmSettingsScreen(
     BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
 
     if (section == null) {
-        MdmShell(tab = MdmTab.Settings, onTab = onTab, notice = notice) { inner ->
+        MdmShell(
+            tab = MdmTab.Settings,
+            onTab = onTab,
+            notice = notice,
+            topBarSearch = { MdmSearchPill(query, { query = it }, tr("Search")) },
+        ) { inner ->
             Column(
                 modifier =
                     Modifier.fillMaxSize()
@@ -436,42 +444,6 @@ fun MdmSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        tr("Settings"),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        color = colors.primary,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                    TextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = { Text(tr("Search settings")) },
-                        leadingIcon = {
-                            Icon(
-                                painterResource(R.drawable.glyph_search),
-                                contentDescription = null,
-                            )
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                            TextFieldDefaults.colors(
-                                focusedContainerColor = colors.surfaceContainerHigh,
-                                unfocusedContainerColor = colors.surfaceContainerHigh,
-                                disabledContainerColor = colors.surfaceContainerHigh,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                                cursorColor = colors.primary,
-                                focusedTextColor = colors.onSurface,
-                                unfocusedTextColor = colors.onSurface,
-                                focusedPlaceholderColor = colors.onSurfaceVariant,
-                                unfocusedPlaceholderColor = colors.onSurfaceVariant,
-                                focusedLeadingIconColor = colors.onSurfaceVariant,
-                                unfocusedLeadingIconColor = colors.onSurfaceVariant,
-                            ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     val groups =
                         settingsGroups
                             .map { group ->
@@ -561,18 +533,9 @@ fun MdmSettingsScreen(
                     MdmSettingsSection.General -> {
                         val specs =
                             sectionSpecs[MdmSettingsSection.General].orEmpty()
-                                .filter { showDesktop || it.key !in desktopGeneralKeys }
-                        MdmGroupedColumn(count = specs.size + 1) { index, shape ->
-                            if (index == 0) {
-                                SwitchRow(
-                                    label = tr("Show desktop settings"),
-                                    checked = showDesktop,
-                                    onCheckedChange = { showDesktop = it },
-                                    shape = shape,
-                                )
-                            } else {
-                                SettingRow(specs[index - 1], settings, onSettingChange, shape)
-                            }
+                                .filter { it.key !in desktopGeneralKeys }
+                        MdmGroupedColumn(count = specs.size) { index, shape ->
+                            SettingRow(specs[index], settings, onSettingChange, shape)
                         }
                     }
                     MdmSettingsSection.Downloads ->
@@ -610,7 +573,7 @@ fun MdmSettingsScreen(
                                 SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"),
                                 SettingSpec.Toggle("Set creation date", "set_creation_date"),
                                 SettingSpec.Toggle("Mark downloaded files", "mark_downloads"),
-                            ).filter { showDesktop || it.key !in desktopDownloadKeys }
+                            ).filter { it.key !in desktopDownloadKeys }
                         MdmGroupedColumn(count = 1 + downloadSpecs.size) { index, shape ->
                             if (index == 0) {
                                 if (onPickFolder != null && generalCategory != null) {
@@ -937,7 +900,28 @@ private fun ToggleSetting(
         checked = checked,
         onCheckedChange = { onSettingChange(spec.key, it.toString()) },
         shape = shape,
+        supporting = spec.supporting?.let { tr(it) },
     )
+}
+
+@Composable
+private fun TonalCheckButton(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = colors.secondaryContainer,
+        contentColor = colors.onSecondaryContainer,
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(R.drawable.glyph_check),
+                contentDescription = tr("Save"),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
 }
 
 @Composable
@@ -957,7 +941,14 @@ private fun NumberSetting(
             value = text,
             onValueChange = { v -> text = v.filter { it.isDigit() } },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.mdmTnum(),
+            textStyle = MaterialTheme.typography.bodyMedium.mdmTnum().copy(color = colors.onSurface),
+            placeholder = {
+                Text(
+                    "0",
+                    style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                    color = colors.onSurfaceVariant,
+                )
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
             shape = RoundedCornerShape(10.dp),
@@ -966,22 +957,22 @@ private fun NumberSetting(
                     focusedContainerColor = colors.surfaceContainerHigh,
                     unfocusedContainerColor = colors.surfaceContainerHigh,
                     disabledContainerColor = colors.surfaceContainerHigh,
+                    errorContainerColor = colors.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
                     cursorColor = colors.primary,
                     focusedTextColor = colors.onSurface,
                     unfocusedTextColor = colors.onSurface,
+                    disabledTextColor = colors.onSurfaceVariant,
+                    errorTextColor = colors.onSurface,
+                    focusedPlaceholderColor = colors.onSurfaceVariant,
+                    unfocusedPlaceholderColor = colors.onSurfaceVariant,
                 ),
             modifier = Modifier.width(84.dp),
         )
-        IconButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() }) {
-            Icon(
-                painterResource(R.drawable.glyph_check),
-                contentDescription = tr("Save"),
-                tint = colors.primary,
-            )
-        }
+        TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
     }
 }
 
@@ -1016,7 +1007,7 @@ private fun TextSetting(
             value = text,
             onValueChange = { text = it },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
             visualTransformation =
                 if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -1027,22 +1018,20 @@ private fun TextSetting(
                     focusedContainerColor = colors.surfaceContainerHigh,
                     unfocusedContainerColor = colors.surfaceContainerHigh,
                     disabledContainerColor = colors.surfaceContainerHigh,
+                    errorContainerColor = colors.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
                     cursorColor = colors.primary,
                     focusedTextColor = colors.onSurface,
                     unfocusedTextColor = colors.onSurface,
+                    disabledTextColor = colors.onSurfaceVariant,
+                    errorTextColor = colors.onSurface,
                 ),
             modifier = Modifier.width(120.dp),
         )
-        IconButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() }) {
-            Icon(
-                painterResource(R.drawable.glyph_check),
-                contentDescription = tr("Save"),
-                tint = colors.primary,
-            )
-        }
+        TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
     }
 }
 
@@ -1515,6 +1504,7 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     shape: Shape,
+    supporting: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     MdmCompactCard(
@@ -1526,11 +1516,26 @@ private fun SwitchRow(
             },
         shape = shape,
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyLarge,
+        Column(
             modifier = Modifier.weight(1f),
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (supporting != null) {
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Switch(
             checked = checked,
             onCheckedChange = null,

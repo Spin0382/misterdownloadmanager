@@ -17,6 +17,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsSection
 import com.misterdownloadmanager.android.m3e.ui.MdmStrings
+import org.json.JSONObject
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
 private const val BREAKPOINT_MOBILE_HEIGHT = 800
@@ -115,7 +116,23 @@ private const val SPANISH_PREVIEW_TSV =
         "\tSynchronization queue\tCola de sincronización\n" +
         "\t{n} downloads\t{n} descargas\n" +
         "\tStart\tIniciar\n" +
-        "\tStop\tDetener\n"
+        "\tStop\tDetener\n" +
+        "\tNew queue\tNueva cola\n" +
+        "\tQueue options\tOpciones de la cola\n" +
+        "\tDelete queue\tEliminar cola\n" +
+        "\tDelete\tEliminar\n" +
+        "\tCancel\tCancelar\n" +
+        "\tClipboard links\tEnlaces del portapapeles\n" +
+        "\tOffer to download copied links\tOfrecer descargar los enlaces copiados\n" +
+        "\tPrivate downloads\tDescargas privadas\n" +
+        "\tKeep private-window downloads in the list\tMantener la lista de descargas privadas\n" +
+        "\tSearch\tBuscar\n" +
+        "\tNo queues yet\tAún no hay colas\n" +
+        "\tAdd a link or create a queue to organize your downloads.\tAñade un vínculo o crea una cola para organizar tus descargas.\n" +
+        "\tAdd link\tAñadir vínculo\n" +
+        "\tWaiting in queue\tEn cola de espera\n" +
+        "\tNot enough free space\tNo hay suficiente espacio libre\n" +
+        "\t4.2 MB/s, 3 min left\t4.2 MB/s, 3 min restantes\n"
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {
@@ -254,7 +271,10 @@ fun SettingsDarkPreview() {
 @Composable
 fun SettingsDownloadsPreview() {
     MdmTheme(dark = false) {
-        MdmSettingsScreen(startSection = MdmSettingsSection.Downloads)
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Downloads,
+            settings = JSONObject().put("retry_failed", 0).put("mark_downloads", true),
+        )
     }
 }
 
@@ -320,8 +340,58 @@ fun QueuesSpanishPreview() {
                 queues =
                     listOf(
                         MdmQueue("Main download queue", running = false, count = 0, builtin = true),
-                        MdmQueue("Synchronization queue", running = false, count = 0, builtin = true),
+                        MdmQueue("Synchronization queue", running = true, count = 2, builtin = true),
+                        MdmQueue("Música", running = false, count = 2),
                     )
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Queues empty Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuesEmptySpanishPreview() {
+    SpanishStrings {
+        MdmTheme(dark = true) { MdmQueuesScreen(queues = emptyList()) }
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "Downloads large font",
+    widthDp = BREAKPOINT_MOBILE_WIDTH,
+    heightDp = BREAKPOINT_MOBILE_HEIGHT,
+    fontScale = 1.3f,
+    showBackground = true,
+)
+@Composable
+fun DownloadsLargeFontPreview() {
+    SpanishStrings { MdmTheme(dark = false) { MdmDownloadsScreen(items = sampleDownloads()) } }
+}
+
+@PreviewTest
+@Preview(
+    name = "Settings large font",
+    widthDp = BREAKPOINT_MOBILE_WIDTH,
+    heightDp = BREAKPOINT_MOBILE_HEIGHT,
+    fontScale = 1.3f,
+    showBackground = true,
+)
+@Composable
+fun SettingsLargeFontPreview() {
+    SpanishStrings { MdmTheme(dark = false) { MdmSettingsScreen() } }
+}
+
+@PreviewTest
+@Preview(name = "Settings downloads dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsDownloadsDarkPreview() {
+    SpanishStrings {
+        MdmTheme(dark = true) {
+            MdmSettingsScreen(
+                startSection = MdmSettingsSection.Downloads,
+                settings = JSONObject().put("retry_failed", 3).put("mark_downloads", true),
             )
         }
     }
