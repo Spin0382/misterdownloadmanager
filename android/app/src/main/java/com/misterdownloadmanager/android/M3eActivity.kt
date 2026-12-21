@@ -134,6 +134,7 @@ class M3eActivity : ComponentActivity() {
     private val offline = mutableStateOf(false)
     private val notifOff = mutableStateOf(false)
     private val noticeDismissed = mutableStateOf(false)
+    private val exactAlarms = mutableStateOf(true)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val commands = Executors.newSingleThreadExecutor()
@@ -430,7 +431,12 @@ class M3eActivity : ComponentActivity() {
                     }
                     val on = Notify.online(this)
                     val ns = Notify.state(this)
-                    main.post { offline.value = !on; notifOff.value = ns == "off" }
+                    val exact = Alarms.exactAllowed(this)
+                    main.post {
+                        offline.value = !on
+                        notifOff.value = ns == "off"
+                        exactAlarms.value = exact
+                    }
                 }
                 torrentId.value?.let { id ->
                     val tj = UiEngine.ask(JSONObject().put("query", "ui_torrent").put("ids", JSONArray().put(id)).toString())
@@ -857,6 +863,17 @@ class M3eActivity : ComponentActivity() {
                     onRemoveMember = { name, id ->
                         command(JSONObject().put("action", "queue_remove_member").put("queue", name).put("ids", JSONArray().put(id)).toString())
                         refreshNow()
+                    },
+                    exactAlarmsAllowed = exactAlarms.value,
+                    onAllowExactAlarms = {
+                        runCatching {
+                            startActivity(
+                                Intent(
+                                    android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                        }
                     },
                 )
             MdmTab.Settings ->
@@ -1506,6 +1523,21 @@ private fun DownloadPropertiesSheet(
                 val segs = j?.optJSONArray("segments")
                 if (segs != null && segs.length() > 0) {
                     Text("Segments: ${segs.length()}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    if (segs.length() <= 16) {
+                        for (i in 0 until segs.length()) {
+                            val sg = segs.optJSONObject(i) ?: continue
+                            val startAt = sg.optLong("start")
+                            val cursor = sg.optLong("cursor")
+                            val endAt = sg.optLong("end")
+                            val total = (endAt - startAt).coerceAtLeast(1)
+                            val done = (cursor - startAt).coerceIn(0, total)
+                            Text(
+                                "#${i + 1}: ${fmtBytes(done)} / ${fmtBytes(total)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 val log = j?.optJSONArray("log")
                 if (log != null && log.length() > 0) {

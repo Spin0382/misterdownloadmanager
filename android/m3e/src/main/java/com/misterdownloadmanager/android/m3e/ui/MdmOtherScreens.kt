@@ -108,6 +108,8 @@ fun MdmQueuesScreen(
     onDeleteQueue: (MdmQueue) -> Unit = {},
     onUpdateQueue: (String, String) -> Unit = { _, _ -> },
     onRemoveMember: (String, Int) -> Unit = { _, _ -> },
+    exactAlarmsAllowed: Boolean = true,
+    onAllowExactAlarms: () -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
 ) {
     var showNewQueue by remember { mutableStateOf(false) }
@@ -341,6 +343,8 @@ private fun QueuePage(
     onUpdate: (String) -> Unit,
     onRemoveMember: (Int) -> Unit,
     onDelete: () -> Unit,
+    exactAlarmsAllowed: Boolean = true,
+    onAllowExactAlarms: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val builtin = queue.builtin || queue.name == "Main download queue" || queue.name == "Synchronization queue"
@@ -415,6 +419,18 @@ private fun QueuePage(
                 }
                 QueueSwitchRow("Start when the app starts", queue.startOnStartup) { on ->
                     onUpdate(JSONObject().put("schedule", JSONObject().put("start_on_startup", on)).toString())
+                }
+                if (!exactAlarmsAllowed && (queue.startAt != null || queue.stopAt != null)) {
+                    MdmCompactCard(shape = RoundedCornerShape(16.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                tr("Exact alarms aren't allowed: the queue may start late."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.error,
+                            )
+                        }
+                        TextButton(onClick = onAllowExactAlarms) { Text(tr("Allow")) }
+                    }
                 }
                 SectionLabel("Downloading")
                 QueueRow("Downloads at the same time", value = queue.filesAtOnce.toString(), onClick = { atOnceOpen = true })

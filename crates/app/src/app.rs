@@ -13455,6 +13455,7 @@ impl App {
                     .unwrap_or_else(|e| e.into_inner()) = None;
                 let busy = self.ui_helper_busy.clone();
                 let error = self.ui_helper_error.clone();
+                let name = name.to_owned();
                 self.rt.spawn(async move {
                     let net = crate::settings::own_net();
                     let now = mdm_tools::autoupdate::unix_now();
@@ -13470,7 +13471,7 @@ impl App {
                     }
                     busy.lock()
                         .unwrap_or_else(|e| e.into_inner())
-                        .retain(|b| b != name);
+                        .retain(|b| b != &name);
                 });
             }
             "torrent_upload_limit" => {
