@@ -133,6 +133,10 @@ private object MdmFormats {
         String.format(locale, "%.${digits}f", value)
 }
 
+/** Only the engine's two default queues are built-ins; user queues may share any other name. */
+private fun isBuiltinQueueName(name: String): Boolean =
+    name == "Main download queue" || name == "Synchronization queue"
+
 /**
  * The app's Compose UI (M3E) on the real engine: the same list, settings and downloads as
  * [MainActivity], with the engine running without a window ([UiEngine]) and drawn in Jetpack
@@ -455,7 +459,7 @@ class M3eActivity : ComponentActivity() {
                             MdmFormats.useLanguage(lang)
                             val trj = UiEngine.ask("""{"query":"ui_translations"}""")
                             runCatching { JSONObject(trj) }.getOrNull()?.let { t ->
-                                main.post { MdmStrings.load(t.optString("tsv"), t.optBoolean("rtl")) }
+                                main.post { MdmStrings.load(t.optString("tsv"), t.optBoolean("rtl"), lang) }
                             }
                         }
                     }
@@ -1377,7 +1381,7 @@ class M3eActivity : ComponentActivity() {
                     startOnStartup = sched?.optBoolean("start_on_startup", false) ?: false,
                     retries = retries,
                     exitWhenDone = sched?.optBoolean("exit_when_done", false) ?: false,
-                    builtin = i < 2 || q.optString("name") == "Main download queue" || q.optString("name") == "Synchronization queue",
+                    builtin = q.optBoolean("builtin", false) || isBuiltinQueueName(q.optString("name")),
                     stateLine = stateLine,
                     itemIds = ids,
                     itemStates = states,
@@ -1488,7 +1492,7 @@ class M3eActivity : ComponentActivity() {
                         running = queueRunning,
                         count = ids?.length() ?: 0,
                         items = names,
-                        builtin = i < 2 || queueName == "Main download queue" || queueName == "Synchronization queue",
+                        builtin = q.optBoolean("builtin", false) || isBuiltinQueueName(queueName),
                         progress = queueProgress,
                         speed = queueSpeed,
                     )

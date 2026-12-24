@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -203,7 +204,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Show Download complete dialog", "show_complete"),
                 SettingSpec.Toggle("Hold pop-ups while full-screen", "hold_popups"),
                 SettingSpec.Toggle("Double-click opens the download", "double_click_open"),
-                SettingSpec.Toggle("Private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list after MDM closes; when off, they stay in memory only"),
+                SettingSpec.Toggle("Keep private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list after the app closes. When off, they stay in memory only and are gone after the app closes."),
                 SettingSpec.Toggle("Record download statistics", "stats_record"),
                 SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
                 SettingSpec.Toggle("Start with the system", "launch_on_startup"),
@@ -505,8 +506,8 @@ fun MdmSettingsScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(MdmFabClearance))
                 }
+                Spacer(Modifier.height(MdmFabClearance + 24.dp))
             }
         }
         return
@@ -630,7 +631,23 @@ fun MdmSettingsScreen(
                                     )
                                 }
                             } else {
-                                SettingRow(fileSpecs[index - 1], settings, onSettingChange, shape)
+                                val spec = fileSpecs[index - 1]
+                                val oneFolder = settings?.optBoolean("one_folder", false) == true
+                                if (spec.key == "change_folder_on_last" && oneFolder) {
+                                    ToggleSetting(
+                                        spec =
+                                            spec.copy(
+                                                supporting =
+                                                    "One folder for all downloads overrides this setting, so the last folder per category is not remembered.",
+                                            ),
+                                        settings = settings,
+                                        onSettingChange = onSettingChange,
+                                        shape = shape,
+                                        enabled = false,
+                                    )
+                                } else {
+                                    SettingRow(spec, settings, onSettingChange, shape)
+                                }
                             }
                         }
                         SettingsSubheading("Deletion")
@@ -818,8 +835,8 @@ fun MdmSettingsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(MdmFabClearance))
             }
+            Spacer(Modifier.height(MdmFabClearance + 24.dp))
         }
     }
     val imp = pendingImport
@@ -922,6 +939,7 @@ private fun ToggleSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    enabled: Boolean = true,
 ) {
     val checked = settings?.optBoolean(spec.key, false) ?: false
     SwitchRow(
@@ -930,6 +948,7 @@ private fun ToggleSetting(
         onCheckedChange = { onSettingChange(spec.key, it.toString()) },
         shape = shape,
         supporting = spec.supporting?.let { tr(it) },
+        enabled = enabled,
     )
 }
 
@@ -1610,14 +1629,16 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     shape: Shape,
     supporting: String? = null,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     MdmCompactCard(
-        onClick = { onCheckedChange(!checked) },
+        onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,
         modifier =
             Modifier.semantics {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
+                if (!enabled) disabled()
             },
         shape = shape,
     ) {
@@ -1628,7 +1649,8 @@ private fun SwitchRow(
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
-                maxLines = if (supporting == null) 2 else 1,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (supporting != null) {
@@ -1636,14 +1658,15 @@ private fun SwitchRow(
                     supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 3,
+                    overflow = TextOverflow.Clip,
                 )
             }
         }
         Switch(
             checked = checked,
             onCheckedChange = null,
+            enabled = enabled,
             colors =
                 SwitchDefaults.colors(
                     checkedThumbColor = colors.onPrimary,
@@ -1654,6 +1677,11 @@ private fun SwitchRow(
                     uncheckedTrackColor = colors.surfaceContainerHighest,
                     uncheckedBorderColor = colors.outline,
                     uncheckedIconColor = colors.onSurfaceVariant,
+                    disabledCheckedThumbColor = colors.onSurface.copy(alpha = 0.5f),
+                    disabledCheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
+                    disabledUncheckedThumbColor = colors.onSurface.copy(alpha = 0.4f),
+                    disabledUncheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
+                    disabledUncheckedBorderColor = colors.onSurface.copy(alpha = 0.2f),
                 ),
             thumbContent =
                 if (checked) {

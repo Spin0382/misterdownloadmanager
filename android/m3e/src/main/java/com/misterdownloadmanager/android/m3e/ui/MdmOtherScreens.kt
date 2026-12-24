@@ -127,20 +127,48 @@ private fun queueSpeedText(bytesPerSecond: Long): String {
         index++
     }
     return if (index == 0) "$bytesPerSecond ${units[0]}"
-    else String.format(java.util.Locale.getDefault(), "%.1f %s", value, units[index])
+    else String.format(MdmStrings.locale, "%.1f %s", value, units[index])
 }
 
 @Composable
-private fun queueProgressText(q: MdmQueue): String? {
+private fun QueueProgressLine(q: MdmQueue, style: TextStyle) {
     val progress = q.progress
-    val speed = queueSpeedText(q.speed)
-    return when {
-        progress != null -> {
+    val speed = q.speed
+    if (progress == null && speed <= 0L) return
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (progress != null) {
             val percent = (progress * 100f).toInt().coerceIn(0, 100)
-            "$percent% · $speed"
+            Text(
+                "$percent%".ltrIsolated(),
+                style = style,
+                color = colors.primary,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
-        q.speed > 0L -> speed
-        else -> null
+        if (progress != null && speed > 0L) {
+            Text(
+                "·",
+                style = style,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (speed > 0L) {
+            Text(
+                queueSpeedText(speed).ltrIsolated(),
+                style = style,
+                color = colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -208,11 +236,8 @@ fun MdmQueuesScreen(
                                 .align(Alignment.CenterHorizontally),
                     ) {
                         Spacer(Modifier.height(4.dp))
-                        // Keep the empty queue's text and actions at the same height as
-                        // Downloads' empty state, which sits below its filter row.
-                        Spacer(Modifier.height(70.dp))
                         EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(MdmFabClearance + 24.dp))
                     }
                 }
             } else {
@@ -252,7 +277,7 @@ fun MdmQueuesScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(tr("New queue"))
                         }
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(MdmFabClearance + 24.dp))
                     }
                 }
             }
@@ -516,16 +541,10 @@ private fun QueueCard(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             if (queue.running) {
-                queueProgressText(queue)?.let { progressLine ->
-                    Text(
-                        progressLine.ltrIsolated(),
-                        style = MaterialTheme.typography.labelSmall.mdmTnum(),
-                        color = colors.primary,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                }
+                QueueProgressLine(
+                    q = queue,
+                    style = MaterialTheme.typography.labelSmall.mdmTnum(),
+                )
             }
         }
         Row(
@@ -551,24 +570,42 @@ private fun QueueCard(
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) { Text(tr("Start")) }
             }
-            if (!builtin) {
-                Box {
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.glyph_more),
-                            contentDescription = tr("Queue options"),
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painterResource(R.drawable.glyph_more),
+                        contentDescription = tr("Queue options"),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    val itemCount = if (builtin) 2 else 3
+                    DropdownMenuGroup(
+                        shapes =
+                            MenuDefaults.groupShape(0, 1).copy(
+                                shape = RoundedCornerShape(16.dp),
+                                inactiveShape = RoundedCornerShape(16.dp),
+                            )
+                    ) {
+                        DropdownMenuItem(
+                            onClick = {
+                                menuOpen = false
+                                onOpen()
+                            },
+                            text = { Text(tr("Open queue")) },
+                            shape = MenuDefaults.itemShape(0, itemCount).shape,
                         )
-                    }
-                    DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuGroup(
-                            shapes =
-                                MenuDefaults.groupShape(0, 1).copy(
-                                    shape = RoundedCornerShape(16.dp),
-                                    inactiveShape = RoundedCornerShape(16.dp),
-                                )
-                        ) {
+                        DropdownMenuItem(
+                            onClick = {
+                                menuOpen = false
+                                if (queue.running) onStop() else onStart()
+                            },
+                            enabled = queue.running || queue.count > 0,
+                            text = { Text(tr(if (queue.running) "Stop queue" else "Start queue")) },
+                            shape = MenuDefaults.itemShape(1, itemCount).shape,
+                        )
+                        if (!builtin) {
                             DropdownMenuItem(
                                 onClick = {
                                     menuOpen = false
@@ -583,25 +620,10 @@ private fun QueueCard(
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
-                                shape = MenuDefaults.itemShape(0, 1).shape,
+                                shape = MenuDefaults.itemShape(2, itemCount).shape,
                             )
                         }
                     }
-                }
-            } else {
-                // Built-in queues have no editable options; keep the same trailing slot with
-                // a disabled affordance instead of leaving an unexplained gap.
-                IconButton(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.glyph_more),
-                        contentDescription = "${tr("Queue options")}, ${tr("Built-in queue")}",
-                        tint = colors.onSurfaceVariant.copy(alpha = 0.38f),
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
         }
@@ -650,13 +672,10 @@ private fun QueuePage(
                             Text(queue.stateLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                         if (queue.running) {
-                            queueProgressText(queue)?.let { progressLine ->
-                                Text(
-                                    progressLine.ltrIsolated(),
-                                    style = MaterialTheme.typography.labelMedium.mdmTnum(),
-                                    color = colors.primary,
-                                )
-                            }
+                            QueueProgressLine(
+                                q = queue,
+                                style = MaterialTheme.typography.labelMedium.mdmTnum(),
+                            )
                         }
                     }
                     if (queue.running) {

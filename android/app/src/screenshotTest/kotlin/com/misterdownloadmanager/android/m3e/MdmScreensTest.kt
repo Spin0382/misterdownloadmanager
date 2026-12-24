@@ -99,7 +99,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tAbout\tAcerca de\n" +
     "\tSearch settings\tBuscar ajustes\n" +
     "\tShow desktop settings\tMostrar ajustes de escritorio\n" +
-    "\tAll\tTodo\n" +
+    "\tAll\tTodas\n" +
     "\tDownloading\tDescargando\n" +
     "\tSearch downloads\tBuscar descargas\n" +
     "\tNo downloads yet\tAún no hay descargas\n" +
@@ -112,8 +112,11 @@ private const val SPANISH_PREVIEW_TSV =
     "\tConfirm before deleting downloads\tConfirmar antes de eliminar descargas\n" +
     "\tShow Download complete dialog\tMostrar diálogo de descarga completada\n" +
     "\tDelete finished files permanently\tEliminar archivos terminados definitivamente\n" +
-    "\tKeep private-window downloads in the list\tMantener en la lista las descargas de ventanas privadas\n" +
-    "\tKeep private-window downloads in the list after MDM closes; when off, they stay in memory only\tMantener en la lista las descargas de ventanas privadas aunque se cierre MDM; si está desactivado, solo se guardan en memoria\n" +
+    "\tKeep private downloads\tConservar descargas privadas\n" +
+    "\tKeep private-window downloads in the list\tConservar descargas privadas\n" +
+    "\tKeep private-window downloads in the list after MDM closes; when off, they stay in memory only\tConservar las descargas de ventanas privadas en la lista aunque se cierre MDM; si está desactivado, solo se guardan en memoria\n" +
+    "\tKeep private-window downloads in the list after the app closes. When off, they stay in memory only and are gone after the app closes.\tConservar en la lista las descargas de ventanas privadas aunque se cierre la aplicación. Si está desactivado, solo se guardan en memoria y desaparecen al cerrar la aplicación.\n" +
+    "\tOne folder for all downloads overrides this setting, so the last folder per category is not remembered.\tUna carpeta para todas las descargas anula este ajuste, así que no se recuerda la última carpeta por categoría.\n" +
     "\tUse the date the server reports as the file's creation date\tUsar la fecha que indica el servidor como fecha de creación del archivo\n" +
     "\tAdd the system's mark that the file came from the internet\tAñadir la marca del sistema que indica que el archivo procede de Internet\n" +
     "\tSet file creation date as provided by the server\tEstablecer la fecha de creación del archivo según lo proporcionado por el servidor\n" +
@@ -140,7 +143,9 @@ private const val SPANISH_PREVIEW_TSV =
     "\tClipboard links\tEnlaces del portapapeles\n" +
     "\tOffer to download copied links\tOfrecer descargar los enlaces copiados\n" +
     "\tPrivate downloads\tDescargas privadas\n" +
-    "\tKeep private-window downloads in the list\tMantener la lista de descargas privadas\n" +
+    "\tOpen queue\tAbrir cola\n" +
+    "\tStart queue\tIniciar cola\n" +
+    "\tStop queue\tDetener cola\n" +
     "\tSearch\tBuscar\n" +
     "\tNo queues yet\tAún no hay colas\n" +
     "\tAdd a link or create a queue to organize your downloads.\tAñade un enlace o crea una cola para organizar tus descargas.\n" +
@@ -151,8 +156,8 @@ private const val SPANISH_PREVIEW_TSV =
     "\t1 selected\t1 seleccionada\n" +
     "\t12.4 MB/s\t12,4 MB/s\n" +
     "\t24.1 GB\t24,1 GB\n" +
-    "\tShow details\tVer detalle\n" +
-    "\tHide details\tOcultar detalle\n" +
+    "\tShow details\tVer detalles\n" +
+    "\tHide details\tOcultar detalles\n" +
     "\t7-Zip path\tRuta de 7-Zip\n" +
     "\tA NextDNS configuration ID is six letters and digits (0-9, a-f).\tUn ID de configuración de NextDNS consta de seis letras y dígitos (0-9, a-f).\n" +
     "\tA time as HH:MM or HH:MM:SS\tUna hora como HH:MM o HH:MM:SS\n" +
@@ -337,6 +342,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tResume all\tReanudar todas\n" +
     "\tResume even if the file changed on the server\tReanudar aunque el archivo haya cambiado en el servidor\n" +
     "\tRetries for failed downloads\tReintentos para descargas fallidas\n" +
+    "\tRetry\tReintentar\n" +
     "\tRetry {name}\tReintentar {name}\n" +
     "\tRunning\tEn curso\n" +
     "\tSOCKS4\tSOCKS4\n" +
@@ -616,7 +622,7 @@ fun SettingsDownloadsPreview() {
 fun HomeSpanishPreview() {
     SpanishStrings {
         MdmTheme(dark = true) {
-            MdmHomeScreen(state = sampleHome().copy(rate = "12,4 MB/s"))
+            MdmHomeScreen(state = sampleHome().copy(rate = "12,4 MB/s", freeSpace = "24,1 GB"))
         }
     }
 }

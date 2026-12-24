@@ -9,8 +9,10 @@ import androidx.compose.runtime.setValue
 object MdmStrings {
     var map by mutableStateOf<Map<String, String>>(emptyMap())
     var rtl by mutableStateOf(false)
+    var locale: java.util.Locale = java.util.Locale.getDefault()
 
-    fun load(tsv: String, rtlNow: Boolean) {
+    fun load(tsv: String, rtlNow: Boolean, lang: String = "") {
+        locale = if (lang.isNotBlank()) java.util.Locale.forLanguageTag(lang) else java.util.Locale.getDefault()
         val next = HashMap<String, String>()
         for (raw in tsv.lineSequence()) {
             val line = raw.trimEnd('\r')

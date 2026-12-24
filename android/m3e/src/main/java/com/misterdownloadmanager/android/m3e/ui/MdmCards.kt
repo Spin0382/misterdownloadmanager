@@ -163,14 +163,10 @@ internal fun MdmEmptyState(
         Button(
             onClick = onButtonClick,
             colors =
-                if (emphasizedAction) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    )
-                } else {
-                    ButtonDefaults.filledTonalButtonColors()
-                },
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                ),
             shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
         ) {

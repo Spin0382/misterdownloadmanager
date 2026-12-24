@@ -10,12 +10,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterdownloadmanager.android.m3e.R
@@ -272,10 +272,12 @@ private fun MdmNavRail(
         ) {
             for (item in MdmTab.entries) {
                 val on = item == selected
+                val label = tr(item.source)
                 Column(
                     modifier = Modifier
                         .width(64.dp)
                         .selectable(selected = on, onClick = { onTab(item) }, role = Role.Tab)
+                        .semantics { contentDescription = label }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -292,7 +294,7 @@ private fun MdmNavRail(
                         )
                     }
                     Text(
-                        tr(item.source),
+                        label,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (on) colors.onSurface else colors.onSurfaceVariant,
                         maxLines = 1,
@@ -344,6 +346,8 @@ fun MdmFloatingNavBar(
     val labels = MdmTab.entries.associateWith { tr(it.source) }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val barHeight = 64.dp
+    val labelLineHeight = 16.dp
     BoxWithConstraints(modifier = modifier) {
         val innerWidth = (maxWidth - edgePadding * 2).coerceAtLeast(0.dp)
         val cellWidth = innerWidth / MdmTab.entries.size
@@ -361,13 +365,10 @@ fun MdmFloatingNavBar(
                         .toDp()
                 }
             }
-        // If any full label cannot fit its fifth of the pill, show only the active one. The
-        // active item widens to its label and every other destination keeps its icon and
-        // contentDescription.
+        // Five equal-width cells always. If a full label cannot fit its fifth of the pill, only
+        // the active label is drawn; the same fixed label line stays reserved in every cell so
+        // icons keep identical positions across selection and font scale.
         val allLabelsFit = labelWidths.values.all { it <= (cellWidth - 6.dp).coerceAtLeast(0.dp) }
-        val activeWidth =
-            if (allLabelsFit) null
-            else (labelWidths.getValue(selected) + 12.dp).coerceIn(cellWidth, innerWidth)
         Box(modifier = Modifier.fillMaxWidth()) {
             Surface(
                 modifier = Modifier.matchParentSize(),
@@ -379,21 +380,21 @@ fun MdmFloatingNavBar(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .heightIn(min = 60.dp)
+                        .height(barHeight)
                         .padding(horizontal = edgePadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MdmTab.entries.forEach { item ->
-                    val showLabel = allLabelsFit || item == selected
-                    val itemModifier =
-                        if (activeWidth != null && item == selected) Modifier.width(activeWidth)
-                        else Modifier.weight(1f)
-                    Box(modifier = itemModifier, contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         MdmFloatingNavItem(
                             item = item,
                             label = labels.getValue(item),
                             labelStyle = labelStyle,
-                            showLabel = showLabel,
+                            showLabel = allLabelsFit || item == selected,
+                            labelLineHeight = labelLineHeight,
                             selected = item == selected,
                             onClick = { onTab(item) },
                         )
@@ -411,6 +412,7 @@ private fun MdmFloatingNavItem(
     label: String,
     labelStyle: TextStyle,
     showLabel: Boolean,
+    labelLineHeight: Dp,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -428,36 +430,41 @@ private fun MdmFloatingNavItem(
             label = "navItemContent",
         )
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
     ) {
         Column(
             modifier =
-                Modifier.fillMaxWidth()
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                Modifier.fillMaxSize()
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
                     .semantics { contentDescription = label }
                     .padding(horizontal = 2.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 painterResource(item.icon),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
             )
-            if (showLabel) {
-                Text(
-                    label,
-                    style = labelStyle,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-                )
+            Spacer(modifier = Modifier.height(2.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().height(labelLineHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (showLabel) {
+                    Text(
+                        label,
+                        style = labelStyle,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    )
+                }
             }
         }
     }

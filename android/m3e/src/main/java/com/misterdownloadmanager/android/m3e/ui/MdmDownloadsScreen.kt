@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -249,7 +250,7 @@ fun MdmDownloadsScreen(
                             ) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painterResource(R.drawable.glyph_queues),
+                                        painterResource(R.drawable.glyph_sort),
                                         contentDescription = tr("Sort downloads"),
                                         modifier = Modifier.size(22.dp),
                                     )
@@ -857,7 +858,12 @@ private fun DownloadRow(
         onLongClick = onLongClick,
         color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
         shape = shape,
-        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        contentPadding =
+            if (failed) {
+                PaddingValues(start = 12.dp, top = 6.dp, bottom = 4.dp, end = 4.dp)
+            } else {
+                PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
+            },
     ) {
         Surface(
             modifier = Modifier.size(40.dp),
@@ -875,7 +881,7 @@ private fun DownloadRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (failed) 2.dp else 4.dp),
         ) {
             MiddleEllipsisText(
                 text = item.name,
@@ -902,10 +908,11 @@ private fun DownloadRow(
                 if (hasRawDetail) {
                     TextButton(
                         onClick = { showErrorDetail = !showErrorDetail },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                     ) {
                         Text(
-                            if (showErrorDetail) tr("<< Hide details") else tr("Show details >>"),
+                            if (showErrorDetail) tr("Hide details") else tr("Show details"),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -932,28 +939,42 @@ private fun DownloadRow(
             if (lowSpace && hasSpaceAction) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
+                    // The UI never retries on its own, so Retry is always offered here along
+                    // with the space-saving actions.
+                    TextButton(
+                        onClick = onAction,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Text(
+                            tr("Retry"),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Change folder"),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
                     }
                     if (onFreeUpSpace != null) {
                         TextButton(
                             onClick = { onFreeUpSpace(item) },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Free up space"),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
                     }
@@ -968,7 +989,32 @@ private fun DownloadRow(
                 )
             }
         }
-        if (item.status == MdmDownloadStatus.Done) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val showPrimaryAction =
+                item.status != MdmDownloadStatus.Done && !(failed && hasSpaceAction)
+            if (showPrimaryAction) {
+                IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
+                    when (item.status) {
+                        MdmDownloadStatus.Active ->
+                            Icon(
+                                painterResource(R.drawable.glyph_pause),
+                                contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Queued,
+                        MdmDownloadStatus.Paused ->
+                            Icon(
+                                painterResource(R.drawable.glyph_play),
+                                contentDescription = tr("Start {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Failed ->
+                            Icon(
+                                painterResource(R.drawable.glyph_retry),
+                                contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Done -> Unit
+                    }
+                }
+            }
             Box {
                 IconButton(
                     onClick = { menuOpen = true },
@@ -983,30 +1029,66 @@ private fun DownloadRow(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                        val actions =
-                            listOf(
-                                Triple(R.drawable.glyph_open, tr("Open")) {
-                                    menuOpen = false
-                                    onOpen()
-                                },
-                                Triple(R.drawable.glyph_share, tr("Share")) {
-                                    menuOpen = false
-                                    onShare()
-                                },
-                                Triple(R.drawable.glyph_folder, tr("Open folder")) {
-                                    menuOpen = false
-                                    onOpenFolder()
-                                },
-                                Triple(R.drawable.glyph_check, tr("Verify checksum")) {
-                                    menuOpen = false
-                                    onVerifyChecksum()
-                                },
+                    val actions: List<Triple<Int, String, () -> Unit>> =
+                        buildList {
+                            when (item.status) {
+                                MdmDownloadStatus.Done -> {
+                                    add(
+                                        Triple(R.drawable.glyph_open, tr("Open")) {
+                                            menuOpen = false
+                                            onOpen()
+                                        },
+                                    )
+                                    add(
+                                        Triple(R.drawable.glyph_share, tr("Share")) {
+                                            menuOpen = false
+                                            onShare()
+                                        },
+                                    )
+                                    add(
+                                        Triple(R.drawable.glyph_folder, tr("Open folder")) {
+                                            menuOpen = false
+                                            onOpenFolder()
+                                        },
+                                    )
+                                    add(
+                                        Triple(R.drawable.glyph_check, tr("Verify checksum")) {
+                                            menuOpen = false
+                                            onVerifyChecksum()
+                                        },
+                                    )
+                                }
+                                MdmDownloadStatus.Failed ->
+                                    add(
+                                        Triple(R.drawable.glyph_retry, tr("Retry")) {
+                                            menuOpen = false
+                                            onAction()
+                                        },
+                                    )
+                                MdmDownloadStatus.Active ->
+                                    add(
+                                        Triple(R.drawable.glyph_pause, tr("Pause")) {
+                                            menuOpen = false
+                                            onAction()
+                                        },
+                                    )
+                                MdmDownloadStatus.Queued,
+                                MdmDownloadStatus.Paused ->
+                                    add(
+                                        Triple(R.drawable.glyph_play, tr("Resume")) {
+                                            menuOpen = false
+                                            onAction()
+                                        },
+                                    )
+                            }
+                            add(
                                 Triple(R.drawable.glyph_sliders, tr("Properties")) {
                                     menuOpen = false
                                     onProperties()
                                 },
                             )
+                        }
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
                         actions.forEachIndexed { i, (icon, label, action) ->
                             DropdownMenuItem(
                                 onClick = action,
@@ -1041,28 +1123,6 @@ private fun DownloadRow(
                             shape = MenuDefaults.itemShape(0, 1).shape,
                         )
                     }
-                }
-            }
-        } else if (!hasSpaceAction) {
-            IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
-                when (item.status) {
-                    MdmDownloadStatus.Active ->
-                        Icon(
-                            painterResource(R.drawable.glyph_pause),
-                            contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                        )
-                    MdmDownloadStatus.Queued,
-                    MdmDownloadStatus.Paused ->
-                        Icon(
-                            painterResource(R.drawable.glyph_play),
-                            contentDescription = tr("Start {name}").replace("{name}", item.name),
-                        )
-                    MdmDownloadStatus.Failed ->
-                        Icon(
-                            painterResource(R.drawable.glyph_retry),
-                            contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                        )
-                    MdmDownloadStatus.Done -> Unit
                 }
             }
         }
