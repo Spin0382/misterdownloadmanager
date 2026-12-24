@@ -103,7 +103,7 @@ private data class SettingsGroup(val title: String, val sections: List<MdmSettin
 private val settingsGroups =
     listOf(
         SettingsGroup(
-            "General",
+            "Application",
             listOf(
                 MdmSettingsSection.General,
                 MdmSettingsSection.Downloads,
@@ -565,7 +565,7 @@ fun MdmSettingsScreen(
                         val whenAddingSpecs =
                             listOf(
                                 SettingSpec.Toggle("Ask before each download", "show_start_dialog"),
-                                SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"),
+                                SettingSpec.Toggle("Add to the queue without starting", "only_add_to_queue"),
                             ).filter { it.key !in desktopDownloadKeys }
                         val whenResumingSpecs =
                             listOf(
@@ -579,7 +579,7 @@ fun MdmSettingsScreen(
                                 SettingSpec.Toggle("Minimized progress window", "show_progress_minimized"),
                                 SettingSpec.Toggle("Stack download windows", "stack_download_windows"),
                                 SettingSpec.Toggle("Detailed progress", "progress_details"),
-                                SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"),
+                                SettingSpec.Toggle("Remember the last folder per category", "change_folder_on_last"),
                                 SettingSpec.Toggle("Set creation date", "set_creation_date"),
                                 SettingSpec.Toggle("Mark downloaded files", "mark_downloads"),
                             ).filter { it.key !in desktopDownloadKeys }
@@ -593,7 +593,7 @@ fun MdmSettingsScreen(
                         MdmGroupedColumn(count = whenAddingSpecs.size) { index, shape ->
                             SettingRow(whenAddingSpecs[index], settings, onSettingChange, shape)
                         }
-                        SettingsSubheading("When resuming")
+                        SettingsSubheading("Errors and resuming")
                         MdmGroupedColumn(count = whenResumingSpecs.size) { index, shape ->
                             SettingRow(whenResumingSpecs[index], settings, onSettingChange, shape)
                         }
@@ -620,6 +620,7 @@ fun MdmSettingsScreen(
                                             )
                                         }
                                         Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                     }
                                 } else {
                                     InfoRow(

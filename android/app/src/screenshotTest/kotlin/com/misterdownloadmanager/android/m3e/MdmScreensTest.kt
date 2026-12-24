@@ -68,7 +68,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tPause all\tPausar todo\n" +
     "\tUnfinished\tIncompletas\n" +
     "\tFinished\tCompletadas\n" +
-    "\tFailed\tError\n" +
+    "\tFailed\tCon errores\n" +
     "\tFree space\tEspacio libre\n" +
     "\tConnection\tConexión\n" +
     "\tNext run\tPróxima ejecución\n" +
@@ -132,11 +132,11 @@ private const val SPANISH_PREVIEW_TSV =
     "\tNo queues yet\tAún no hay colas\n" +
     "\tAdd a link or create a queue to organize your downloads.\tAñade un enlace o crea una cola para organizar tus descargas.\n" +
     "\tAdd link\tAñadir enlace\n" +
-    "\tWaiting in queue\tEn cola de espera\n" +
+    "\tWaiting in queue\tEn cola\n" +
     "\tNot enough free space\tNo hay suficiente espacio libre\n" +
     "\t4.2 MB/s, 3 min left\t4.2 MB/s, 3 min restantes\n" +
     "\t1 selected\t1 seleccionada\n" +
-    "\t12.4 MB/s\t12.4 MB/s\n" +
+    "\t12.4 MB/s\t12,4 MB/s\n" +
     "\t24.1 GB\t24.1 GB\n" +
     "\t7-Zip path\tRuta de 7-Zip\n" +
     "\tA NextDNS configuration ID is six letters and digits (0-9, a-f).\tUn ID de configuración de NextDNS consta de seis letras y dígitos (0-9, a-f).\n" +
@@ -409,6 +409,12 @@ private const val SPANISH_PREVIEW_TSV =
     "\tWhen adding\tAl añadir\n" +
     "\tWhen resuming\tAl reanudar\n" +
     "\tDeletion\tEliminación\n" +
+    "\tFiles\tArchivos\n" +
+    "\tApplication\tAplicación\n" +
+    "\tAdd to the queue without starting\tAñadir a la cola sin iniciar\n" +
+    "\tErrors and resuming\tErrores y reanudación\n" +
+    "\tCouldn't find the server. Check the link or your connection.\tNo se encontró el servidor. Revisa el enlace o tu conexión\n" +
+    "\tRemember the last folder per category\tRecordar la última carpeta por categoría\n" +
     "\t\"\$bad\" isn't an IP address.\t«\$bad» no es una dirección IP.\n"
 
 @Composable
@@ -493,14 +499,26 @@ fun HomeArabicPreview() {
 @Preview(name = "Downloads light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun DownloadsLightPreview() {
-    MdmTheme(dark = false) { MdmDownloadsScreen(items = sampleDownloads()) }
+    MdmTheme(dark = false) {
+        MdmDownloadsScreen(
+            items = sampleDownloads(),
+            onChangeFolder = {},
+            onFreeUpSpace = {},
+        )
+    }
 }
 
 @PreviewTest
 @Preview(name = "Downloads dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun DownloadsDarkPreview() {
-    MdmTheme(dark = true) { MdmDownloadsScreen(items = sampleDownloads()) }
+    MdmTheme(dark = true) {
+        MdmDownloadsScreen(
+            items = sampleDownloads(),
+            onChangeFolder = {},
+            onFreeUpSpace = {},
+        )
+    }
 }
 
 @PreviewTest
@@ -522,7 +540,13 @@ fun QueuesLightPreview() {
 @Preview(name = "Downloads empty", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun DownloadsEmptyPreview() {
-    MdmTheme(dark = false) { MdmDownloadsScreen(items = emptyList()) }
+    MdmTheme(dark = false) {
+        MdmDownloadsScreen(
+            items = emptyList(),
+            onChangeFolder = {},
+            onFreeUpSpace = {},
+        )
+    }
 }
 
 @PreviewTest
@@ -575,7 +599,11 @@ fun SettingsDownloadsPreview() {
 @Preview(name = "Home Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun HomeSpanishPreview() {
-    SpanishStrings { MdmTheme(dark = true) { MdmHomeScreen(state = sampleHome()) } }
+    SpanishStrings {
+        MdmTheme(dark = true) {
+            MdmHomeScreen(state = sampleHome().copy(rate = "12,4 MB/s"))
+        }
+    }
 }
 
 @PreviewTest
@@ -617,7 +645,15 @@ fun DownloadsSpanishPreview() {
                             detail = "4.2 MB/s, 3 min left",
                             progress = 0.62f,
                         ),
-                    )
+                        MdmDownload(
+                            id = 3,
+                            name = "project-archive.tar.gz",
+                            status = MdmDownloadStatus.Failed,
+                            detail = "Not enough free space",
+                        ),
+                    ),
+                onChangeFolder = {},
+                onFreeUpSpace = {},
             )
         }
     }
@@ -633,7 +669,14 @@ fun QueuesSpanishPreview() {
                 queues =
                     listOf(
                         MdmQueue("Main download queue", running = false, count = 0, builtin = true),
-                        MdmQueue("Synchronization queue", running = true, count = 2, builtin = true),
+                        MdmQueue(
+                            "Synchronization queue",
+                            running = true,
+                            count = 2,
+                            progress = 0.62f,
+                            speed = 2_100_000L,
+                            builtin = true,
+                        ),
                         MdmQueue("Música", running = false, count = 2),
                     )
             )
@@ -660,7 +703,15 @@ fun QueuesEmptySpanishPreview() {
 )
 @Composable
 fun DownloadsLargeFontPreview() {
-    SpanishStrings { MdmTheme(dark = false) { MdmDownloadsScreen(items = sampleDownloads()) } }
+    SpanishStrings {
+        MdmTheme(dark = false) {
+            MdmDownloadsScreen(
+                items = sampleDownloads(),
+                onChangeFolder = {},
+                onFreeUpSpace = {},
+            )
+        }
+    }
 }
 
 @PreviewTest

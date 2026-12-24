@@ -980,7 +980,10 @@ class M3eActivity : ComponentActivity() {
                         command(JSONObject().put("action", "category_delete").put("url", key).toString())
                         refreshNow()
                     },
-                    onSetLanguage = { code -> command(JSONObject().put("action", "set_language").put("url", code).toString()) },
+                    onSetLanguage = { code ->
+                        command(JSONObject().put("action", "set_language").put("url", code).toString())
+                        refreshNow()
+                    },
                     onAccountSignin = { patch ->
                         command(JSONObject().put("action", "debrid_signin").put("url", patch).toString())
                     },
@@ -1496,10 +1499,10 @@ class M3eActivity : ComponentActivity() {
     private fun formatBytes(bytes: Long): String {
         if (bytes < 1024) return "$bytes B"
         val kb = bytes / 1024.0
-        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
+        if (kb < 1024) return String.format(Locale.getDefault(), "%.1f KB", kb)
         val mb = kb / 1024.0
-        if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb)
-        return String.format(Locale.US, "%.1f GB", mb / 1024.0)
+        if (mb < 1024) return String.format(Locale.getDefault(), "%.1f MB", mb)
+        return String.format(Locale.getDefault(), "%.1f GB", mb / 1024.0)
     }
 
     private fun formatLeft(seconds: Long): String =
@@ -2207,10 +2210,10 @@ private fun fmtTimeLeft(seconds: Long): String =
 private fun fmtBytes(b: Long): String {
     if (b < 1024) return "$b B"
     val kb = b / 1024.0
-    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
+    if (kb < 1024) return String.format(Locale.getDefault(), "%.1f KB", kb)
     val mb = kb / 1024.0
-    if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb)
-    return String.format(Locale.US, "%.1f GB", mb / 1024.0)
+    if (mb < 1024) return String.format(Locale.getDefault(), "%.1f MB", mb)
+    return String.format(Locale.getDefault(), "%.1f GB", mb / 1024.0)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

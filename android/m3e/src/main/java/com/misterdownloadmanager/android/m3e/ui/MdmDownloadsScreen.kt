@@ -611,14 +611,110 @@ private fun isLowSpaceError(detail: String): Boolean {
     return listOf(
         "not enough disk space",
         "disk is full",
+        "disk full",
         "not enough free space",
+        "not enough space",
         "insufficient disk space",
         "no space left",
         "no hay suficiente espacio",
         "el disco está lleno",
         "el disco esta lleno",
         "espacio en disco",
+        "espacio insuficiente",
+        "espacio libre",
+        "disco lleno",
+        "sin espacio",
     ).any { text.contains(it) }
+}
+
+private const val FRIENDLY_DNS_ERROR =
+    "Couldn't find the server. Check the link or your connection."
+
+private fun isDnsLookupError(detail: String): Boolean {
+    val text = detail.lowercase()
+    val technical =
+        listOf(
+            "failed to lookup address information",
+            "lookup address information",
+            "no address associated with hostname",
+            "temporary failure in name resolution",
+            "name or service not known",
+            "nodename nor servname provided",
+            "could not resolve host",
+            "couldn't resolve host",
+            "cannot resolve host",
+            "unknown host",
+            "no such host",
+            "host not found",
+            "could not find host",
+            "couldn't find host",
+            "dns error",
+            "dns lookup",
+            "getaddrinfo",
+            "gaierror",
+            "failed to resolve",
+            "couldn't resolve",
+            "could not resolve",
+            "unable to resolve",
+            "error resolving",
+            "no se pudo resolver",
+            "nombre o servicio desconocido",
+            "no se conoce el nombre",
+            "error de dns",
+            "servidor no encontrado",
+        ).any { text.contains(it) }
+    if (technical) return true
+    // Some localized errors keep the friendly-looking "{host} could not be found" wording.
+    // Don't turn a missing file or folder into a server error, though.
+    val localized =
+        listOf(
+            "no se pudo encontrar",
+            "no se encontró el servidor",
+            "no se encontro el servidor",
+        ).any { text.contains(it) }
+    val fileError =
+        listOf(
+            "archivo",
+            "fichero",
+            "carpeta",
+            "directorio",
+            "elemento",
+            "lista",
+        ).any { text.contains(it) }
+    return localized && !fileError
+}
+
+private fun isEllipsisSeparator(c: Char): Boolean =
+    c == '-' || c == '_' || c == '.' || c.isWhitespace() || c == '/' || c == '\\'
+
+private fun isEllipsisBoundary(text: String, index: Int): Boolean =
+    index <= 0 ||
+        index >= text.length ||
+        isEllipsisSeparator(text[index - 1]) ||
+        isEllipsisSeparator(text[index])
+
+private fun snapToBoundaryBefore(text: String, index: Int): Int {
+    var i = index.coerceIn(0, text.length)
+    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i--
+    return i
+}
+
+private fun snapToBoundaryAfter(text: String, index: Int): Int {
+    var i = index.coerceIn(0, text.length)
+    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i++
+    return i
+}
+
+private fun middleEllipsisCandidate(text: String, end: Int, start: Int): String {
+    val prefix =
+        text.substring(0, end)
+            .replace("…", "")
+            .trimEnd { isEllipsisSeparator(it) }
+    val suffix =
+        text.substring(start)
+            .replace("…", "")
+            .trimStart { isEllipsisSeparator(it) }
+    return "$prefix…$suffix"
 }
 
 @Composable
@@ -649,14 +745,7 @@ private fun MiddleEllipsisText(
             if (!full.didOverflowHeight && !full.didOverflowWidth) {
                 Text(text, style = style, color = color, maxLines = maxLines)
             } else {
-                var head = (text.length - 1) / 2
-                var tail = (text.length - 1) / 2
-                var result = "…"
-                while (head + tail > 4) {
-                    val candidate =
-                        text.take(head).trimEnd('.', '…').trimEnd() +
-                            "…" +
-                            text.takeLast(tail).trimStart('.', '…').trimStart()
+                fun fits(candidate: String): Boolean {
                     val layout =
                         measurer.measure(
                             text = candidate,
@@ -666,13 +755,44 @@ private fun MiddleEllipsisText(
                             constraints = maxWidthConstraints,
                             layoutDirection = layoutDirection,
                         )
-                    if (!layout.didOverflowHeight && !layout.didOverflowWidth) {
-                        result = candidate
-                        break
-                    }
-                    if (head >= tail) head-- else tail--
+                    return !layout.didOverflowHeight && !layout.didOverflowWidth
                 }
-                Text(result, style = style, color = color, maxLines = maxLines)
+
+                val n = text.length
+                var result: String? = null
+                if (n > 0) {
+                    var head = (n - 1) / 2
+                    var tail = n - 1 - head
+                    var guard = 0
+                    while ((head > 0 || tail > 0) && guard < n * 2 + 4) {
+                        guard++
+                        val end = snapToBoundaryBefore(text, head)
+                        val start = snapToBoundaryAfter(text, n - tail)
+                        if (end <= start && (end > 0 || start < n)) {
+                            val candidate = middleEllipsisCandidate(text, end, start)
+                            if (candidate != "…" && fits(candidate)) {
+                                result = candidate
+                                break
+                            }
+                        }
+                        if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
+                    }
+                }
+                if (result == null && n > 0) {
+                    // No separator boundary leaves a readable part (a single very long word):
+                    // fall back to a balanced character cut, still with one ellipsis.
+                    var head = (n - 1) / 2
+                    var tail = n - 1 - head
+                    while (head + tail > 4) {
+                        val candidate = middleEllipsisCandidate(text, head, n - tail)
+                        if (fits(candidate)) {
+                            result = candidate
+                            break
+                        }
+                        if (head >= tail) head-- else tail--
+                    }
+                }
+                Text(result ?: "…", style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
             }
         }
     }
@@ -756,19 +876,36 @@ private fun DownloadRow(
                 maxLines = 2,
             )
             val failed = item.status == MdmDownloadStatus.Failed
-            Text(
-                (if (failed) tr(item.detail) else compactDetail(tr(item.detail))).ltrIsolated(),
-                style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                color =
-                    when (item.status) {
-                        MdmDownloadStatus.Failed -> colors.error
-                        MdmDownloadStatus.Done -> colors.primary
-                        else -> colors.onSurfaceVariant
-                    },
-                maxLines = if (failed) 2 else 1,
-                softWrap = failed,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (failed) {
+                val dnsError = isDnsLookupError(item.detail)
+                val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
+                Text(
+                    primary.ltrIsolated(),
+                    style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                    color = colors.error,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (dnsError && item.detail.isNotBlank() && item.detail != primary && item.detail != FRIENDLY_DNS_ERROR) {
+                    Text(
+                        item.detail.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    compactDetail(tr(item.detail)).ltrIsolated(),
+                    style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                    color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (failed && isLowSpaceError(item.detail) && (onChangeFolder != null || onFreeUpSpace != null)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (onChangeFolder != null) {
@@ -889,7 +1026,7 @@ private fun DownloadRow(
                         )
                     MdmDownloadStatus.Failed ->
                         Icon(
-                            painterResource(R.drawable.glyph_play),
+                            painterResource(R.drawable.glyph_retry),
                             contentDescription = tr("Retry {name}").replace("{name}", item.name),
                         )
                     MdmDownloadStatus.Done -> Unit

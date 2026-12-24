@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
@@ -122,9 +123,16 @@ private fun queueSpeedText(bytesPerSecond: Long): String {
 
 @Composable
 private fun queueProgressText(q: MdmQueue): String? {
-    val progress = q.progress ?: return null
-    val percent = (progress * 100f).toInt().coerceIn(0, 100)
-    return "$percent% · ${queueSpeedText(q.speed)}"
+    val progress = q.progress
+    val speed = queueSpeedText(q.speed)
+    return when {
+        progress != null -> {
+            val percent = (progress * 100f).toInt().coerceIn(0, 100)
+            "$percent% · $speed"
+        }
+        q.speed > 0L -> speed
+        else -> null
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -215,7 +223,7 @@ fun MdmQueuesScreen(
                                 onDelete = { deleteAsk = queue },
                             )
                         }
-                        Button(
+                        FilledTonalButton(
                             onClick = { openNewQueue() },
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                             shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
@@ -300,11 +308,10 @@ private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
         icon = R.drawable.glyph_queues,
         title = tr("No queues yet"),
         subtitle = tr("Add a link or create a queue to organize your downloads."),
-        buttonLabel = tr("Add link"),
-        onButtonClick = onAddLink,
-        secondaryButtonLabel = tr("New queue"),
-        onSecondaryButtonClick = onNewQueue,
-        emphasizedAction = true,
+        buttonLabel = tr("New queue"),
+        onButtonClick = onNewQueue,
+        secondaryButtonLabel = tr("Add link"),
+        onSecondaryButtonClick = onAddLink,
     )
 }
 
@@ -361,8 +368,8 @@ private fun QueueCard(
             Text(
                 queueDisplayName(queue),
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = 2,
+                softWrap = true,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
@@ -444,6 +451,9 @@ private fun QueueCard(
                         }
                     }
                 }
+            } else {
+                // Keep the menu column reserved on built-in queues so Start/Stop align.
+                Spacer(Modifier.width(36.dp))
             }
         }
     }

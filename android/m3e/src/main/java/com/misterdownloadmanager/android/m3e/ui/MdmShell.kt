@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -55,10 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterdownloadmanager.android.m3e.R
-import com.misterdownloadmanager.android.m3e.theme.mdmNarrow
-import kotlin.math.min
 
-/** MDM's five destinations, Home first and the browser button in the middle of the bar. */
+/** MDM's five destinations, all equal in the floating navigation bar. */
 enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val source: String) {
     Home(R.string.nav_home, R.drawable.glyph_home, "Home"),
     Downloads(R.string.nav_downloads, R.drawable.glyph_download, "Downloads"),
@@ -69,8 +65,8 @@ enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val sou
 
 /**
  * The frame every M3E screen shares: a compact top bar with MDM's logo and name, the floating
- * pill navigation bar with the browser button raised in the middle, and the one constructive
- * action (Add link) as a round floating button above it when the screen has one.
+ * pill navigation bar with five equal destinations, and the one constructive action (Add link)
+ * as a round floating button above it when the screen has one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -318,7 +314,7 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
     }
 }
 
-/** The bottom bar lifted off the edge into its own pill; the browser sits proud in the middle. */
+/** The bottom bar lifted off the edge into its own pill, with five equal destinations. */
 @Composable
 fun MdmFloatingNavBar(
     selected: MdmTab,
@@ -327,7 +323,6 @@ fun MdmFloatingNavBar(
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 350
     val edgePadding = if (compact) 8.dp else 12.dp
-    val browserGap = if (compact) 4.dp else 8.dp
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(60.dp),
@@ -340,37 +335,13 @@ fun MdmFloatingNavBar(
             modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = edgePadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val before = MdmTab.entries.takeWhile { it != MdmTab.Browser }
-            val after = MdmTab.entries.dropWhile { it != MdmTab.Browser }.drop(1)
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                before.forEach { item ->
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        MdmFloatingNavItem(
-                            item = item,
-                            selected = item == selected,
-                            onClick = { onTab(item) },
-                        )
-                    }
-                }
-            }
-            Box(modifier = Modifier.padding(horizontal = browserGap)) {
-                MdmBrowserButton(item = MdmTab.Browser, onClick = { onTab(MdmTab.Browser) })
-            }
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                after.forEach { item ->
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        MdmFloatingNavItem(
-                            item = item,
-                            selected = item == selected,
-                            onClick = { onTab(item) },
-                        )
-                    }
+            MdmTab.entries.forEach { item ->
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    MdmFloatingNavItem(
+                        item = item,
+                        selected = item == selected,
+                        onClick = { onTab(item) },
+                    )
                 }
             }
         }
@@ -386,19 +357,13 @@ private fun MdmFloatingNavItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val label = tr(item.source)
-    // Compact caption, constrained to its cell so it ellipsizes instead of ever being clipped.
-    val fontScale = LocalDensity.current.fontScale
-    val long = label.length > 7
-    val labelScale = min(fontScale, if (long) 1.0f else 1.12f)
-    val baseSize = if (long) 8.4f else 9.6f
+    // One shared caption style so every destination label is the same size.
     val labelStyle =
-        MaterialTheme.typography.labelSmall.mdmNarrow(width = 72f).let {
-            it.copy(
-                fontSize = (baseSize * labelScale / fontScale).sp,
-                lineHeight = ((baseSize + 2f) * labelScale / fontScale).sp,
-                letterSpacing = (-0.15).sp,
-            )
-        }
+        MaterialTheme.typography.labelSmall.copy(
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.sp,
+        )
     val container by
         animateColorAsState(
             targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
@@ -444,26 +409,6 @@ private fun MdmFloatingNavItem(
     }
 }
 
-/** The browser stands proud of the bar in the tertiary tone; icon only so its label never clips. */
-@Composable
-private fun MdmBrowserButton(item: MdmTab, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.size(58.dp).offset(y = (-4).dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-        shadowElevation = 6.dp,
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(item.icon),
-                contentDescription = tr(item.source),
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-}
 
 /** A compact pill search field for the top app bar. */
 @Composable

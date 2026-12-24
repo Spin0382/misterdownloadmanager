@@ -112,7 +112,7 @@ fun MdmHomeScreen(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(inner)
-                    .padding(bottom = 76.dp)
+                    .padding(bottom = 88.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
         ) {
@@ -121,7 +121,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 128.dp),
+                        .padding(bottom = 184.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {
@@ -337,20 +337,14 @@ private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolyg
 private fun FactsSection(state: MdmHomeState) {
     val colors = MaterialTheme.colorScheme
     val facts =
-        listOf(
-            MdmFact(tr("Free space"), state.freeSpace),
-            MdmFact(tr("Connection"), state.connection),
-            MdmFact(tr("Next run"), tr(state.nextRun)),
-            MdmFact(
-                tr("Upload"),
-                if (state.upload == "None") {
-                    val noUpload = tr("No upload")
-                    if (noUpload != "No upload") noUpload else tr(state.upload)
-                } else {
-                    tr(state.upload)
-                },
-            ),
-        )
+        buildList {
+            add(MdmFact(tr("Free space"), state.freeSpace))
+            add(MdmFact(tr("Connection"), state.connection))
+            add(MdmFact(tr("Next run"), tr(state.nextRun)))
+            if (state.upload.isNotBlank() && state.upload != "None") {
+                add(MdmFact(tr("Upload"), tr(state.upload)))
+            }
+        }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.largeIncreased,

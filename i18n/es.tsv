@@ -3556,7 +3556,7 @@
 #. the phone's Home page: the count of the downloads that failed
 #. the phone's filter chip: the downloads that failed
 #, machine
-	Failed	Fallidas
+	Failed	Con errores
 #. text in a dialog box; text in statswin.rs
 #. label over the list of the downloads of the group that failed
 #. Statistics window, Reliability: downloads that failed in the period (each failure counts)
@@ -14831,7 +14831,7 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Move to folder (optional)	Mover a carpeta (opcional)
 	1 paused	1 pausada
 	Downloading {percent}%	Descargando {percent}%
-	Waiting in queue	En cola de espera
+	Waiting in queue	En cola
 	{n} h left	{n} h restantes
 	{n} min left	{n} min restantes
 	{n} s left	{n} s restantes
@@ -14876,3 +14876,8 @@ unit	{n} Mbit/s	{n} Mbit/s
 	When resuming	Al reanudar
 	Deletion	Eliminación
 	"$bad" isn't an IP address.	«$bad» no es una dirección IP.
+	Application	Aplicación
+	Add to the queue without starting	Añadir a la cola sin iniciar
+	Errors and resuming	Errores y reanudación
+	Couldn't find the server. Check the link or your connection.	No se encontró el servidor. Revisa el enlace o tu conexión
+	Remember the last folder per category	Recordar la última carpeta por categoría
