@@ -125,6 +125,7 @@ internal fun MdmEmptyState(
     modifier: Modifier = Modifier,
     secondaryButtonLabel: String? = null,
     onSecondaryButtonClick: (() -> Unit)? = null,
+    emphasizedAction: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -161,7 +162,15 @@ internal fun MdmEmptyState(
         Spacer(Modifier.height(2.dp))
         Button(
             onClick = onButtonClick,
-            colors = ButtonDefaults.filledTonalButtonColors(),
+            colors =
+                if (emphasizedAction) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    )
+                } else {
+                    ButtonDefaults.filledTonalButtonColors()
+                },
             shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
         ) {

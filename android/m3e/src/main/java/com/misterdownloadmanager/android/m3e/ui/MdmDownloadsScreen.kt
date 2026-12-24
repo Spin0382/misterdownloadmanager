@@ -1,9 +1,11 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,10 +54,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
@@ -302,43 +309,59 @@ fun MdmDownloadsScreen(
             ) {
                 Spacer(Modifier.height(4.dp))
                 val colors = MaterialTheme.colorScheme
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    chipFilters.forEach { (key, name, count) ->
-                        FilterChip(
-                            selected = key == selectedFilter,
-                            onClick = { onFilterChange(key) },
-                            label = {
-                                Text(
-                                    "${tr(name)} ($count)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                            shapes =
-                                FilterChipDefaults.shapes(
-                                    shape = RoundedCornerShape(14.dp),
-                                    selectedShape = CircleShape,
-                                    pressedShape = RoundedCornerShape(14.dp),
-                                ),
-                            colors =
-                                FilterChipDefaults.filterChipColors(
-                                    containerColor = colors.surface,
-                                    labelColor = colors.onSurfaceVariant,
-                                    iconColor = colors.onSurfaceVariant,
-                                    selectedContainerColor = colors.secondaryContainer,
-                                    selectedLabelColor = colors.onSecondaryContainer,
-                                    selectedLeadingIconColor = colors.onSecondaryContainer,
-                                    selectedTrailingIconColor = colors.onSecondaryContainer,
-                                ),
-                            border =
-                                if (key == selectedFilter) null
-                                else BorderStroke(1.dp, colors.outlineVariant),
-                        )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(end = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        chipFilters.forEach { (key, name, count) ->
+                            FilterChip(
+                                selected = key == selectedFilter,
+                                onClick = { onFilterChange(key) },
+                                label = {
+                                    Text(
+                                        "${tr(name)} ($count)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                },
+                                shapes =
+                                    FilterChipDefaults.shapes(
+                                        shape = RoundedCornerShape(14.dp),
+                                        selectedShape = CircleShape,
+                                        pressedShape = RoundedCornerShape(14.dp),
+                                    ),
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.surface,
+                                        labelColor = colors.onSurfaceVariant,
+                                        iconColor = colors.onSurfaceVariant,
+                                        selectedContainerColor = colors.secondaryContainer,
+                                        selectedLabelColor = colors.onSecondaryContainer,
+                                        selectedLeadingIconColor = colors.onSecondaryContainer,
+                                        selectedTrailingIconColor = colors.onSecondaryContainer,
+                                    ),
+                                border =
+                                    if (key == selectedFilter) null
+                                    else BorderStroke(1.dp, colors.outlineVariant),
+                            )
+                        }
                     }
+                    Box(
+                        modifier =
+                            Modifier.align(Alignment.CenterEnd)
+                                .width(28.dp)
+                                .height(40.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color.Transparent, colors.surface)
+                                    )
+                                )
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 if (items.isEmpty()) {
@@ -543,6 +566,48 @@ private fun DeleteDownloadsDialog(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+private fun compactDetail(text: String): String =
+    text
+        .replace(", ", " · ")
+        .replace(" min restantes", " min")
+        .replace(" min left", " min")
+
+@Composable
+private fun MiddleEllipsisText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val maxWidth = constraints.maxWidth
+        if (maxWidth == Constraints.Infinity) {
+            Text(text, style = style, color = color, maxLines = 1, softWrap = false)
+        } else {
+            val full = measurer.measure(text, style, maxLines = 1, softWrap = false)
+            if (full.size.width <= maxWidth) {
+                Text(text, style = style, color = color, maxLines = 1, softWrap = false)
+            } else {
+                var head = (text.length - 1) / 2
+                var tail = (text.length - 1) / 2
+                var result = "…"
+                while (head + tail > 4) {
+                    val candidate =
+                        text.take(head).trimEnd('.') + "…" + text.takeLast(tail).trimStart('.')
+                    val width = measurer.measure(candidate, style, maxLines = 1, softWrap = false).size.width
+                    if (width <= maxWidth) {
+                        result = candidate
+                        break
+                    }
+                    if (head >= tail) head-- else tail--
+                }
+                Text(result, style = style, color = color, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
@@ -611,14 +676,13 @@ private fun DownloadRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                item.name,
+            MiddleEllipsisText(
+                text = item.name,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                tr(item.detail).ltrIsolated(),
+                compactDetail(tr(item.detail)).ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color =
                     when (item.status) {
@@ -626,7 +690,8 @@ private fun DownloadRow(
                         MdmDownloadStatus.Done -> colors.primary
                         else -> colors.onSurfaceVariant
                     },
-                maxLines = 3,
+                maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
             if (item.status == MdmDownloadStatus.Active) {

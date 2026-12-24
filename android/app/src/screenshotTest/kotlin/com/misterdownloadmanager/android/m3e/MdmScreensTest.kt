@@ -74,6 +74,8 @@ private const val SPANISH_PREVIEW_TSV =
         "\tNext run\tPróxima ejecución\n" +
         "\tUpload\tSubida\n" +
         "\tNone\tNinguno\n" +
+        "\tNo upload\tNinguna\n" +
+        "\tPrincipal\tPrincipal\n" +
         "\tGeneral\tGeneral\n" +
         "\tBrowser & network\tNavegador y red\n" +
         "\tPrivacy & accounts\tPrivacidad y cuentas\n" +
@@ -179,7 +181,23 @@ fun HomeLargeFontPreview() {
 @Composable
 fun HomeIdlePreview() {
     MdmTheme(dark = false) {
-        MdmHomeScreen(state = MdmHomeState(allDone = true, waitingInQueue = 0))
+        MdmHomeScreen(
+            state =
+                MdmHomeState(
+                    allDone = true,
+                    rate = "0 B/s",
+                    running = 0,
+                    paused = 0,
+                    progress = 0f,
+                    summary = "",
+                    unfinished = 0,
+                    finished = 18,
+                    failed = 0,
+                    waitingInQueue = 0,
+                    nextRun = "None",
+                    upload = "None",
+                )
+        )
     }
 }
 

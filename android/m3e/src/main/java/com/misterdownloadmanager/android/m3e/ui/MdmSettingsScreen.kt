@@ -77,7 +77,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
-    General("General", R.drawable.glyph_settings_general),
+    General("Principal", R.drawable.glyph_settings_general),
     Downloads("Downloads", R.drawable.glyph_settings_downloads),
     Connection("Connection", R.drawable.glyph_settings_connection),
     Torrents("Torrents", R.drawable.glyph_settings_torrents),
@@ -103,7 +103,7 @@ private data class SettingsGroup(val title: String, val sections: List<MdmSettin
 private val settingsGroups =
     listOf(
         SettingsGroup(
-            "General",
+            "Principal",
             listOf(
                 MdmSettingsSection.General,
                 MdmSettingsSection.Downloads,

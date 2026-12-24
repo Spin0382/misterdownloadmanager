@@ -4,8 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -123,7 +121,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 96.dp),
+                        .padding(bottom = 128.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {
@@ -138,7 +136,7 @@ fun MdmHomeScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -186,36 +184,49 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 color = colors.primary,
                 trackColor = colors.surfaceContainerHighest,
             )
+            val runningText = tr("{n} running").replace("{n}", state.running.toString())
+            val pausedText =
+                if (state.paused == 1) tr("1 paused")
+                else tr("{n} paused").replace("{n}", state.paused.toString())
+            val queuedText = tr("{n} queued").replace("{n}", state.waitingInQueue.toString())
+            val summaryText = if (state.summary.isNotBlank()) tr(state.summary) else ""
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FlowRow(
+                Column(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        tr("{n} running").replace("{n}", state.running.toString()).ltrIsolated(),
-                        style = MaterialTheme.typography.bodyMedium.mdmTnum(),
-                    )
-                    if (state.paused > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            (if (state.paused == 1) tr("1 paused") else tr("{n} paused").replace("{n}", state.paused.toString())).ltrIsolated(),
-                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                            runningText.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            pausedText.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    if (state.waitingInQueue > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            tr("{n} queued").replace("{n}", state.waitingInQueue.toString()).ltrIsolated(),
-                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                            queuedText.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    if (state.summary.isNotBlank()) {
                         Text(
-                            tr(state.summary).ltrIsolated(),
-                            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                            summaryText.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -335,7 +346,15 @@ private fun FactsSection(state: MdmHomeState) {
             MdmFact(tr("Free space"), state.freeSpace),
             MdmFact(tr("Connection"), state.connection),
             MdmFact(tr("Next run"), tr(state.nextRun)),
-            MdmFact(tr("Upload"), tr(state.upload)),
+            MdmFact(
+                tr("Upload"),
+                if (state.upload == "None" && tr("Upload") != "Upload") {
+                    val translated = tr("No upload")
+                    if (translated != "No upload") translated else tr(state.upload)
+                } else {
+                    tr(state.upload)
+                },
+            ),
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
