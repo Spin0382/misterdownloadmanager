@@ -1,6 +1,7 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,13 +91,14 @@ internal fun MdmCompactCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.largeIncreased,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    horizontalSpacing: androidx.compose.ui.unit.Dp = 12.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val row: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth().padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
             content = content,
         )
     }
@@ -175,6 +177,8 @@ internal fun MdmEmptyState(
         if (secondaryButtonLabel != null && onSecondaryButtonClick != null) {
             OutlinedButton(
                 onClick = onSecondaryButtonClick,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                border = BorderStroke(1.dp, colors.primary),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
             ) {

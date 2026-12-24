@@ -12,7 +12,16 @@ object MdmStrings {
     var locale: java.util.Locale = java.util.Locale.getDefault()
 
     fun load(tsv: String, rtlNow: Boolean, lang: String = "") {
-        locale = if (lang.isNotBlank()) java.util.Locale.forLanguageTag(lang) else java.util.Locale.getDefault()
+        val code = lang.trim()
+        locale =
+            if (code.isEmpty()) {
+                java.util.Locale.getDefault()
+            } else {
+                runCatching { java.util.Locale.forLanguageTag(code.replace('_', '-')) }
+                    .getOrNull()
+                    ?.takeIf { it.language.isNotBlank() }
+                    ?: java.util.Locale.getDefault()
+            }
         val next = HashMap<String, String>()
         for (raw in tsv.lineSequence()) {
             val line = raw.trimEnd('\r')

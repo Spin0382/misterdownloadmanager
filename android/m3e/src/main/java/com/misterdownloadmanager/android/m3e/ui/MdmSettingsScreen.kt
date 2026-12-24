@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -418,6 +419,7 @@ fun MdmSettingsScreen(
                 .getOrNull() ?: "—"
         }
     var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -425,14 +427,49 @@ fun MdmSettingsScreen(
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = section != null) { sectionName = null }
-    BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
+    BackHandler(enabled = section == null && (searchOpen || query.isNotEmpty())) {
+        searchOpen = false
+        query = ""
+    }
 
     if (section == null) {
         MdmShell(
             tab = MdmTab.Settings,
             onTab = onTab,
             notice = notice,
-            topBarSearch = { MdmSearchPill(query, { query = it }, tr("Search")) },
+            topBarSearch =
+                if (searchOpen) {
+                    {
+                        MdmSearchPill(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = tr("Search"),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    null
+                },
+            topBarAction = {
+                Surface(
+                    onClick = {
+                        if (searchOpen) query = ""
+                        searchOpen = !searchOpen
+                    },
+                    modifier = Modifier.size(46.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_search),
+                            contentDescription = if (searchOpen) tr("Close search") else tr("Search settings"),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            },
         ) { inner ->
             Column(
                 modifier =
@@ -624,11 +661,33 @@ fun MdmSettingsScreen(
                                         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                     }
                                 } else {
-                                    InfoRow(
-                                        label = tr("Save to"),
-                                        supporting = generalFolder.ifBlank { "Download/MisterDownloadManager" },
-                                        shape = shape,
-                                    )
+                                    MdmCompactCard(shape = shape) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(tr("Save to"), style = MaterialTheme.typography.bodyLarge)
+                                            Text(
+                                                generalFolder.ifBlank { "Download/MisterDownloadManager" }.ltrIsolated(),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Icon(
+                                            painterResource(R.drawable.glyph_folder),
+                                            contentDescription = null,
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Icon(
+                                            painterResource(R.drawable.glyph_chevron),
+                                            contentDescription = null,
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
                             } else {
                                 val spec = fileSpecs[index - 1]
@@ -1087,8 +1146,11 @@ private fun StepperButton(
         enabled = enabled,
         modifier = Modifier.size(36.dp),
         shape = CircleShape,
-        color = if (enabled) colors.secondaryContainer else colors.surfaceContainerLowest,
-        contentColor = if (enabled) colors.onSecondaryContainer else colors.outline,
+        color = if (enabled) colors.secondaryContainer else colors.surfaceContainerHigh,
+        contentColor =
+            if (enabled) colors.onSecondaryContainer
+            else colors.onSurfaceVariant.copy(alpha = 0.48f),
+        border = if (enabled) null else BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -1658,8 +1720,6 @@ private fun SwitchRow(
                     supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Clip,
                 )
             }
         }

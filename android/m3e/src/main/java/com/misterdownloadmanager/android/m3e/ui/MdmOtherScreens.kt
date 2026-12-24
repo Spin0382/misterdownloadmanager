@@ -52,14 +52,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
@@ -126,7 +129,7 @@ private fun queueSpeedText(bytesPerSecond: Long): String {
         value /= 1024.0
         index++
     }
-    return if (index == 0) "$bytesPerSecond ${units[0]}"
+    return if (index == 0) String.format(MdmStrings.locale, "%d %s", bytesPerSecond, units[0])
     else String.format(MdmStrings.locale, "%.1f %s", value, units[index])
 }
 
@@ -163,7 +166,7 @@ private fun QueueProgressLine(q: MdmQueue, style: TextStyle) {
             Text(
                 queueSpeedText(speed).ltrIsolated(),
                 style = style,
-                color = colors.onSurface,
+                color = colors.primary,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -201,10 +204,12 @@ fun MdmQueuesScreen(
         newQueueName = ""
         showNewQueue = true
     }
+    val actionWidth = queueActionWidth()
     val open = openName?.let { n -> queues.firstOrNull { it.name == n } }
     if (open != null) {
         QueuePage(
             queue = open,
+            actionWidth = actionWidth,
             onBack = { openName = null },
             onTab = onTab,
             onStart = { onStart(open) },
@@ -261,6 +266,7 @@ fun MdmQueuesScreen(
                             QueueCard(
                                 queue = queue,
                                 shape = shape,
+                                actionWidth = actionWidth,
                                 onOpen = { openName = queue.name },
                                 onStart = { onStart(queue) },
                                 onStop = { onStop(queue) },
@@ -380,19 +386,9 @@ private fun isEllipsisBoundary(text: String, index: Int): Boolean =
         isEllipsisSeparator(text[index - 1]) ||
         isEllipsisSeparator(text[index])
 
-private fun snapToBoundaryBefore(text: String, index: Int): Int {
-    var i = index.coerceIn(0, text.length)
-    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i--
-    return i
-}
-
-private fun snapToBoundaryAfter(text: String, index: Int): Int {
-    var i = index.coerceIn(0, text.length)
-    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i++
-    return i
-}
-
-private fun middleEllipsisCandidate(text: String, end: Int, start: Int): String {
+private fun middleEllipsisCandidate(text: String, prefixEnd: Int, suffixStart: Int): String {
+    val end = prefixEnd.coerceIn(0, text.length)
+    val start = suffixStart.coerceIn(end, text.length)
     val prefix =
         text.substring(0, end)
             .replace("…", "")
@@ -415,6 +411,7 @@ private fun MiddleEllipsisText(
 ) {
     val measurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier.clearAndSetSemantics { contentDescription = text },
     ) {
@@ -435,57 +432,92 @@ private fun MiddleEllipsisText(
             if (!full.didOverflowHeight && !full.didOverflowWidth) {
                 Text(text, style = style, color = color, maxLines = maxLines)
             } else {
-                fun fits(candidate: String): Boolean {
-                    val layout =
-                        measurer.measure(
-                            text = candidate,
-                            style = style,
-                            maxLines = maxLines,
-                            softWrap = true,
-                            constraints = maxWidthConstraints,
-                            layoutDirection = layoutDirection,
-                        )
-                    return !layout.didOverflowHeight && !layout.didOverflowWidth
-                }
+                val displayed =
+                    remember(text, style, maxLines, maxWidth, layoutDirection, density) {
+                        fun fits(candidate: String): Boolean {
+                            val layout =
+                                measurer.measure(
+                                    text = candidate,
+                                    style = style,
+                                    maxLines = maxLines,
+                                    softWrap = true,
+                                    constraints = maxWidthConstraints,
+                                    layoutDirection = layoutDirection,
+                                )
+                            return !layout.didOverflowHeight && !layout.didOverflowWidth
+                        }
 
-                val n = text.length
-                var result: String? = null
-                if (n > 0) {
-                    var head = (n - 1) / 2
-                    var tail = n - 1 - head
-                    var guard = 0
-                    while ((head > 0 || tail > 0) && guard < n * 2 + 4) {
-                        guard++
-                        val end = snapToBoundaryBefore(text, head)
-                        val start = snapToBoundaryAfter(text, n - tail)
-                        if (end <= start && (end > 0 || start < n)) {
-                            val candidate = middleEllipsisCandidate(text, end, start)
-                            if (candidate != "…" && fits(candidate)) {
-                                result = candidate
-                                break
+                        val n = text.length
+                        if (n == 0) {
+                            "…"
+                        } else {
+                            val boundaries = BooleanArray(n + 1) { index ->
+                                index == 0 || index == n || isEllipsisBoundary(text, index)
                             }
+                            // Keep as much of the original name as fits, preferring cuts at word
+                            // or separator boundaries instead of dropping a whole middle word.
+                            var result: String? = null
+                            var total = n - 1
+                            while (total >= 1 && result == null) {
+                                var best: String? = null
+                                var bestScore = -1
+                                var bestBalance = Int.MAX_VALUE
+                                var bestLength = -1
+                                for (head in 0..total) {
+                                    val tail = total - head
+                                    val suffixStart = n - tail
+                                    val score =
+                                        (if (boundaries[head]) 2 else 0) +
+                                            (if (boundaries[suffixStart]) 2 else 0)
+                                    val candidate = middleEllipsisCandidate(text, head, suffixStart)
+                                    if (candidate == "…" || !fits(candidate)) continue
+                                    val balance = if (head >= tail) head - tail else tail - head
+                                    val length = candidate.length
+                                    if (score > bestScore ||
+                                        (score == bestScore && balance < bestBalance) ||
+                                        (score == bestScore && balance == bestBalance && length > bestLength)
+                                    ) {
+                                        best = candidate
+                                        bestScore = score
+                                        bestBalance = balance
+                                        bestLength = length
+                                    }
+                                }
+                                if (best != null) result = best
+                                total--
+                            }
+                            result ?: "…"
                         }
-                        if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
                     }
-                }
-                if (result == null && n > 0) {
-                    // No separator boundary leaves a readable part (a single very long word):
-                    // fall back to a balanced character cut, still with one ellipsis.
-                    var head = (n - 1) / 2
-                    var tail = n - 1 - head
-                    while (head + tail > 4) {
-                        val candidate = middleEllipsisCandidate(text, head, n - tail)
-                        if (fits(candidate)) {
-                            result = candidate
-                            break
-                        }
-                        if (head >= tail) head-- else tail--
-                    }
-                }
-                Text(result ?: "…", style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
+                Text(displayed, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
             }
         }
     }
+}
+
+@Composable
+private fun queueActionWidth(): Dp {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val labels = listOf(tr("Start"), tr("Stop"))
+    val widest =
+        remember(labels, style, density, measurer) {
+            labels.maxOf { label ->
+                with(density) {
+                    measurer
+                        .measure(
+                            text = label,
+                            style = style,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        .size.width
+                        .toDp()
+                }
+            }
+        }
+    return maxOf(80.dp, widest + 32.dp)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -493,6 +525,7 @@ private fun MiddleEllipsisText(
 private fun QueueCard(
     queue: MdmQueue,
     shape: Shape,
+    actionWidth: Dp,
     onOpen: () -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
@@ -504,10 +537,11 @@ private fun QueueCard(
     MdmCompactCard(
         onClick = onOpen,
         shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        horizontalSpacing = 8.dp,
     ) {
         Surface(
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(32.dp),
             shape =
                 if (queue.running) MaterialShapes.Cookie9Sided.toShape()
                 else MaterialShapes.Cookie12Sided.toShape(),
@@ -519,7 +553,7 @@ private fun QueueCard(
                 Icon(
                     painterResource(R.drawable.glyph_queues),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
@@ -554,24 +588,28 @@ private fun QueueCard(
             if (queue.running) {
                 OutlinedButton(
                     onClick = onStop,
-                    modifier = Modifier.widthIn(min = 88.dp),
+                    modifier = Modifier.width(actionWidth),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                     border = BorderStroke(1.dp, colors.primary),
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Stop")) }
+                ) {
+                    Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                }
             } else {
                 Button(
                     onClick = onStart,
                     enabled = queue.count > 0,
-                    modifier = Modifier.widthIn(min = 88.dp),
+                    modifier = Modifier.width(actionWidth),
                     colors = queueStartColors(),
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Start")) }
+                ) {
+                    Text(tr("Start"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                }
             }
             Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painterResource(R.drawable.glyph_more),
                         contentDescription = tr("Queue options"),
@@ -634,6 +672,7 @@ private fun QueueCard(
 @Composable
 private fun QueuePage(
     queue: MdmQueue,
+    actionWidth: Dp,
     onBack: () -> Unit,
     onTab: (MdmTab) -> Unit,
     onStart: () -> Unit,
@@ -681,17 +720,21 @@ private fun QueuePage(
                     if (queue.running) {
                         OutlinedButton(
                             onClick = onStop,
-                            modifier = Modifier.widthIn(min = 96.dp),
+                            modifier = Modifier.widthIn(min = maxOf(actionWidth, 96.dp)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                             border = BorderStroke(1.dp, colors.primary),
-                        ) { Text(tr("Stop")) }
+                        ) {
+                            Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        }
                     } else {
                         Button(
                             onClick = onStart,
                             enabled = queue.count > 0,
-                            modifier = Modifier.widthIn(min = 96.dp),
+                            modifier = Modifier.widthIn(min = maxOf(actionWidth, 96.dp)),
                             colors = queueStartColors(),
-                        ) { Text(tr("Start now")) }
+                        ) {
+                            Text(tr("Start now"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        }
                     }
                 }
                 if (!builtin) {

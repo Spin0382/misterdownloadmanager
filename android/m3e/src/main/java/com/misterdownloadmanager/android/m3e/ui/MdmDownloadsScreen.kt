@@ -698,16 +698,38 @@ private fun isEllipsisBoundary(text: String, index: Int): Boolean =
         isEllipsisSeparator(text[index - 1]) ||
         isEllipsisSeparator(text[index])
 
-private fun snapToBoundaryBefore(text: String, index: Int): Int {
-    var i = index.coerceIn(0, text.length)
-    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i--
-    return i
-}
+/** Multi-part extensions that must stay together when a filename is shortened. */
+private val CompoundExtensionSuffixes =
+    listOf(
+        ".tar.gz",
+        ".tar.bz2",
+        ".tar.xz",
+        ".tar.zst",
+        ".tar.lz",
+        ".tar.lzma",
+        ".tar.7z",
+        ".tar.z",
+    )
 
-private fun snapToBoundaryAfter(text: String, index: Int): Int {
-    var i = index.coerceIn(0, text.length)
-    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i++
-    return i
+/**
+ * Where the filename's extension starts, keeping compound extensions such as `.tar.gz` whole.
+ * Returns the text length when there is no extension.
+ */
+private fun extensionStartIndex(text: String): Int {
+    if (text.isEmpty()) return 0
+    val baseStart = text.indexOfLast { it == '/' || it == '\\' }.let { if (it >= 0) it + 1 else 0 }
+    val fileName = text.substring(baseStart).lowercase()
+    CompoundExtensionSuffixes.firstOrNull { fileName.endsWith(it) && fileName.length > it.length }?.let {
+        return text.length - it.length
+    }
+    val dot = text.lastIndexOf('.', text.length - 1)
+    if (dot > baseStart) {
+        val ext = text.substring(dot + 1)
+        if (ext.isNotEmpty() && ext.length <= 12 && ext.none { it.isWhitespace() } && ext.any { it.isLetter() }) {
+            return dot
+        }
+    }
+    return text.length
 }
 
 private fun middleEllipsisCandidate(text: String, end: Int, start: Int): String {
@@ -766,14 +788,56 @@ private fun MiddleEllipsisText(
                 val n = text.length
                 var result: String? = null
                 if (n > 0) {
+                    val extensionStart = extensionStartIndex(text)
+                    // Try boundary-aligned cuts only, keeping the extension suffix whole.
+                    // Prefer cuts that keep the most text, then the most balanced split.
+                    val boundaries =
+                        (0..extensionStart)
+                            .filter { isEllipsisBoundary(text, it) }
+                            .distinct()
+                    val cuts =
+                        buildList {
+                            for (end in boundaries) {
+                                for (start in boundaries) {
+                                    if (end > start) continue
+                                    val prefix =
+                                        text.substring(0, end)
+                                            .replace("…", "")
+                                            .trimEnd { isEllipsisSeparator(it) }
+                                    val suffix =
+                                        text.substring(start)
+                                            .replace("…", "")
+                                            .trimStart { isEllipsisSeparator(it) }
+                                    if (prefix.isEmpty() && suffix.isEmpty()) continue
+                                    add(Triple(end, start, prefix.length + suffix.length))
+                                }
+                            }
+                        }.sortedWith(
+                            compareByDescending<Triple<Int, Int, Int>> { it.third }
+                                .thenBy { kotlin.math.abs(it.first - (n - it.second)) },
+                        )
+                    val seen = HashSet<String>()
+                    for ((end, start, _) in cuts) {
+                        val candidate = middleEllipsisCandidate(text, end, start)
+                        if (candidate == "…" || !seen.add(candidate)) continue
+                        if (fits(candidate)) {
+                            result = candidate
+                            break
+                        }
+                    }
+                }
+                if (result == null && n > 0) {
+                    // No separator boundary leaves a readable part (a single very long word):
+                    // fall back to a balanced character cut, still keeping the extension whole.
+                    val extensionStart = extensionStartIndex(text)
                     var head = (n - 1) / 2
                     var tail = n - 1 - head
                     var guard = 0
-                    while ((head > 0 || tail > 0) && guard < n * 2 + 4) {
+                    while (head + tail > 4 && guard < n * 2 + 4) {
                         guard++
-                        val end = snapToBoundaryBefore(text, head)
-                        val start = snapToBoundaryAfter(text, n - tail)
-                        if (end <= start && (end > 0 || start < n)) {
+                        val end = minOf(head, extensionStart)
+                        val start = minOf(n - tail, extensionStart)
+                        if (end <= start) {
                             val candidate = middleEllipsisCandidate(text, end, start)
                             if (candidate != "…" && fits(candidate)) {
                                 result = candidate
@@ -781,20 +845,6 @@ private fun MiddleEllipsisText(
                             }
                         }
                         if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
-                    }
-                }
-                if (result == null && n > 0) {
-                    // No separator boundary leaves a readable part (a single very long word):
-                    // fall back to a balanced character cut, still with one ellipsis.
-                    var head = (n - 1) / 2
-                    var tail = n - 1 - head
-                    while (head + tail > 4) {
-                        val candidate = middleEllipsisCandidate(text, head, n - tail)
-                        if (fits(candidate)) {
-                            result = candidate
-                            break
-                        }
-                        if (head >= tail) head-- else tail--
                     }
                 }
                 Text(result ?: "…", style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
@@ -822,7 +872,6 @@ private fun DownloadRow(
     onProperties: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    var menuOpen by remember { mutableStateOf(false) }
     var showErrorDetail by remember(item.id) { mutableStateOf(false) }
     val failed = item.status == MdmDownloadStatus.Failed
     val lowSpace = failed && isLowSpaceError(item.detail)
@@ -860,13 +909,13 @@ private fun DownloadRow(
         shape = shape,
         contentPadding =
             if (failed) {
-                PaddingValues(start = 12.dp, top = 6.dp, bottom = 4.dp, end = 4.dp)
+                PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 4.dp)
             } else {
-                PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
+                PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 4.dp)
             },
     ) {
         Surface(
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.align(Alignment.Top).size(40.dp),
             shape = badgeShape,
             color = tileColors.first,
             contentColor = tileColors.second,
@@ -881,7 +930,7 @@ private fun DownloadRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(if (failed) 2.dp else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 4.dp),
         ) {
             MiddleEllipsisText(
                 text = item.name,
@@ -936,24 +985,20 @@ private fun DownloadRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (item.status == MdmDownloadStatus.Active) {
+                LinearWavyProgressIndicator(
+                    progress = { item.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.primary,
+                    trackColor = colors.surfaceContainerHighest,
+                )
+            }
             if (lowSpace && hasSpaceAction) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    // The UI never retries on its own, so Retry is always offered here along
-                    // with the space-saving actions.
-                    TextButton(
-                        onClick = onAction,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    ) {
-                        Text(
-                            tr("Retry"),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
@@ -963,6 +1008,8 @@ private fun DownloadRow(
                             Text(
                                 tr("Change folder"),
                                 style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -975,155 +1022,207 @@ private fun DownloadRow(
                             Text(
                                 tr("Free up space"),
                                 style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
-                }
-            }
-            if (item.status == MdmDownloadStatus.Active) {
-                LinearWavyProgressIndicator(
-                    progress = { item.progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = colors.primary,
-                    trackColor = colors.surfaceContainerHighest,
-                )
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val showPrimaryAction =
-                item.status != MdmDownloadStatus.Done && !(failed && hasSpaceAction)
-            if (showPrimaryAction) {
-                IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
-                    when (item.status) {
-                        MdmDownloadStatus.Active ->
-                            Icon(
-                                painterResource(R.drawable.glyph_pause),
-                                contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Queued,
-                        MdmDownloadStatus.Paused ->
-                            Icon(
-                                painterResource(R.drawable.glyph_play),
-                                contentDescription = tr("Start {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Failed ->
-                            Icon(
-                                painterResource(R.drawable.glyph_retry),
-                                contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Done -> Unit
+                    // The UI never retries on its own, so Retry stays available as a
+                    // secondary action after the space-saving ones.
+                    TextButton(
+                        onClick = onAction,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Text(
+                            tr("Retry"),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
-                }
-            }
-            Box {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.glyph_more),
-                        contentDescription = tr("More actions for {name}").replace("{name}", item.name),
+                    DownloadMoreMenu(
+                        item = item,
+                        onAction = onAction,
+                        onOpen = onOpen,
+                        onShare = onShare,
+                        onOpenFolder = onOpenFolder,
+                        onDelete = onDelete,
+                        onVerifyChecksum = onVerifyChecksum,
+                        onProperties = onProperties,
                     )
                 }
-                DropdownMenuPopup(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val actions: List<Triple<Int, String, () -> Unit>> =
-                        buildList {
+                    val showPrimaryAction = item.status != MdmDownloadStatus.Done
+                    if (showPrimaryAction) {
+                        IconButton(
+                            onClick = onAction,
+                            modifier = Modifier.size(48.dp),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
                             when (item.status) {
-                                MdmDownloadStatus.Done -> {
-                                    add(
-                                        Triple(R.drawable.glyph_open, tr("Open")) {
-                                            menuOpen = false
-                                            onOpen()
-                                        },
-                                    )
-                                    add(
-                                        Triple(R.drawable.glyph_share, tr("Share")) {
-                                            menuOpen = false
-                                            onShare()
-                                        },
-                                    )
-                                    add(
-                                        Triple(R.drawable.glyph_folder, tr("Open folder")) {
-                                            menuOpen = false
-                                            onOpenFolder()
-                                        },
-                                    )
-                                    add(
-                                        Triple(R.drawable.glyph_check, tr("Verify checksum")) {
-                                            menuOpen = false
-                                            onVerifyChecksum()
-                                        },
-                                    )
-                                }
-                                MdmDownloadStatus.Failed ->
-                                    add(
-                                        Triple(R.drawable.glyph_retry, tr("Retry")) {
-                                            menuOpen = false
-                                            onAction()
-                                        },
-                                    )
                                 MdmDownloadStatus.Active ->
-                                    add(
-                                        Triple(R.drawable.glyph_pause, tr("Pause")) {
-                                            menuOpen = false
-                                            onAction()
-                                        },
+                                    Icon(
+                                        painterResource(R.drawable.glyph_pause),
+                                        contentDescription = tr("Pause {name}").replace("{name}", item.name),
                                     )
                                 MdmDownloadStatus.Queued,
                                 MdmDownloadStatus.Paused ->
-                                    add(
-                                        Triple(R.drawable.glyph_play, tr("Resume")) {
-                                            menuOpen = false
-                                            onAction()
-                                        },
-                                    )
-                            }
-                            add(
-                                Triple(R.drawable.glyph_sliders, tr("Properties")) {
-                                    menuOpen = false
-                                    onProperties()
-                                },
-                            )
-                        }
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                        actions.forEachIndexed { i, (icon, label, action) ->
-                            DropdownMenuItem(
-                                onClick = action,
-                                text = { Text(label) },
-                                leadingIcon = {
                                     Icon(
-                                        painterResource(icon),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
+                                        painterResource(R.drawable.glyph_play),
+                                        contentDescription = tr("Start {name}").replace("{name}", item.name),
                                     )
-                                },
-                                shape = MenuDefaults.itemShape(i, actions.size).shape,
-                            )
+                                MdmDownloadStatus.Failed ->
+                                    Icon(
+                                        painterResource(R.drawable.glyph_retry),
+                                        contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                                    )
+                                MdmDownloadStatus.Done -> Unit
+                            }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
-                        DropdownMenuItem(
-                            onClick = {
-                                menuOpen = false
-                                onDelete()
-                            },
-                            text = { Text(tr("Delete")) },
-                            leadingIcon = {
-                                Icon(
-                                    painterResource(R.drawable.glyph_trash),
-                                    contentDescription = null,
-                                    tint = colors.error,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            shape = MenuDefaults.itemShape(0, 1).shape,
-                        )
-                    }
+                    DownloadMoreMenu(
+                        item = item,
+                        onAction = onAction,
+                        onOpen = onOpen,
+                        onShare = onShare,
+                        onOpenFolder = onOpenFolder,
+                        onDelete = onDelete,
+                        onVerifyChecksum = onVerifyChecksum,
+                        onProperties = onProperties,
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadMoreMenu(
+    item: MdmDownload,
+    onAction: () -> Unit,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+    onOpenFolder: () -> Unit,
+    onDelete: () -> Unit,
+    onVerifyChecksum: () -> Unit,
+    onProperties: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuOpen = true },
+            modifier = Modifier.size(48.dp),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(
+                painterResource(R.drawable.glyph_more),
+                contentDescription = tr("More actions for {name}").replace("{name}", item.name),
+            )
+        }
+        DropdownMenuPopup(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
+            val actions: List<Triple<Int, String, () -> Unit>> =
+                buildList {
+                    when (item.status) {
+                        MdmDownloadStatus.Done -> {
+                            add(
+                                Triple(R.drawable.glyph_open, tr("Open")) {
+                                    menuOpen = false
+                                    onOpen()
+                                },
+                            )
+                            add(
+                                Triple(R.drawable.glyph_share, tr("Share")) {
+                                    menuOpen = false
+                                    onShare()
+                                },
+                            )
+                            add(
+                                Triple(R.drawable.glyph_folder, tr("Open folder")) {
+                                    menuOpen = false
+                                    onOpenFolder()
+                                },
+                            )
+                            add(
+                                Triple(R.drawable.glyph_check, tr("Verify checksum")) {
+                                    menuOpen = false
+                                    onVerifyChecksum()
+                                },
+                            )
+                        }
+                        MdmDownloadStatus.Failed ->
+                            add(
+                                Triple(R.drawable.glyph_retry, tr("Retry")) {
+                                    menuOpen = false
+                                    onAction()
+                                },
+                            )
+                        MdmDownloadStatus.Active ->
+                            add(
+                                Triple(R.drawable.glyph_pause, tr("Pause")) {
+                                    menuOpen = false
+                                    onAction()
+                                },
+                            )
+                        MdmDownloadStatus.Queued,
+                        MdmDownloadStatus.Paused ->
+                            add(
+                                Triple(R.drawable.glyph_play, tr("Resume")) {
+                                    menuOpen = false
+                                    onAction()
+                                },
+                            )
+                    }
+                    add(
+                        Triple(R.drawable.glyph_sliders, tr("Properties")) {
+                            menuOpen = false
+                            onProperties()
+                        },
+                    )
+                }
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                actions.forEachIndexed { i, (icon, label, action) ->
+                    DropdownMenuItem(
+                        onClick = action,
+                        text = { Text(label) },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        shape = MenuDefaults.itemShape(i, actions.size).shape,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                DropdownMenuItem(
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                    text = { Text(tr("Delete")) },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.glyph_trash),
+                            contentDescription = null,
+                            tint = colors.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    shape = MenuDefaults.itemShape(0, 1).shape,
+                )
             }
         }
     }

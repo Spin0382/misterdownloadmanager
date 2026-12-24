@@ -112,7 +112,6 @@ fun MdmHomeScreen(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(inner)
-                    .padding(bottom = 88.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
         ) {
@@ -121,7 +120,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 184.dp),
+                        .padding(bottom = MdmFabClearance + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {

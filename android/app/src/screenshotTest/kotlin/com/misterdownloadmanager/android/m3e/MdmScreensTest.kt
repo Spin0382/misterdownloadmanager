@@ -440,12 +440,15 @@ private const val SPANISH_PREVIEW_TSV =
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {
-    val before = remember { MdmStrings.map to MdmStrings.rtl }
-    if (MdmStrings.map["Settings"] != "Ajustes") MdmStrings.load(SPANISH_PREVIEW_TSV, false)
+    val before = remember { Triple(MdmStrings.map, MdmStrings.rtl, MdmStrings.locale) }
+    if (MdmStrings.map["Settings"] != "Ajustes" || MdmStrings.locale.language != "es") {
+        MdmStrings.load(SPANISH_PREVIEW_TSV, false, "es")
+    }
     DisposableEffect(Unit) {
         onDispose {
             MdmStrings.map = before.first
             MdmStrings.rtl = before.second
+            MdmStrings.locale = before.third
         }
     }
     content()
@@ -673,6 +676,7 @@ fun DownloadsSpanishPreview() {
                             detail = "Not enough free space",
                         ),
                     ),
+                onItemAction = {},
                 onChangeFolder = {},
                 onFreeUpSpace = {},
             )
