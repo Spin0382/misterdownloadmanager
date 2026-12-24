@@ -314,7 +314,7 @@ fun MdmDownloadsScreen(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .horizontalScroll(rememberScrollState())
-                                .padding(end = 24.dp),
+                                .padding(end = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         chipFilters.forEach { (key, name, count) ->
@@ -354,11 +354,13 @@ fun MdmDownloadsScreen(
                     Box(
                         modifier =
                             Modifier.align(Alignment.CenterEnd)
-                                .width(28.dp)
-                                .height(40.dp)
+                                .width(36.dp)
+                                .height(44.dp)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color.Transparent, colors.surface)
+                                        0f to Color.Transparent,
+                                        0.55f to colors.surface.copy(alpha = 0.85f),
+                                        1f to colors.surface,
                                     )
                                 )
                     )
