@@ -1068,8 +1068,8 @@ private fun StepperButton(
         enabled = enabled,
         modifier = Modifier.size(36.dp),
         shape = CircleShape,
-        color = if (enabled) colors.secondaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (enabled) colors.onSecondaryContainer else colors.onSurfaceVariant,
+        color = if (enabled) colors.secondaryContainer else colors.surfaceContainerLowest,
+        contentColor = if (enabled) colors.onSecondaryContainer else colors.outline,
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(

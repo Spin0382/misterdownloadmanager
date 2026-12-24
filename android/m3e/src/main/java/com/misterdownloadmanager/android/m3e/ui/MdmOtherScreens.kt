@@ -1,5 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -536,6 +537,7 @@ private fun QueueCard(
                     onClick = onStop,
                     modifier = Modifier.widthIn(min = 88.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                    border = BorderStroke(1.dp, colors.primary),
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) { Text(tr("Stop")) }
@@ -658,7 +660,12 @@ private fun QueuePage(
                         }
                     }
                     if (queue.running) {
-                        OutlinedButton(onClick = onStop, modifier = Modifier.widthIn(min = 96.dp)) { Text(tr("Stop")) }
+                        OutlinedButton(
+                            onClick = onStop,
+                            modifier = Modifier.widthIn(min = 96.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                            border = BorderStroke(1.dp, colors.primary),
+                        ) { Text(tr("Stop")) }
                     } else {
                         Button(
                             onClick = onStart,
