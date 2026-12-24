@@ -83,8 +83,8 @@ private const val SPANISH_PREVIEW_TSV =
     "\tConnection\tConexión\n" +
     "\tTorrents\tTorrents\n" +
     "\tVideos\tVídeos\n" +
-    "\tHelpers\tAyudantes\n" +
-    "\tArchives\tArchivos\n" +
+    "\tHelpers\tHerramientas\n" +
+    "\tArchives\tComprimidos\n" +
     "\tLink grabber\tCapturador de enlaces\n" +
     "\tBrowser\tNavegador\n" +
     "\tNotifications\tNotificaciones\n" +
@@ -113,9 +113,22 @@ private const val SPANISH_PREVIEW_TSV =
     "\tShow Download complete dialog\tMostrar diálogo de descarga completada\n" +
     "\tDelete finished files permanently\tEliminar archivos terminados definitivamente\n" +
     "\tKeep private-window downloads in the list\tMantener en la lista las descargas de ventanas privadas\n" +
+    "\tKeep private-window downloads in the list after MDM closes; when off, they stay in memory only\tMantener en la lista las descargas de ventanas privadas aunque se cierre MDM; si está desactivado, solo se guardan en memoria\n" +
+    "\tUse the date the server reports as the file's creation date\tUsar la fecha que indica el servidor como fecha de creación del archivo\n" +
+    "\tAdd the system's mark that the file came from the internet\tAñadir la marca del sistema que indica que el archivo procede de Internet\n" +
+    "\tSet file creation date as provided by the server\tEstablecer la fecha de creación del archivo según lo proporcionado por el servidor\n" +
+    "\tMark downloaded files as coming from the internet\tMarcar los archivos descargados como procedentes de Internet\n" +
     "\tRecord download statistics\tRegistrar estadísticas de descargas\n" +
     "\tMain download queue\tCola de descarga principal\n" +
     "\tSynchronization queue\tCola de sincronización\n" +
+    "\tMain\tPrincipal\n" +
+    "\tMusic\tMúsica\n" +
+    "\tBuilt-in queue\tCola integrada\n" +
+    "\tA queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.\tUna cola descarga sus archivos de pocos en pocos, ahora o en un horario. Añade una descarga a una con Descargar más tarde.\n" +
+    "\tDownloads added to this queue show here.\tLas descargas añadidas a esta cola se muestran aquí.\n" +
+    "\tWaiting for its turn\tEsperando su turno\n" +
+    "\tWaiting for the queue to start\tEsperando a que la cola se inicie\n" +
+    "\tDone\tHecho\n" +
     "\t{n} downloads\t{n} descargas\n" +
     "\tStart\tIniciar\n" +
     "\tStop\tDetener\n" +
@@ -134,10 +147,12 @@ private const val SPANISH_PREVIEW_TSV =
     "\tAdd link\tAñadir enlace\n" +
     "\tWaiting in queue\tEn cola\n" +
     "\tNot enough free space\tNo hay suficiente espacio libre\n" +
-    "\t4.2 MB/s, 3 min left\t4.2 MB/s, 3 min restantes\n" +
+    "\t4.2 MB/s, 3 min left\t4,2 MB/s, 3 min restantes\n" +
     "\t1 selected\t1 seleccionada\n" +
     "\t12.4 MB/s\t12,4 MB/s\n" +
-    "\t24.1 GB\t24.1 GB\n" +
+    "\t24.1 GB\t24,1 GB\n" +
+    "\tShow details\tVer detalle\n" +
+    "\tHide details\tOcultar detalle\n" +
     "\t7-Zip path\tRuta de 7-Zip\n" +
     "\tA NextDNS configuration ID is six letters and digits (0-9, a-f).\tUn ID de configuración de NextDNS consta de seis letras y dígitos (0-9, a-f).\n" +
     "\tA time as HH:MM or HH:MM:SS\tUna hora como HH:MM o HH:MM:SS\n" +
@@ -642,7 +657,7 @@ fun DownloadsSpanishPreview() {
                             id = 2,
                             name = "ubuntu-24.04.2-desktop-amd64.iso",
                             status = MdmDownloadStatus.Active,
-                            detail = "4.2 MB/s, 3 min left",
+                            detail = "4,2 MB/s, 3 min restantes",
                             progress = 0.62f,
                         ),
                         MdmDownload(

@@ -113,7 +113,7 @@ internal fun MdmCompactCard(
     }
 }
 
-/** Centred empty state: a big icon in a soft diamond, bold title, short subtitle and tonal action. */
+/** Centred empty state: a big icon in a soft diamond, bold title, short subtitle and action. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MdmEmptyState(
@@ -165,8 +165,8 @@ internal fun MdmEmptyState(
             colors =
                 if (emphasizedAction) {
                     ButtonDefaults.buttonColors(
-                        containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
                     )
                 } else {
                     ButtonDefaults.filledTonalButtonColors()

@@ -3,6 +3,7 @@ package com.misterdownloadmanager.android.m3e.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
@@ -118,7 +126,7 @@ private fun queueSpeedText(bytesPerSecond: Long): String {
         index++
     }
     return if (index == 0) "$bytesPerSecond ${units[0]}"
-    else String.format(java.util.Locale.US, "%.1f %s", value, units[index])
+    else String.format(java.util.Locale.getDefault(), "%.1f %s", value, units[index])
 }
 
 @Composable
@@ -185,15 +193,25 @@ fun MdmQueuesScreen(
             notice = notice,
         ) { inner ->
             if (queues.isEmpty()) {
-                Box(
+                Column(
                     modifier =
                         Modifier.fillMaxSize()
                             .padding(inner)
-                            .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
                 ) {
-                    Box(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .widthIn(max = 560.dp)
+                                .align(Alignment.CenterHorizontally),
+                    ) {
+                        Spacer(Modifier.height(4.dp))
+                        // Keep the empty queue's text and actions at the same height as
+                        // Downloads' empty state, which sits below its filter row.
+                        Spacer(Modifier.height(70.dp))
                         EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
             } else {
@@ -312,6 +330,7 @@ private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
         onButtonClick = onNewQueue,
         secondaryButtonLabel = tr("Add link"),
         onSecondaryButtonClick = onAddLink,
+        emphasizedAction = true,
     )
 }
 
@@ -324,6 +343,123 @@ private fun queueStartColors(): ButtonColors {
         disabledContainerColor = colors.surfaceContainerHighest,
         disabledContentColor = colors.onSurfaceVariant,
     )
+}
+
+private fun isEllipsisSeparator(c: Char): Boolean =
+    c == '-' || c == '_' || c == '.' || c.isWhitespace() || c == '/' || c == '\\'
+
+private fun isEllipsisBoundary(text: String, index: Int): Boolean =
+    index <= 0 ||
+        index >= text.length ||
+        isEllipsisSeparator(text[index - 1]) ||
+        isEllipsisSeparator(text[index])
+
+private fun snapToBoundaryBefore(text: String, index: Int): Int {
+    var i = index.coerceIn(0, text.length)
+    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i--
+    return i
+}
+
+private fun snapToBoundaryAfter(text: String, index: Int): Int {
+    var i = index.coerceIn(0, text.length)
+    while (i > 0 && i < text.length && !isEllipsisBoundary(text, i)) i++
+    return i
+}
+
+private fun middleEllipsisCandidate(text: String, end: Int, start: Int): String {
+    val prefix =
+        text.substring(0, end)
+            .replace("…", "")
+            .trimEnd { isEllipsisSeparator(it) }
+    val suffix =
+        text.substring(start)
+            .replace("…", "")
+            .trimStart { isEllipsisSeparator(it) }
+    return "$prefix…$suffix"
+}
+
+/** Middle-ellipsis text that keeps its visual label tidy and exposes the full text to a11y. */
+@Composable
+private fun MiddleEllipsisText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    maxLines: Int = 2,
+) {
+    val measurer = rememberTextMeasurer()
+    val layoutDirection = LocalLayoutDirection.current
+    BoxWithConstraints(
+        modifier = modifier.clearAndSetSemantics { contentDescription = text },
+    ) {
+        val maxWidth = constraints.maxWidth
+        if (maxWidth == Constraints.Infinity) {
+            Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        } else {
+            val maxWidthConstraints = Constraints(maxWidth = maxWidth)
+            val full =
+                measurer.measure(
+                    text = text,
+                    style = style,
+                    maxLines = maxLines,
+                    softWrap = true,
+                    constraints = maxWidthConstraints,
+                    layoutDirection = layoutDirection,
+                )
+            if (!full.didOverflowHeight && !full.didOverflowWidth) {
+                Text(text, style = style, color = color, maxLines = maxLines)
+            } else {
+                fun fits(candidate: String): Boolean {
+                    val layout =
+                        measurer.measure(
+                            text = candidate,
+                            style = style,
+                            maxLines = maxLines,
+                            softWrap = true,
+                            constraints = maxWidthConstraints,
+                            layoutDirection = layoutDirection,
+                        )
+                    return !layout.didOverflowHeight && !layout.didOverflowWidth
+                }
+
+                val n = text.length
+                var result: String? = null
+                if (n > 0) {
+                    var head = (n - 1) / 2
+                    var tail = n - 1 - head
+                    var guard = 0
+                    while ((head > 0 || tail > 0) && guard < n * 2 + 4) {
+                        guard++
+                        val end = snapToBoundaryBefore(text, head)
+                        val start = snapToBoundaryAfter(text, n - tail)
+                        if (end <= start && (end > 0 || start < n)) {
+                            val candidate = middleEllipsisCandidate(text, end, start)
+                            if (candidate != "…" && fits(candidate)) {
+                                result = candidate
+                                break
+                            }
+                        }
+                        if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
+                    }
+                }
+                if (result == null && n > 0) {
+                    // No separator boundary leaves a readable part (a single very long word):
+                    // fall back to a balanced character cut, still with one ellipsis.
+                    var head = (n - 1) / 2
+                    var tail = n - 1 - head
+                    while (head + tail > 4) {
+                        val candidate = middleEllipsisCandidate(text, head, n - tail)
+                        if (fits(candidate)) {
+                            result = candidate
+                            break
+                        }
+                        if (head >= tail) head-- else tail--
+                    }
+                }
+                Text(result ?: "…", style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -365,12 +501,11 @@ private fun QueueCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                queueDisplayName(queue),
+            MiddleEllipsisText(
+                text = queueDisplayName(queue),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth(),
                 maxLines = 2,
-                softWrap = true,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
                 queueLine(queue).ltrIsolated(),
@@ -452,8 +587,20 @@ private fun QueueCard(
                     }
                 }
             } else {
-                // Keep the menu column reserved on built-in queues so Start/Stop align.
-                Spacer(Modifier.width(36.dp))
+                // Built-in queues have no editable options; keep the same trailing slot with
+                // a disabled affordance instead of leaving an unexplained gap.
+                IconButton(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_more),
+                        contentDescription = "${tr("Queue options")}, ${tr("Built-in queue")}",
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.38f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }

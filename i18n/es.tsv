@@ -1444,7 +1444,7 @@
 #. tab title: extracting downloaded archives, and Link grabber
 #. the phone's torrent files: a filter chip that shows only archives (zip, rar, disc images)
 #, machine
-	Archives	Archivos
+	Archives	Comprimidos
 #. text in the Options window
 #. Options page title: extracting downloaded archives, and Link grabber
 #, machine
@@ -4225,7 +4225,7 @@
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
-	Helpers	Ayudantes
+	Helpers	Herramientas
 #. text in moved.rs; text in startcheck.rs
 #. title of the window that says MDM keeps its helper programs in another folder than its own
 #. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
@@ -14869,9 +14869,9 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Headers (one Name: value a line)	Cabeceras (una línea Nombre: valor)
 	Browser-like	Como navegador
 	headers	cabeceras
-	12.4 MB/s	12.4 MB/s
-	24.1 GB	24.1 GB
-	4.2 MB/s, 3 min left	4.2 MB/s, 3 min restantes
+	12.4 MB/s	12,4 MB/s
+	24.1 GB	24,1 GB
+	4.2 MB/s, 3 min left	4,2 MB/s, 3 min restantes
 	When adding	Al añadir
 	When resuming	Al reanudar
 	Deletion	Eliminación
@@ -14881,3 +14881,10 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Errors and resuming	Errores y reanudación
 	Couldn't find the server. Check the link or your connection.	No se encontró el servidor. Revisa el enlace o tu conexión
 	Remember the last folder per category	Recordar la última carpeta por categoría
+	Main	Principal
+	Show details	Ver detalle
+	Hide details	Ocultar detalle
+	Built-in queue	Cola integrada
+	Keep private-window downloads in the list after MDM closes; when off, they stay in memory only	Mantener en la lista las descargas de ventanas privadas aunque se cierre MDM; si está desactivado, solo se guardan en memoria
+	Use the date the server reports as the file's creation date	Usar la fecha que indica el servidor como fecha de creación del archivo
+	Add the system's mark that the file came from the internet	Añadir la marca del sistema que indica que el archivo procede de Internet

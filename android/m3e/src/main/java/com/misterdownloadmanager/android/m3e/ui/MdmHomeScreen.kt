@@ -336,12 +336,16 @@ private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolyg
 @Composable
 private fun FactsSection(state: MdmHomeState) {
     val colors = MaterialTheme.colorScheme
+    val noneText = tr("None")
+    fun isNone(value: String): Boolean = value.isBlank() || value == "None" || value == noneText
     val facts =
         buildList {
             add(MdmFact(tr("Free space"), state.freeSpace))
             add(MdmFact(tr("Connection"), state.connection))
-            add(MdmFact(tr("Next run"), tr(state.nextRun)))
-            if (state.upload.isNotBlank() && state.upload != "None") {
+            if (!isNone(state.nextRun)) {
+                add(MdmFact(tr("Next run"), tr(state.nextRun)))
+            }
+            if (!isNone(state.upload)) {
                 add(MdmFact(tr("Upload"), tr(state.upload)))
             }
         }

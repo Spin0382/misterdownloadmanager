@@ -200,11 +200,10 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
         MdmSettingsSection.General to
             listOf(
                 SettingSpec.Toggle("Clipboard links", "clipboard_autostart", supporting = "Offer to download copied links"),
-                SettingSpec.Toggle("Confirm before deleting downloads", "confirm_delete"),
                 SettingSpec.Toggle("Show Download complete dialog", "show_complete"),
                 SettingSpec.Toggle("Hold pop-ups while full-screen", "hold_popups"),
                 SettingSpec.Toggle("Double-click opens the download", "double_click_open"),
-                SettingSpec.Toggle("Private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list"),
+                SettingSpec.Toggle("Private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list after MDM closes; when off, they stay in memory only"),
                 SettingSpec.Toggle("Record download statistics", "stats_record"),
                 SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
                 SettingSpec.Toggle("Start with the system", "launch_on_startup"),
@@ -580,11 +579,12 @@ fun MdmSettingsScreen(
                                 SettingSpec.Toggle("Stack download windows", "stack_download_windows"),
                                 SettingSpec.Toggle("Detailed progress", "progress_details"),
                                 SettingSpec.Toggle("Remember the last folder per category", "change_folder_on_last"),
-                                SettingSpec.Toggle("Set creation date", "set_creation_date"),
-                                SettingSpec.Toggle("Mark downloaded files", "mark_downloads"),
+                                SettingSpec.Toggle("Set creation date", "set_creation_date", supporting = "Use the date the server reports as the file's creation date"),
+                                SettingSpec.Toggle("Mark downloaded files", "mark_downloads", supporting = "Add the system's mark that the file came from the internet"),
                             ).filter { it.key !in desktopDownloadKeys }
                         val deleteSpecs =
                             listOf(
+                                SettingSpec.Toggle("Confirm before deleting downloads", "confirm_delete"),
                                 SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"),
                                 SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"),
                                 SettingSpec.Toggle("Delete finished files permanently", "delete_for_good"),

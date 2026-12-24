@@ -90,6 +90,49 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
+/** One place for the user-visible sizes, speeds, percentages and decimals of the app. */
+private object MdmFormats {
+    @Volatile
+    private var locale: Locale = Locale.getDefault()
+
+    /** Follows the engine's language (so Spanish has comma decimals on any phone locale). */
+    fun useLanguage(code: String?) {
+        val raw = code?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            locale = Locale.getDefault()
+            return
+        }
+        val parsed = runCatching { Locale.forLanguageTag(raw.replace('_', '-')) }.getOrNull()
+        locale = if (parsed != null && parsed.language.isNotBlank()) parsed else Locale.getDefault()
+    }
+
+    fun bytes(bytes: Long): String {
+        val l = locale
+        if (bytes < 1024) return "$bytes B"
+        val kb = bytes / 1024.0
+        if (kb < 1024) return String.format(l, "%.1f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024) return String.format(l, "%.1f MB", mb)
+        return String.format(l, "%.1f GB", mb / 1024.0)
+    }
+
+    fun rate(bytesPerSecond: Long): String =
+        if (bytesPerSecond <= 0) "0 B/s" else "${bytes(bytesPerSecond)}/s"
+
+    fun percent(fraction: Float): String =
+        "${(fraction.coerceIn(0f, 1f) * 100f).toInt()}%"
+
+    fun percentNumber(fraction: Float): String =
+        (fraction.coerceIn(0f, 1f) * 100f).toInt().toString()
+
+    fun percent(part: Long, whole: Long): String =
+        if (whole <= 0L) "0%"
+        else "${(part.toDouble() / whole.toDouble() * 100.0).toInt().coerceIn(0, 100)}%"
+
+    fun decimal(value: Double, digits: Int = 2): String =
+        String.format(locale, "%.${digits}f", value)
+}
+
 /**
  * The app's Compose UI (M3E) on the real engine: the same list, settings and downloads as
  * [MainActivity], with the engine running without a window ([UiEngine]) and drawn in Jetpack
@@ -409,6 +452,7 @@ class M3eActivity : ComponentActivity() {
                         val lang = s.optString("language")
                         if (lang != lastLang) {
                             lastLang = lang
+                            MdmFormats.useLanguage(lang)
                             val trj = UiEngine.ask("""{"query":"ui_translations"}""")
                             runCatching { JSONObject(trj) }.getOrNull()?.let { t ->
                                 main.post { MdmStrings.load(t.optString("tsv"), t.optBoolean("rtl")) }
@@ -1286,7 +1330,7 @@ class M3eActivity : ComponentActivity() {
                     when (item.status) {
                         MdmDownloadStatus.Active -> {
                             downloading++
-                            uiText("Downloading {percent}%").replace("{percent}", (item.progress * 100).toInt().toString())
+                            uiText("Downloading {percent}%").replace("{percent}", MdmFormats.percentNumber(item.progress))
                         }
                         MdmDownloadStatus.Done -> uiText("Done")
                         MdmDownloadStatus.Failed -> item.detail
@@ -1333,7 +1377,7 @@ class M3eActivity : ComponentActivity() {
                     startOnStartup = sched?.optBoolean("start_on_startup", false) ?: false,
                     retries = retries,
                     exitWhenDone = sched?.optBoolean("exit_when_done", false) ?: false,
-                    builtin = i < 2,
+                    builtin = i < 2 || q.optString("name") == "Main download queue" || q.optString("name") == "Synchronization queue",
                     stateLine = stateLine,
                     itemIds = ids,
                     itemStates = states,
@@ -1393,12 +1437,12 @@ class M3eActivity : ComponentActivity() {
                 when (status) {
                     MdmDownloadStatus.Active ->
                         listOfNotNull(
-                            formatRate(speed).takeIf { speed > 0 },
+                            MdmFormats.rate(speed).takeIf { speed > 0 },
                             left?.let(::formatLeft),
                         ).joinToString(", ").ifEmpty { uiText("Downloading") }
                     MdmDownloadStatus.Queued -> uiText("Waiting in queue")
                     MdmDownloadStatus.Paused -> uiText("Paused")
-                    MdmDownloadStatus.Done -> if (size > 0) formatBytes(size) else uiText("Finished")
+                    MdmDownloadStatus.Done -> if (size > 0) MdmFormats.bytes(size) else uiText("Finished")
                     MdmDownloadStatus.Failed -> error ?: uiText("Failed")
                 }
             downloads.add(
@@ -1437,12 +1481,14 @@ class M3eActivity : ComponentActivity() {
                 }
                 val queueRunning = q.optBoolean("running")
                 val (queueProgress, queueSpeed) = queueProgressAndSpeed(queueIds, downloads, queueRunning)
+                val queueName = q.optString("name")
                 queues.add(
                     MdmQueue(
-                        name = q.optString("name"),
+                        name = queueName,
                         running = queueRunning,
                         count = ids?.length() ?: 0,
                         items = names,
+                        builtin = i < 2 || queueName == "Main download queue" || queueName == "Synchronization queue",
                         progress = queueProgress,
                         speed = queueSpeed,
                     )
@@ -1451,12 +1497,12 @@ class M3eActivity : ComponentActivity() {
         }
         val unfinished = active + queued + paused + failed
         val free =
-            if (root.has("free") && !root.isNull("free")) formatBytes(root.optLong("free"))
+            if (root.has("free") && !root.isNull("free")) MdmFormats.bytes(root.optLong("free"))
             else uiText("Unknown")
         val home =
             MdmHomeState(
                 allDone = downloads.isEmpty() || downloads.all { it.status == MdmDownloadStatus.Done },
-                rate = formatRate(root.optLong("speed")),
+                rate = MdmFormats.rate(root.optLong("speed")),
                 running = active,
                 paused = paused,
                 progress = if (sumSize > 0) (sumDownloaded.toDouble() / sumSize).toFloat().coerceIn(0f, 1f) else 0f,
@@ -1491,18 +1537,6 @@ class M3eActivity : ComponentActivity() {
             metered.startsWith("1") -> uiText("Mobile data")
             else -> uiText("Connected")
         }
-    }
-
-    private fun formatRate(bytesPerSecond: Long): String =
-        if (bytesPerSecond <= 0) "0 B/s" else "${formatBytes(bytesPerSecond)}/s"
-
-    private fun formatBytes(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val kb = bytes / 1024.0
-        if (kb < 1024) return String.format(Locale.getDefault(), "%.1f KB", kb)
-        val mb = kb / 1024.0
-        if (mb < 1024) return String.format(Locale.getDefault(), "%.1f MB", mb)
-        return String.format(Locale.getDefault(), "%.1f GB", mb / 1024.0)
     }
 
     private fun formatLeft(seconds: Long): String =
@@ -1549,9 +1583,9 @@ private fun DownloadPropertiesSheet(
     add("Details", item.detail)
     add("Kind", item.kind ?: "File")
     add("Category", str("category").ifEmpty { item.category })
-    add("Size", if (size > 0) fmtBytes(size) else "Unknown")
-    add("Downloaded", if (size > 0) "${fmtBytes(downloaded)} (${(item.progress * 100).toInt()}%)" else fmtBytes(downloaded))
-    add("Speed", if (speed > 0) fmtBytes(speed) + "/s" else "")
+    add("Size", if (size > 0) MdmFormats.bytes(size) else "Unknown")
+    add("Downloaded", if (size > 0) "${MdmFormats.bytes(downloaded)} (${MdmFormats.percent(item.progress)})" else MdmFormats.bytes(downloaded))
+    add("Speed", if (speed > 0) MdmFormats.rate(speed) else "")
     add("Time left", if (left > 0) fmtTimeLeft(left) else "")
     add("Average speed", str("average_speed"))
     add("Time taken", str("time_taken"))
@@ -1617,8 +1651,8 @@ private fun DownloadPropertiesSheet(
                     for (i in 0 until live.length()) {
                         val c = live.optJSONObject(i) ?: continue
                         Text(
-                            "#${c.optString("id")} · ${c.optString("status")} · ↓ ${fmtBytes(c.optLong("downloaded"))}" +
-                                if (c.optLong("speed") > 0) " · ${fmtBytes(c.optLong("speed"))}/s" else "",
+                            "#${c.optString("id")} · ${c.optString("status")} · ↓ ${MdmFormats.bytes(c.optLong("downloaded"))}" +
+                                if (c.optLong("speed") > 0) " · ${MdmFormats.rate(c.optLong("speed"))}" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )
@@ -1636,7 +1670,7 @@ private fun DownloadPropertiesSheet(
                             val total = (endAt - startAt).coerceAtLeast(1)
                             val done = (cursor - startAt).coerceIn(0, total)
                             Text(
-                                "#${i + 1}: ${fmtBytes(done)} / ${fmtBytes(total)}",
+                                "#${i + 1}: ${MdmFormats.bytes(done)} / ${MdmFormats.bytes(total)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                             )
@@ -2207,15 +2241,6 @@ private fun fmtTimeLeft(seconds: Long): String =
         else -> "$seconds s left"
     }
 
-private fun fmtBytes(b: Long): String {
-    if (b < 1024) return "$b B"
-    val kb = b / 1024.0
-    if (kb < 1024) return String.format(Locale.getDefault(), "%.1f KB", kb)
-    val mb = kb / 1024.0
-    if (mb < 1024) return String.format(Locale.getDefault(), "%.1f MB", mb)
-    return String.format(Locale.getDefault(), "%.1f GB", mb / 1024.0)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TorrentSheet(
@@ -2293,10 +2318,10 @@ private fun TorrentSheet(
                     0 -> {
                         val done = stats?.optLong("done") ?: json.optLong("downloaded")
                         val total = stats?.optLong("total") ?: json.optLong("size")
-                        Text("Downloaded: ${fmtBytes(done)} of ${fmtBytes(total)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Downloaded: ${MdmFormats.bytes(done)} of ${MdmFormats.bytes(total)}", style = MaterialTheme.typography.bodyMedium)
                         Text("Status: ${json.optString("status")}", style = MaterialTheme.typography.bodyMedium)
                         stats?.let {
-                            Text("Down: ${fmtBytes(it.optLong("down_speed").toLong())}/s · Up: ${fmtBytes(it.optLong("up_speed").toLong())}/s", style = MaterialTheme.typography.bodySmall)
+                            Text("Down: ${MdmFormats.rate(it.optLong("down_speed"))} · Up: ${MdmFormats.rate(it.optLong("up_speed"))}", style = MaterialTheme.typography.bodySmall)
                             Text("Peers: ${it.optInt("peers_live")} connected, ${it.optInt("peers_seen")} known", style = MaterialTheme.typography.bodySmall)
                             if (!it.isNull("error") && it.optString("error").isNotBlank()) {
                                 Text("Error: ${it.optString("error")}", style = MaterialTheme.typography.bodySmall, color = colors.error)
@@ -2304,11 +2329,11 @@ private fun TorrentSheet(
                         }
                         val uploaded = json.optLong("uploaded")
                         val downloaded = json.optLong("downloaded")
-                        Text("Uploaded: ${fmtBytes(uploaded)}" + if (downloaded > 0) " · Ratio: ${String.format(Locale.US, "%.2f", uploaded.toDouble() / downloaded.toDouble())}" else "", style = MaterialTheme.typography.bodySmall)
+                        Text("Uploaded: ${MdmFormats.bytes(uploaded)}" + if (downloaded > 0) " · Ratio: ${MdmFormats.decimal(uploaded.toDouble() / downloaded.toDouble(), 2)}" else "", style = MaterialTheme.typography.bodySmall)
                         val ul = json.optLong("upload_limit")
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Upload limit: " + if (ul > 0) "${fmtBytes(ul)}/s" else "none",
+                                "Upload limit: " + if (ul > 0) MdmFormats.rate(ul) else "none",
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
@@ -2321,7 +2346,7 @@ private fun TorrentSheet(
                             for (i in 0 until total) if (pieces.optBoolean(i)) done++
                             val pl = json.optLong("piece_length")
                             Text(
-                                "Pieces: $done / $total" + if (pl > 0) " · ${fmtBytes(pl)} each" else "",
+                                "Pieces: $done / $total" + if (pl > 0) " · ${MdmFormats.bytes(pl)} each" else "",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             val cols = minOf(40, total)
@@ -2358,7 +2383,7 @@ private fun TorrentSheet(
                                     if (on) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        "${f.optString("path")} · ${fmtBytes(f.optLong("size"))} · ${(f.optLong("done") * 100 / f.optLong("size").coerceAtLeast(1))}%",
+                                        "${f.optString("path")} · ${MdmFormats.bytes(f.optLong("size"))} · ${MdmFormats.percent(f.optLong("done"), f.optLong("size"))}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (on) colors.onSurface else colors.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
@@ -2393,7 +2418,7 @@ private fun TorrentSheet(
                             val p = peers.optJSONObject(i) ?: continue
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    "${p.optString("addr")} · ${p.optString("client")} · ↓ ${fmtBytes(p.optLong("fetched"))} · ↑ ${fmtBytes(p.optLong("uploaded"))}",
+                                    "${p.optString("addr")} · ${p.optString("client")} · ↓ ${MdmFormats.bytes(p.optLong("fetched"))} · ↑ ${MdmFormats.bytes(p.optLong("uploaded"))}",
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -2606,7 +2631,7 @@ private fun TorrentShareDialog(initial: JSONObject?, onDismiss: () -> Unit, onSa
     var ratio by remember {
         mutableStateOf(
             if (initial != null && initial.has("ratio") && !initial.isNull("ratio") && initial.optInt("ratio") > 0) {
-                String.format(Locale.US, "%.2f", initial.optInt("ratio") / 100.0)
+                MdmFormats.decimal(initial.optInt("ratio") / 100.0, 2)
             } else {
                 ""
             },
@@ -2787,7 +2812,7 @@ private fun VideoDownloadDialog(
                 for (i in 0 until choices.length()) {
                     val c = choices.optJSONObject(i) ?: continue
                     val label = c.optString("label")
-                    val size = if (c.isNull("size")) "" else " · ${fmtBytes(c.optLong("size"))}"
+                    val size = if (c.isNull("size")) "" else " · ${MdmFormats.bytes(c.optLong("size"))}"
                     val selected = picked == i
                     Surface(
                         onClick = { picked = i },

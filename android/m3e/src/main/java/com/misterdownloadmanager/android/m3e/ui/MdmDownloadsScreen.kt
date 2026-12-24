@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -213,7 +215,7 @@ fun MdmDownloadsScreen(
                 null
             },
         topBarAction =
-            if (!selecting) {
+            if (!selecting && items.isNotEmpty()) {
                 {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -247,7 +249,7 @@ fun MdmDownloadsScreen(
                             ) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painterResource(R.drawable.glyph_sliders),
+                                        painterResource(R.drawable.glyph_queues),
                                         contentDescription = tr("Sort downloads"),
                                         modifier = Modifier.size(22.dp),
                                     )
@@ -329,73 +331,6 @@ fun MdmDownloadsScreen(
                         .align(Alignment.CenterHorizontally),
             ) {
                 Spacer(Modifier.height(4.dp))
-                if (!selecting && searchOpen) {
-                    MdmSearchPill(
-                        query = query,
-                        onQueryChange = { query = it },
-                        placeholder = tr("Search"),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                val colors = MaterialTheme.colorScheme
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(end = 32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        chipFilters.forEach { (key, name, count) ->
-                            FilterChip(
-                                selected = key == selectedFilter,
-                                onClick = { onFilterChange(key) },
-                                label = {
-                                    Text(
-                                        "${tr(name)} ($count)",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                },
-                                shapes =
-                                    FilterChipDefaults.shapes(
-                                        shape = RoundedCornerShape(14.dp),
-                                        selectedShape = CircleShape,
-                                        pressedShape = RoundedCornerShape(14.dp),
-                                    ),
-                                colors =
-                                    FilterChipDefaults.filterChipColors(
-                                        containerColor = colors.surface,
-                                        labelColor = colors.onSurfaceVariant,
-                                        iconColor = colors.onSurfaceVariant,
-                                        selectedContainerColor = colors.secondaryContainer,
-                                        selectedLabelColor = colors.onSecondaryContainer,
-                                        selectedLeadingIconColor = colors.onSecondaryContainer,
-                                        selectedTrailingIconColor = colors.onSecondaryContainer,
-                                    ),
-                                border =
-                                    if (key == selectedFilter) null
-                                    else BorderStroke(1.dp, colors.outlineVariant),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier =
-                            Modifier.align(Alignment.CenterEnd)
-                                .width(36.dp)
-                                .height(44.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        0f to Color.Transparent,
-                                        0.55f to colors.surface.copy(alpha = 0.85f),
-                                        1f to colors.surface,
-                                    )
-                                )
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
                 if (items.isEmpty()) {
                     MdmEmptyState(
                         icon = R.drawable.glyph_download,
@@ -404,47 +339,116 @@ fun MdmDownloadsScreen(
                         buttonLabel = tr("Add link"),
                         onButtonClick = onAddLink,
                     )
-                } else if (shown.isEmpty()) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            if (query.isNotBlank()) "${tr("No downloads match")} \"${query.trim()}\"" else tr("No downloads match"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                        )
-                        if (query.isNotBlank()) {
-                            TextButton(onClick = { query = "" }) { Text(tr("Clear search")) }
-                        }
-                    }
                 } else {
-                    MdmGroupedColumn(count = shown.size) { index, shape ->
-                        val item = shown[index]
-                        val selected = item.id in picked
-                        DownloadRow(
-                            item = item,
-                            shape = shape,
-                            selected = selected,
-                            onClick = {
-                                if (selecting) {
-                                    picked = if (selected) picked - item.id else picked + item.id
-                                } else {
-                                    onItemClick(item)
-                                }
-                            },
-                            onLongClick = {
-                                selecting = true
-                                picked = if (selected) picked - item.id else picked + item.id
-                            },
-                            onAction = { if (selecting) picked = picked + item.id else onItemAction(item) },
-                            onOpen = { onOpen(item) },
-                            onShare = { onShare(item) },
-                            onOpenFolder = { onOpenFolder(item) },
-                            onChangeFolder = onChangeFolder,
-                            onFreeUpSpace = onFreeUpSpace,
-                            onDelete = { deleteAsk = listOf(item) },
-                            onVerifyChecksum = { onVerifyChecksum(item) },
-                            onProperties = { onProperties(item) },
+                    if (!selecting && searchOpen) {
+                        MdmSearchPill(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = tr("Search"),
+                            modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    val colors = MaterialTheme.colorScheme
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(end = 32.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            chipFilters.forEach { (key, name, count) ->
+                                FilterChip(
+                                    selected = key == selectedFilter,
+                                    onClick = { onFilterChange(key) },
+                                    label = {
+                                        Text(
+                                            "${tr(name)} ($count)",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    },
+                                    shapes =
+                                        FilterChipDefaults.shapes(
+                                            shape = RoundedCornerShape(14.dp),
+                                            selectedShape = CircleShape,
+                                            pressedShape = RoundedCornerShape(14.dp),
+                                        ),
+                                    colors =
+                                        FilterChipDefaults.filterChipColors(
+                                            containerColor = colors.surface,
+                                            labelColor = colors.onSurfaceVariant,
+                                            iconColor = colors.onSurfaceVariant,
+                                            selectedContainerColor = colors.secondaryContainer,
+                                            selectedLabelColor = colors.onSecondaryContainer,
+                                            selectedLeadingIconColor = colors.onSecondaryContainer,
+                                            selectedTrailingIconColor = colors.onSecondaryContainer,
+                                        ),
+                                    border =
+                                        if (key == selectedFilter) null
+                                        else BorderStroke(1.dp, colors.outlineVariant),
+                                )
+                            }
+                        }
+                        Box(
+                            modifier =
+                                Modifier.align(Alignment.CenterEnd)
+                                    .width(36.dp)
+                                    .height(44.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            0f to Color.Transparent,
+                                            0.55f to colors.surface.copy(alpha = 0.85f),
+                                            1f to colors.surface,
+                                        )
+                                    )
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (shown.isEmpty()) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                if (query.isNotBlank()) "${tr("No downloads match")} \"${query.trim()}\"" else tr("No downloads match"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                            )
+                            if (query.isNotBlank()) {
+                                TextButton(onClick = { query = "" }) { Text(tr("Clear search")) }
+                            }
+                        }
+                    } else {
+                        MdmGroupedColumn(count = shown.size) { index, shape ->
+                            val item = shown[index]
+                            val selected = item.id in picked
+                            DownloadRow(
+                                item = item,
+                                shape = shape,
+                                selected = selected,
+                                onClick = {
+                                    if (selecting) {
+                                        picked = if (selected) picked - item.id else picked + item.id
+                                    } else {
+                                        onItemClick(item)
+                                    }
+                                },
+                                onLongClick = {
+                                    selecting = true
+                                    picked = if (selected) picked - item.id else picked + item.id
+                                },
+                                onAction = { if (selecting) picked = picked + item.id else onItemAction(item) },
+                                onOpen = { onOpen(item) },
+                                onShare = { onShare(item) },
+                                onOpenFolder = { onOpenFolder(item) },
+                                onChangeFolder = onChangeFolder,
+                                onFreeUpSpace = onFreeUpSpace,
+                                onDelete = { deleteAsk = listOf(item) },
+                                onVerifyChecksum = { onVerifyChecksum(item) },
+                                onProperties = { onProperties(item) },
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(MdmFabClearance))
@@ -727,7 +731,7 @@ private fun MiddleEllipsisText(
 ) {
     val measurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier.clearAndSetSemantics { contentDescription = text }) {
         val maxWidth = constraints.maxWidth
         if (maxWidth == Constraints.Infinity) {
             Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
@@ -798,7 +802,7 @@ private fun MiddleEllipsisText(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
@@ -818,6 +822,10 @@ private fun DownloadRow(
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
+    var showErrorDetail by remember(item.id) { mutableStateOf(false) }
+    val failed = item.status == MdmDownloadStatus.Failed
+    val lowSpace = failed && isLowSpaceError(item.detail)
+    val hasSpaceAction = lowSpace && (onChangeFolder != null || onFreeUpSpace != null)
     val tileColors =
         when (item.status) {
             MdmDownloadStatus.Active -> colors.primaryContainer to colors.onPrimaryContainer
@@ -875,7 +883,6 @@ private fun DownloadRow(
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 2,
             )
-            val failed = item.status == MdmDownloadStatus.Failed
             if (failed) {
                 val dnsError = isDnsLookupError(item.detail)
                 val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
@@ -887,15 +894,31 @@ private fun DownloadRow(
                     softWrap = true,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (dnsError && item.detail.isNotBlank() && item.detail != primary && item.detail != FRIENDLY_DNS_ERROR) {
-                    Text(
-                        item.detail.ltrIsolated(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                val hasRawDetail =
+                    dnsError &&
+                        item.detail.isNotBlank() &&
+                        item.detail != primary &&
+                        item.detail != FRIENDLY_DNS_ERROR
+                if (hasRawDetail) {
+                    TextButton(
+                        onClick = { showErrorDetail = !showErrorDetail },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    ) {
+                        Text(
+                            if (showErrorDetail) tr("<< Hide details") else tr("Show details >>"),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    if (showErrorDetail) {
+                        Text(
+                            item.detail.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 4,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             } else {
                 Text(
@@ -906,31 +929,31 @@ private fun DownloadRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (failed && isLowSpaceError(item.detail) && (onChangeFolder != null || onFreeUpSpace != null)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (lowSpace && hasSpaceAction) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 tr("Change folder"),
                                 style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                softWrap = false,
                             )
                         }
                     }
                     if (onFreeUpSpace != null) {
                         TextButton(
                             onClick = { onFreeUpSpace(item) },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 tr("Free up space"),
                                 style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                softWrap = false,
                             )
                         }
                     }
@@ -1020,7 +1043,7 @@ private fun DownloadRow(
                     }
                 }
             }
-        } else {
+        } else if (!hasSpaceAction) {
             IconButton(onClick = onAction, shapes = IconButtonDefaults.shapes()) {
                 when (item.status) {
                     MdmDownloadStatus.Active ->

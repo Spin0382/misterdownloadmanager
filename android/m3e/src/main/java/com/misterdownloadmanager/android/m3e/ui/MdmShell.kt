@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,8 +48,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -314,6 +322,15 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
     }
 }
 
+/** One shared caption style so every destination label is the same size. */
+@Composable
+private fun mdmNavLabelStyle(): TextStyle =
+    MaterialTheme.typography.labelSmall.copy(
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 0.sp,
+    )
+
 /** The bottom bar lifted off the edge into its own pill, with five equal destinations. */
 @Composable
 fun MdmFloatingNavBar(
@@ -323,25 +340,64 @@ fun MdmFloatingNavBar(
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 350
     val edgePadding = if (compact) 8.dp else 12.dp
-    Box(modifier = modifier) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().height(60.dp),
-            shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 2.dp,
-        ) {}
-        Row(
-            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = edgePadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MdmTab.entries.forEach { item ->
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    MdmFloatingNavItem(
-                        item = item,
-                        selected = item == selected,
-                        onClick = { onTab(item) },
-                    )
+    val labelStyle = mdmNavLabelStyle()
+    val labels = MdmTab.entries.associateWith { tr(it.source) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val innerWidth = (maxWidth - edgePadding * 2).coerceAtLeast(0.dp)
+        val cellWidth = innerWidth / MdmTab.entries.size
+        val labelWidths =
+            labels.mapValues { (_, label) ->
+                with(density) {
+                    measurer
+                        .measure(
+                            text = label,
+                            style = labelStyle,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        .size.width
+                        .toDp()
+                }
+            }
+        // If any full label cannot fit its fifth of the pill, show only the active one. The
+        // active item widens to its label and every other destination keeps its icon and
+        // contentDescription.
+        val allLabelsFit = labelWidths.values.all { it <= (cellWidth - 6.dp).coerceAtLeast(0.dp) }
+        val activeWidth =
+            if (allLabelsFit) null
+            else (labelWidths.getValue(selected) + 12.dp).coerceIn(cellWidth, innerWidth)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.matchParentSize(),
+                shape = RoundedCornerShape(percent = 50),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 2.dp,
+            ) {}
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = edgePadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MdmTab.entries.forEach { item ->
+                    val showLabel = allLabelsFit || item == selected
+                    val itemModifier =
+                        if (activeWidth != null && item == selected) Modifier.width(activeWidth)
+                        else Modifier.weight(1f)
+                    Box(modifier = itemModifier, contentAlignment = Alignment.Center) {
+                        MdmFloatingNavItem(
+                            item = item,
+                            label = labels.getValue(item),
+                            labelStyle = labelStyle,
+                            showLabel = showLabel,
+                            selected = item == selected,
+                            onClick = { onTab(item) },
+                        )
+                    }
                 }
             }
         }
@@ -352,18 +408,13 @@ fun MdmFloatingNavBar(
 @Composable
 private fun MdmFloatingNavItem(
     item: MdmTab,
+    label: String,
+    labelStyle: TextStyle,
+    showLabel: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val label = tr(item.source)
-    // One shared caption style so every destination label is the same size.
-    val labelStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
-            letterSpacing = 0.sp,
-        )
     val container by
         animateColorAsState(
             targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
@@ -387,6 +438,7 @@ private fun MdmFloatingNavItem(
                 Modifier.fillMaxWidth()
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+                    .semantics { contentDescription = label }
                     .padding(horizontal = 2.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -396,15 +448,17 @@ private fun MdmFloatingNavItem(
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
             )
-            Text(
-                label,
-                style = labelStyle,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (showLabel) {
+                Text(
+                    label,
+                    style = labelStyle,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                )
+            }
         }
     }
 }
