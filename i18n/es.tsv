@@ -16,7 +16,7 @@
 #. Click'n'Load window: a page whose web site the browser doesn't name, so MDM can't tell which site it is
 #. {n} = a number (keep the braces as they are)
 #, machine
-@plural	An unknown site wants to send {n} link to Link grabber.|An unknown site wants to send {n} links to Link grabber.	Un sitio desconocido quiere enviar {n} vínculo al Capturador de enlaces.|Un sitio desconocido quiere enviar {n} vínculos al Capturador de enlaces.
+@plural	An unknown site wants to send {n} link to Link grabber.|An unknown site wants to send {n} links to Link grabber.	Un sitio desconocido quiere enviar {n} enlace al Capturador de enlaces.|Un sitio desconocido quiere enviar {n} enlaces al Capturador de enlaces.
 #. count in traypanel.rs
 #. the notification-area icon's panel (#1365), under the downloads it lists: how many others are running; {n} a number
 #. {n} = a number (keep the braces as they are)
@@ -243,7 +243,7 @@
 #. in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder, entries under a file of the archive where a folder should be)
 #. {n} = a number (keep the braces as they are)
 #, machine
-@plural	{n} entry was left out (a link, a name leading outside the folder, or a file in its way)|{n} entries were left out (links, names leading outside the folder, or files in their way)	Se omitió {n} entrada (un vínculo, un nombre que lleva fuera de la carpeta o un archivo en su ruta)|Se omitieron {n} entradas (vínculos, nombres que llevan fuera de la carpeta o archivos en su ruta)
+@plural	{n} entry was left out (a link, a name leading outside the folder, or a file in its way)|{n} entries were left out (links, names leading outside the folder, or files in their way)	Se omitió {n} entrada (un enlace, un nombre que lleva fuera de la carpeta o un archivo en su ruta)|Se omitieron {n} entradas (enlaces, nombres que llevan fuera de la carpeta o archivos en su ruta)
 #. count in a dialog box; count in phone.rs
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
 #. the phone's summary card: how many downloads failed
@@ -406,7 +406,7 @@
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
 #, machine
-@plural	{site} wants to send {n} link to Link grabber.|{site} wants to send {n} links to Link grabber.	{site} quiere enviar {n} vínculo al Capturador de enlaces.|{site} quiere enviar {n} vínculos al Capturador de enlaces.
+@plural	{site} wants to send {n} link to Link grabber.|{site} wants to send {n} links to Link grabber.	{site} quiere enviar {n} enlace al Capturador de enlaces.|{site} quiere enviar {n} enlaces al Capturador de enlaces.
 #. count in preview.rs
 #. the preview pane, several downloads selected: their total size, then how many of them have no known size yet; {size} e.g. "4.20 GB"
 #. {size} = a file size such as "4.2 MB"; {n} = a number (keep the braces as they are)
@@ -424,7 +424,7 @@
 #. text in the Options window
 #. tooltip of "Don't show pop-ups while a full-screen app or presentation is running"
 #, machine
-	"Download complete" and the other windows MDM opens by itself wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when you're back. The windows you open yourself, and links from your browser, always show	Las ventanas de «Descarga completada» y las demás que MDM abre automáticamente esperan mientras se ejecuta un juego, una aplicación o un vídeo en pantalla completa, una presentación o la pantalla de bloqueo, y se muestran cuando vuelves. Las ventanas que abres tú y los vínculos del navegador siempre se muestran.
+	"Download complete" and the other windows MDM opens by itself wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when you're back. The windows you open yourself, and links from your browser, always show	Las ventanas de «Descarga completada» y las demás que MDM abre automáticamente esperan mientras se ejecuta un juego, una aplicación o un vídeo en pantalla completa, una presentación o la pantalla de bloqueo, y se muestran cuando vuelves. Las ventanas que abres tú y los enlaces del navegador siempre se muestran.
 #. text in the settings
 #. Options → DNS: a server address typed isn't an IP address; {what} is what was typed
 #, machine
@@ -646,7 +646,7 @@
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
 #. {error} = an error message (keep the braces as they are)
 #, machine
-	A magnet link's files could not be looked up: {error}	No se pudieron consultar los archivos de un vínculo magnet: {error}
+	A magnet link's files could not be looked up: {error}	No se pudieron consultar los archivos de un enlace magnet: {error}
 #. message or event log entry in the main window
 #. event log, at start: MDM was closed while this download was being moved to another folder; {folder} is where its file is now
 #, machine
@@ -853,18 +853,18 @@
 	Add a header	Añadir un encabezado
 #. window title in a dialog box
 #, machine
-	Add a link	Añadir un vínculo
+	Add a link	Añadir un enlace
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
 #, machine
-	Add a link to start another download.	Añade un vínculo para iniciar otra descarga.
+	Add a link to start another download.	Añade un enlace para iniciar otra descarga.
 #. text in phoneoptions.rs
 #, machine
 	Add a login	Añadir un inicio de sesión
 #. text in phonedl.rs
 #. the phone's ⋮ menu
 #, machine
-	Add a magnet link	Añadir un vínculo magnet
+	Add a magnet link	Añadir un enlace magnet
 #. text in batchphone.rs
 #. the phone's Batch download: what it does, over its address
 #, machine
@@ -921,7 +921,7 @@
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
-	Add link	Añadir vínculo
+	Add link	Añadir enlace
 #. text in playlistdlg.rs; text in videophone.rs
 #. title of the question asked before a playlist adds many downloads
 #, machine
@@ -941,7 +941,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
-	Add one to download file-host links through it.	Añade una para descargar vínculos de servidores de archivos a través de ella.
+	Add one to download file-host links through it.	Añade una para descargar enlaces de servidores de archivos a través de ella.
 #. text in the Add torrent window
 #. Add peers window title
 #, machine
@@ -1292,7 +1292,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through. The sentence, with the same advice, is the cell's hover tip
 #, machine
-	Alt+click the link	Alt+clic en el vínculo
+	Alt+click the link	Alt+clic en el enlace
 #. text in requestedit.rs
 #. Site rule: check box; on, MDM connects the way a browser does from the first request to these sites, instead of only after a site turned it away ("this site lets only browsers through")
 #, machine
@@ -2461,7 +2461,7 @@
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 #, machine
-	Copy a link, tap Add link	Copia un vínculo, pulsa Añadir vínculo
+	Copy a link, tap Add link	Copia un enlace, pulsa Añadir enlace
 #. text in phonebrowser.rs
 #. the phone's browser's menu: copy the page's address
 #, machine
@@ -2477,10 +2477,10 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
-	Copy link	Copiar vínculo
+	Copy link	Copiar enlace
 #. text in phonedl.rs
 #, machine
-	Copy magnet link	Copiar vínculo magnet
+	Copy magnet link	Copiar enlace magnet
 #. text in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2994,7 +2994,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
-	Download link	Descargar vínculo
+	Download link	Descargar enlace
 #. text in the Scheduler's download limits
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
@@ -3047,7 +3047,7 @@
 	Download supported file-host links through these accounts	Descargar enlaces de hosts de archivos compatibles a través de estas cuentas
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
-	Download the links in the clipboard (Add batch download from clipboard)	Descargar los vínculos del portapapeles (Añadir descarga por lotes desde el portapapeles)
+	Download the links in the clipboard (Add batch download from clipboard)	Descargar los enlaces del portapapeles (Añadir descarga por lotes desde el portapapeles)
 #. text in phonebrowser.rs
 #. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
 #, machine
@@ -3216,7 +3216,7 @@
 	Drag .torrent files or lists of addresses here	Arrastra aquí archivos .torrent o listas de direcciones
 #. text in droptarget.rs
 #, machine
-	Drag links here to download them	Arrastra aquí los vínculos para descargarlos
+	Drag links here to download them	Arrastra aquí los enlaces para descargarlos
 #. text in a dialog box
 #. tooltip of the handle in Download complete: drag it to drop the downloaded file somewhere
 #, machine
@@ -3242,7 +3242,7 @@
 #. text in a dialog box
 #. window title: the question asked when an address added is already in the list of downloads
 #, machine
-	Duplicate download link	Vínculo de descarga duplicado
+	Duplicate download link	Enlace de descarga duplicado
 #. text in the Options window
 #. Options → Network adapter: what "Any" means
 #, machine
@@ -3329,7 +3329,7 @@
 	End and restart MDM	Finalizar y reiniciar MDM
 #. text in the Add torrent window
 #, machine
-	Enter a magnet link or choose a .torrent file	Introduce un vínculo magnet o selecciona un archivo .torrent
+	Enter a magnet link or choose a .torrent file	Introduce un enlace magnet o selecciona un archivo .torrent
 #. text in the Scheduler window
 #, machine
 	Enter a name for the new queue that will be	Introduce un nombre para la nueva cola que será
@@ -3993,7 +3993,7 @@
 #. text in phonesystem.rs
 #. the phone's first start: under "Share a link to it"
 #, machine
-	From any app, Share a link and choose Mister Download Manager.	Desde cualquier aplicación, comparte un vínculo y elige Mister Download Manager.
+	From any app, Share a link and choose Mister Download Manager.	Desde cualquier aplicación, comparte un enlace y elige Mister Download Manager.
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 #, machine
@@ -4045,7 +4045,7 @@
 #. text in galleryphone.rs
 #. the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
 #, machine
-	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).	Las galerías necesitan gallery-dl, que MDM aún no puede instalar en un teléfono. Añade las imágenes como archivos (Añadir vínculo).
+	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).	Las galerías necesitan gallery-dl, que MDM aún no puede instalar en un teléfono. Añade las imágenes como archivos (Añadir enlace).
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, before gallery-dl is installed
 #, machine
@@ -4765,7 +4765,7 @@
 #. text in the Refresh download address window
 #. in the Refresh download address window, after MDM looked on the video's page for its new address by itself and found none
 #, machine
-	Its page has no new link for it. Open the page and pick it again, or copy the new link.	Su página no contiene ningún vínculo nuevo. Abre la página y vuelve a seleccionarlo, o copia el vínculo nuevo.
+	Its page has no new link for it. Open the page and pick it again, or copy the new link.	Su página no contiene ningún enlace nuevo. Abre la página y vuelve a seleccionarlo, o copia el enlace nuevo.
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -4962,7 +4962,7 @@
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: MDM doesn't take magnet links (from the browser or the system); another torrent program gets them
 #, machine
-	Leave magnet links to another program	Dejar los vínculos magnet a otro programa
+	Leave magnet links to another program	Dejar los enlaces magnet a otro programa
 #. text in filetreeview.rs; text in phonefiletree.rs
 #. a torrent's files: a button that leaves out every file the search shows
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
@@ -5230,7 +5230,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a magnet link (a torrent, its files looked up once it is added)
 #, machine
-	Magnet link	Vínculo magnet
+	Magnet link	Enlace magnet
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Leave magnet links to another program"
 #, machine
@@ -6141,7 +6141,7 @@
 	No download is running any more.	Ya no hay ninguna descarga en ejecución.
 #. message or event log entry in the main window
 #, machine
-	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	No se encontraron vínculos de descarga en el portapapeles. Copia un texto con vínculos http, https, ftp o magnet, y vuelve a intentarlo.
+	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	No se encontraron enlaces de descarga en el portapapeles. Copia un texto con enlaces http, https, ftp o magnet, y vuelve a intentarlo.
 #. text in preview.rs
 #. the preview pane (beside the download list) when no download is selected: its title
 #, machine
@@ -6161,7 +6161,7 @@
 #. text in phonesystem.rs
 #. the phone's queue page: the queue holds no download
 #, machine
-	No downloads in this queue. In Add link, tap Download later and choose this queue.	No hay descargas en esta cola. En Añadir vínculo, toca Descargar más tarde y elige esta cola.
+	No downloads in this queue. In Add link, tap Download later and choose this queue.	No hay descargas en esta cola. En Añadir enlace, toca Descargar más tarde y elige esta cola.
 #. message or event log entry in the main window
 #. title in the empty download list, when the column filters hide every download
 #, machine
@@ -6223,7 +6223,7 @@
 #. text in the Link grabber window
 #. Link grabber: the title in its empty list
 #, machine
-	No links yet	Aún no hay vínculos
+	No links yet	Aún no hay enlaces
 #. text in the Options window
 #. Options → Remote → Status: on, but the computer has no local network address now
 #, machine
@@ -6778,7 +6778,7 @@
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Save .torrent links as a normal download"
 #, machine
-	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.	Solo se descarga el archivo .torrent, como cualquier archivo. Los vínculos magnet y los archivos .torrent de este equipo no se verán afectados.
+	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.	Solo se descarga el archivo .torrent, como cualquier archivo. Los enlaces magnet y los archivos .torrent de este equipo no se verán afectados.
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)
@@ -6860,7 +6860,7 @@
 #. text in phonesystem.rs
 #. the phone's first start: a row that opens Android's "Open by default" settings of MDM
 #, machine
-	Open links with Mister Download Manager	Abrir vínculos con Mister Download Manager
+	Open links with Mister Download Manager	Abrir enlaces con Mister Download Manager
 #. checkbox in the Add torrent window
 #, machine
 	Open magnet links and .torrent files with Mister Download Manager	Abrir enlaces magnet y archivos .torrent con Mister Download Manager
@@ -6918,7 +6918,7 @@
 #. text in the Refresh download address window
 #. instruction in the Refresh download address window while waiting for a fresh link
 #, machine
-	Open the page you downloaded it from and click the download again, or copy the new link.	Abre la página desde la que descargaste el archivo y vuelve a hacer clic en la descarga, o bien copia el vínculo nuevo.
+	Open the page you downloaded it from and click the download again, or copy the new link.	Abre la página desde la que descargaste el archivo y vuelve a hacer clic en la descarga, o bien copia el enlace nuevo.
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
 #, machine
@@ -7021,7 +7021,7 @@
 #. text in grabberphone.rs
 #. the phone's Link grabber: the box for a page's address (its links are taken) or links
 #, machine
-	Page or link address	Dirección de página o vínculo
+	Page or link address	Dirección de página o enlace
 #. button in the Options window; text in remote.rs
 #. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
@@ -7105,11 +7105,11 @@
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
 #, machine
-	Paste link	Pegar vínculo
+	Paste link	Pegar enlace
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
 #, machine
-	Paste links	Pegar vínculos
+	Paste links	Pegar enlaces
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 #, machine
@@ -7117,7 +7117,7 @@
 #. text in a dialog box
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
-	Paste or type a link: its file shows here	Pega o escribe un vínculo: su archivo se muestra aquí
+	Paste or type a link: its file shows here	Pega o escribe un enlace: su archivo se muestra aquí
 #. text in settingsio.rs
 #. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
 #, machine
@@ -7948,7 +7948,7 @@
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
 #, machine
-	Save .torrent links as a normal download	Guardar vínculos .torrent como una descarga normal
+	Save .torrent links as a normal download	Guardar enlaces .torrent como una descarga normal
 #. text in a dialog box
 #, machine
 	Save As	Guardar como
@@ -8276,11 +8276,11 @@
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 #, machine
-	Share a link to it	Compartir un vínculo
+	Share a link to it	Compartir un enlace
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 #, machine
-	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Comparte un vínculo a Mister Download Manager desde cualquier aplicación, o cópialo y pulsa Añadir vínculo.
+	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Comparte un enlace a Mister Download Manager desde cualquier aplicación, o cópialo y pulsa Añadir enlace.
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
@@ -8297,7 +8297,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
-	Share link	Compartir vínculo
+	Share link	Compartir enlace
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
 #, machine
@@ -8310,7 +8310,7 @@
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download from another app?"
 #, machine
-	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Comparte el vínculo (o la página) y elige Mister Download Manager. O cópialo, abre la aplicación y pulsa Añadir vínculo.
+	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Comparte el enlace (o la página) y elige Mister Download Manager. O cópialo, abre la aplicación y pulsa Añadir enlace.
 #. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 #, machine
@@ -9215,7 +9215,7 @@
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
-	Take its links	Tomar sus vínculos
+	Take its links	Tomar sus enlaces
 #. text in the Options window; text in phonesettings.rs
 #. Options → Export / Import settings: above Export to a file... and Copy as text
 #, machine
@@ -9300,7 +9300,7 @@
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
 #, machine
-	That is the same address. Get a fresh link from the page.	Es la misma dirección. Obtén un vínculo nuevo de la página.
+	That is the same address. Get a fresh link from the page.	Es la misma dirección. Obtén un enlace nuevo de la página.
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
 #, machine
@@ -9308,11 +9308,11 @@
 #. message or event log entry in the main window
 #. error in the Refresh download address window when a video download gets a link that is neither its stream's new address nor its page
 #, machine
-	That link is not this video's stream or page.	Ese vínculo no corresponde a la transmisión ni a la página de este vídeo.
+	That link is not this video's stream or page.	Ese enlace no corresponde a la transmisión ni a la página de este vídeo.
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
 #, machine
-	That link leads to a web page, not the file.	Ese vínculo lleva a una página web, no al archivo.
+	That link leads to a web page, not the file.	Ese enlace lleva a una página web, no al archivo.
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
 #, machine
@@ -9434,14 +9434,14 @@
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
 #, machine
-	The clipboard does not hold a valid download link.	El portapapeles no contiene un vínculo de descarga válido.
+	The clipboard does not hold a valid download link.	El portapapeles no contiene un enlace de descarga válido.
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
 #, machine
 	The clipboard holds no text.	El portapapeles no contiene texto.
 #. message or event log entry in the main window
 #, machine
-	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	El portapapeles no contiene texto. Copia algunos vínculos, o un texto con vínculos, y vuelve a intentarlo.
+	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	El portapapeles no contiene texto. Copia algunos enlaces, o un texto con enlaces, y vuelve a intentarlo.
 #. text in settingsio.rs
 #. Options → Export / Import settings: Paste text found no text on the clipboard
 #, machine
@@ -9571,7 +9571,7 @@
 	The download limit ({mb} MBytes every {hours} hours) has been reached.	Se ha alcanzado el límite de descarga ({mb} MB cada {hours} horas).
 #. text in errors.rs
 #, machine
-	the download link has expired (refresh the download address)	el vínculo de descarga ha caducado (actualice la dirección de descarga)
+	the download link has expired (refresh the download address)	el enlace de descarga ha caducado (actualice la dirección de descarga)
 #. message or event log entry in the main window
 #. {error} = an error message (keep the braces as they are)
 #, machine
@@ -9914,7 +9914,7 @@
 #. text in phonesystem.rs
 #. why a download failed (phone): the server refused access (403); the link may have expired
 #, machine
-	The server refused access. The link may have expired: get a new one.	El servidor rechazó el acceso. Es posible que el vínculo haya caducado: consigue uno nuevo.
+	The server refused access. The link may have expired: get a new one.	El servidor rechazó el acceso. Es posible que el enlace haya caducado: consigue uno nuevo.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server refused the connection
 #, machine
@@ -9926,7 +9926,7 @@
 #. why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
-	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it	el servidor solo envió {sent} cuando el archivo del navegador es {size} (un vínculo que funciona una vez o solo en el navegador): haz Alt+clic en el vínculo para que el navegador lo descargue
+	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it	el servidor solo envió {sent} cuando el archivo del navegador es {size} (un enlace que funciona una vez o solo en el navegador): haz Alt+clic en el enlace para que el navegador lo descargue
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
 #, machine
@@ -9959,7 +9959,7 @@
 #. text in errors.rs
 #. why a download failed (#701): a file host answered with its own web page (a countdown before the link, a captcha, a sign-in) where the file was expected. The browser gets past it; MDM's browser extension then hands the real file back to MDM
 #, machine
-	the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM	el sitio envió una página web en lugar del archivo (una página de espera, un captcha o un inicio de sesión): abre el vínculo en tu navegador, termina allí y la descarga volverá a MDM
+	the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM	el sitio envió una página web en lugar del archivo (una página de espera, un captcha o un inicio de sesión): abre el enlace en tu navegador, termina allí y la descarga volverá a MDM
 #. text in the Download video window
 #. the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
 #, machine
@@ -10364,7 +10364,7 @@
 #. text in the Link grabber window
 #. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
 #, machine
-	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Esta carpeta de Google Drive requiere que inicies sesión: inicia sesión en Google en tu navegador, luego haz clic derecho en el vínculo de la carpeta y elige Descargar con Mister Download Manager.
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Esta carpeta de Google Drive requiere que inicies sesión: inicia sesión en Google en tu navegador, luego haz clic derecho en el enlace de la carpeta y elige Descargar con Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -10464,7 +10464,7 @@
 #. text in errors.rs
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #, machine
-	this site lets only browsers through; Alt+click the link	este sitio solo permite el acceso a navegadores; haz Alt+clic en el vínculo
+	this site lets only browsers through; Alt+click the link	este sitio solo permite el acceso a navegadores; haz Alt+clic en el enlace
 #. text in the Download video window
 #. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
 #, machine
@@ -10543,12 +10543,12 @@
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
-	this {site} link has expired or was deleted: ask whoever sent it for a new one	este vínculo de {site} ha caducado o se ha eliminado: pide a quien lo envió uno nuevo
+	this {site} link has expired or was deleted: ask whoever sent it for a new one	este enlace de {site} ha caducado o se ha eliminado: pide a quien lo envió uno nuevo
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
-	this {site} link is a web page, not the file: open it in your browser and download from there	este vínculo de {site} es una página web, no el archivo: ábrelo en tu navegador y descárgalo desde allí
+	this {site} link is a web page, not the file: open it in your browser and download from there	este enlace de {site} es una página web, no el archivo: ábrelo en tu navegador y descárgalo desde allí
 #. text in helpers.rs
 #, machine
 	Three free helpers make it work. Get them now, and saving a video is one click away when you find one.	Tres asistentes gratuitos lo hacen funcionar. Consíguelos ahora, y guardar un vídeo estará a un clic de distancia cuando encuentres uno.
@@ -11030,7 +11030,7 @@
 #. text in phone.rs
 #. the phone's Browser page, under "The browser is coming soon"
 #, machine
-	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Hasta entonces, comparte un vínculo desde cualquier navegador a Mister Download Manager, o cópialo y pulsa Añadir vínculo.
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Hasta entonces, comparte un enlace desde cualquier navegador a Mister Download Manager, o cópialo y pulsa Añadir enlace.
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
 #, machine
@@ -11593,7 +11593,7 @@
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
 #, machine
-	When a link is already in the list	Cuando un vínculo ya está en la lista
+	When a link is already in the list	Cuando un enlace ya está en la lista
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	Cuando está desactivado, las descargas continúan en la lista de la ventana principal. Haz doble clic en una de ellas para ver su progreso.
@@ -11634,7 +11634,7 @@
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
 #, machine
-	Which sites may send links to MDM	Qué sitios pueden enviar vínculos a MDM
+	Which sites may send links to MDM	Qué sitios pueden enviar enlaces a MDM
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -11706,7 +11706,7 @@
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
-	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows sigue abriendo vínculos magnet o archivos .torrent con {apps}, elegidos en las aplicaciones predeterminadas de Windows, donde solo tú puedes cambiarlo. La configuración se abre ahora allí: elige Mister Download Manager para MAGNET y .torrent.
+	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows sigue abriendo enlaces magnet o archivos .torrent con {apps}, elegidos en las aplicaciones predeterminadas de Windows, donde solo tú puedes cambiarlo. La configuración se abre ahora allí: elige Mister Download Manager para MAGNET y .torrent.
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off
 #, machine
@@ -12400,7 +12400,7 @@
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
 #, machine
-	{n} more can't be taken out on their own (encrypted, packed another way, or links)	Hay {n} archivos más que no se pueden extraer por separado (cifrados, empaquetados de otra forma o vínculos)
+	{n} more can't be taken out on their own (encrypted, packed another way, or links)	Hay {n} archivos más que no se pueden extraer por separado (cifrados, empaquetados de otra forma o enlaces)
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video for a playlist: how many videos are ticked, of how many
 #. {n} = a number (keep the braces as they are)
@@ -12490,7 +12490,7 @@
 	{service} asks you to allow this computer first: see its email	{service} te pide que autorices primero este equipo: consulta el correo que te ha enviado
 #. text in errors.rs
 #, machine
-	{service} can't get this torrent: nobody shares it, or its link can't be read	{service} no puede obtener este torrent: nadie lo comparte o su vínculo no se puede leer
+	{service} can't get this torrent: nobody shares it, or its link can't be read	{service} no puede obtener este torrent: nadie lo comparte o su enlace no se puede leer
 #. text in errors.rs
 #, machine
 	{service} can't reach this file host right now; MDM will try again later	{service} no puede acceder a este host de archivos ahora mismo; MDM volverá a intentarlo más tarde
@@ -12843,7 +12843,7 @@ extension	Copy file	Copiar archivo
 #. text in the browser extension
 #. command in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): copies the download's address
 #, machine
-extension	Copy link	Copiar vínculo
+extension	Copy link	Copiar enlace
 #. text in the browser extension
 #. in the menu under the download button over a video: finding the video's qualities failed; the app's own explanation follows on the next line
 #, machine
@@ -13021,7 +13021,7 @@ extension	It shows no code now: click Pair a device there first.	Ahora no muestr
 #. text in the browser extension
 #. why a download stayed with the browser: it is a .torrent file and the app's Torrent settings don't open torrents with Mister Download Manager, so the browser keeps it for the user's own torrent program; keep the setting's name as the app shows it
 #, machine
-extension	It's a torrent, and Open magnet links and .torrent files with Mister Download Manager is off in Torrent settings.	Es un torrent y la opción Abrir vínculos magnet y archivos .torrent con Mister Download Manager está desactivada en la configuración de torrents.
+extension	It's a torrent, and Open magnet links and .torrent files with Mister Download Manager is off in Torrent settings.	Es un torrent y la opción Abrir enlaces magnet y archivos .torrent con Mister Download Manager está desactivada en la configuración de torrents.
 #. text in the browser extension
 #. why a download stayed with the browser: the file is smaller than the app's minimum size setting
 #, machine
@@ -13062,29 +13062,29 @@ extension	Left to the browser: {name}	Se dejó al navegador: {name}
 #. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) after Copy link
 #, machine
-extension	Link copied	Vínculo copiado
+extension	Link copied	Enlace copiado
 #. text in the browser extension
 #. the toolbar button's status: all links refused by another MDM
 #. {count} = a number (keep the braces as they are)
 #, machine
-extension	Links refused: {count}	Vínculos rechazados: {count}
+extension	Links refused: {count}	Enlaces rechazados: {count}
 #. text in the browser extension
 #. the toolbar button's status: links sent to another MDM
 #. {count} = a number (keep the braces as they are)
 #, machine
-extension	Links sent: {count}	Vínculos enviados: {count}
+extension	Links sent: {count}	Enlaces enviados: {count}
 #. text in the browser extension
 #. the toolbar button's status: some links refused by another MDM
 #, machine
-extension	Links sent: {sent}, refused: {refused}	Vínculos enviados: {sent}, rechazados: {refused}
+extension	Links sent: {sent}, refused: {refused}	Enlaces enviados: {sent}, rechazados: {refused}
 #. text in the browser extension
 #. the toolbar button's status: some links refused and some left out
 #, machine
-extension	Links sent: {sent}, refused: {refused}, {left} left out	Vínculos enviados: {sent}, rechazados: {refused}, {left} omitidos
+extension	Links sent: {sent}, refused: {refused}, {left} left out	Enlaces enviados: {sent}, rechazados: {refused}, {left} omitidos
 #. text in the browser extension
 #. the toolbar button's status: links sent to another MDM, some left out by cap or filter
 #, machine
-extension	Links sent: {sent}, {left} left out	Vínculos enviados: {sent}, {left} omitidos
+extension	Links sent: {sent}, {left} left out	Enlaces enviados: {sent}, {left} omitidos
 #. text in the browser extension
 #. beside a stream in the toolbar button's popup: it is a live broadcast (no fixed length); short
 #, machine
@@ -13192,7 +13192,7 @@ extension	Never take downloads from {site}	No aceptar descargas de {site}
 #. text in the browser extension
 #. the toolbar button's status: no links matched capturable file types
 #, machine
-extension	No capturable links ({left} left out)	No hay vínculos capturables ({left} omitidos)
+extension	No capturable links ({left} left out)	No hay enlaces capturables ({left} omitidos)
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when no download matches the search; the words searched for follow
 #, machine
@@ -14690,8 +14690,8 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Show desktop settings	Mostrar ajustes de escritorio
 	A time as HH:MM or HH:MM:SS	Una hora como HH:MM o HH:MM:SS
 	API token	Token de API
-	Add a link or share one to start downloading.	Añade un vínculo o comparte uno para empezar a descargar.
-	Add a link to start a queue.	Añade un vínculo para crear una cola.
+	Add a link or share one to start downloading.	Añade un enlace o comparte uno para empezar a descargar.
+	Add a link to start a queue.	Añade un enlace para crear una cola.
 	Add login	Añadir inicio de sesión
 	Apply	Aplicar
 	Change folder	Cambiar carpeta
@@ -14711,7 +14711,7 @@ unit	{n} Mbit/s	{n} Mbit/s
 	License	Licencia
 	More actions for {name}	Más acciones para {name}
 	Move to {queue}	Mover a {queue}
-	No downloads in this queue. In Add link, choose Download later and this queue.	No hay descargas en esta cola. En Añadir vínculo, elige Descargar más tarde y esta cola.
+	No downloads in this queue. In Add link, choose Download later and this queue.	No hay descargas en esta cola. En Añadir enlace, elige Descargar más tarde y esta cola.
 	No downloads match	Ninguna descarga coincide
 	No queues yet	Aún no hay colas
 	No settings found	No se encontraron ajustes
@@ -14843,8 +14843,36 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Offer to download copied links	Ofrecer descargar los enlaces copiados
 	Private downloads	Descargas privadas
 	Search	Buscar
-	Add a link or create a queue to organize your downloads.	Añade un vínculo o crea una cola para organizar tus descargas.
+	Add a link or create a queue to organize your downloads.	Añade un enlace o crea una cola para organizar tus descargas.
 	Queue options	Opciones de la cola
 	Not enough free space	No hay suficiente espacio libre
 	Keep private-window downloads in the list	Mantener las descargas privadas en la lista
 	No upload	Ninguna
+	Close menu	Cerrar menú
+	Close search	Cerrar búsqueda
+	Free up space	Liberar espacio
+	Principal	Principal
+	Automatic script	Script automático
+	Manual	Manual
+	AdGuard	AdGuard
+	Cloudflare	Cloudflare
+	Google	Google
+	NextDNS	NextDNS
+	Quad9	Quad9
+	HTTP	HTTP
+	HTTPS	HTTPS
+	SOCKS4	SOCKS4
+	SOCKS5	SOCKS5
+	File types (MP4 MKV ...)	Tipos de archivo (MP4 MKV ...)
+	Sites (a.com *.a.com)	Sitios (a.com *.a.com)
+	Username	Nombre de usuario
+	Headers (one Name: value a line)	Cabeceras (una línea Nombre: valor)
+	Browser-like	Como navegador
+	headers	cabeceras
+	12.4 MB/s	12.4 MB/s
+	24.1 GB	24.1 GB
+	4.2 MB/s, 3 min left	4.2 MB/s, 3 min restantes
+	When adding	Al añadir
+	When resuming	Al reanudar
+	Deletion	Eliminación
+	"$bad" isn't an IP address.	«$bad» no es una dirección IP.

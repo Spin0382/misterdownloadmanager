@@ -12,13 +12,29 @@ object MdmStrings {
 
     fun load(tsv: String, rtlNow: Boolean) {
         val next = HashMap<String, String>()
-        for (line in tsv.lineSequence()) {
+        for (raw in tsv.lineSequence()) {
+            val line = raw.trimEnd('\r')
             if (line.isBlank() || line.startsWith("#")) continue
             val parts = line.split('\t')
             if (parts.size >= 3) {
                 val source = parts[1]
                 val text = parts.subList(2, parts.size).joinToString("\t")
-                if (source.isNotBlank() && text.isNotBlank()) next[source] = text
+                if (source.isBlank() || text.isBlank()) continue
+                // A plural row holds "singular|plural" for both the source and the text:
+                // register each form so tr() finds the right one from the source it is given.
+                if (parts[0] == "@plural") {
+                    val sources = source.split('|')
+                    val texts = text.split('|')
+                    if (sources.size == texts.size && sources.size > 1) {
+                        for (i in sources.indices) {
+                            if (sources[i].isNotBlank() && texts[i].isNotBlank()) {
+                                next[sources[i]] = texts[i]
+                            }
+                        }
+                        continue
+                    }
+                }
+                next[source] = text
             }
         }
         map = next

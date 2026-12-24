@@ -57,84 +57,359 @@ private fun sampleDownloads(): List<MdmDownload> =
 
 private const val SPANISH_PREVIEW_TSV =
     "\tHome\tInicio\n" +
-        "\tDownloads\tDescargas\n" +
-        "\tBrowser\tNavegador\n" +
-        "\tQueues\tColas\n" +
-        "\tSettings\tAjustes\n" +
-        "\tDownloading now\tDescargando ahora\n" +
-        "\t{n} running\t{n} en ejecución\n" +
-        "\t{n} paused\t{n} pausadas\n" +
-        "\t{n} queued\t{n} en cola\n" +
-        "\tPause all\tPausar todo\n" +
-        "\tUnfinished\tIncompletas\n" +
-        "\tFinished\tCompletadas\n" +
-        "\tFailed\tError\n" +
-        "\tFree space\tEspacio libre\n" +
-        "\tConnection\tConexión\n" +
-        "\tNext run\tPróxima ejecución\n" +
-        "\tUpload\tSubida\n" +
-        "\tNone\tNinguno\n" +
-        "\tNo upload\tNinguna\n" +
-        "\tPrincipal\tPrincipal\n" +
-        "\tGeneral\tGeneral\n" +
-        "\tBrowser & network\tNavegador y red\n" +
-        "\tPrivacy & accounts\tPrivacidad y cuentas\n" +
-        "\tData & app\tDatos y app\n" +
-        "\tConnection\tConexión\n" +
-        "\tTorrents\tTorrents\n" +
-        "\tVideos\tVídeos\n" +
-        "\tHelpers\tAyudantes\n" +
-        "\tArchives\tArchivos\n" +
-        "\tLink grabber\tCapturador de enlaces\n" +
-        "\tBrowser\tNavegador\n" +
-        "\tNotifications\tNotificaciones\n" +
-        "\tAppearance\tApariencia\n" +
-        "\tLanguage\tIdioma\n" +
-        "\tProxy / Socks\tProxy/Socks\n" +
-        "\tSite logins\tInicios de sesión de sitios\n" +
-        "\tAccounts\tCuentas\n" +
-        "\tSite rules\tReglas de sitio\n" +
-        "\tAllowed certificates\tCertificados permitidos\n" +
-        "\tExport and import\tExportar e importar\n" +
-        "\tAbout\tAcerca de\n" +
-        "\tSearch settings\tBuscar ajustes\n" +
-        "\tShow desktop settings\tMostrar ajustes de escritorio\n" +
-        "\tAll\tTodo\n" +
-        "\tDownloading\tDescargando\n" +
-        "\tSearch downloads\tBuscar descargas\n" +
-        "\tNo downloads yet\tAún no hay descargas\n" +
-        "\tAdd link\tAñadir vínculo\n" +
-        "\tSort downloads\tOrdenar descargas\n" +
-        "\t3 min left\t3 min restantes\n" +
-        "\tToday, 22:00\tHoy, 22:00\n" +
-        "\t1 paused\t1 pausada\n" +
-        "\tOffer to download links copied to the clipboard\tOfrecer la descarga de los enlaces copiados al portapapeles\n" +
-        "\tConfirm before deleting downloads\tConfirmar antes de eliminar descargas\n" +
-        "\tShow Download complete dialog\tMostrar diálogo de descarga completada\n" +
-        "\tDelete finished files permanently\tEliminar archivos terminados definitivamente\n" +
-        "\tKeep private-window downloads in the list\tMantener en la lista las descargas de ventanas privadas\n" +
-        "\tRecord download statistics\tRegistrar estadísticas de descargas\n" +
-        "\tMain download queue\tCola de descarga principal\n" +
-        "\tSynchronization queue\tCola de sincronización\n" +
-        "\t{n} downloads\t{n} descargas\n" +
-        "\tStart\tIniciar\n" +
-        "\tStop\tDetener\n" +
-        "\tNew queue\tNueva cola\n" +
-        "\tQueue options\tOpciones de la cola\n" +
-        "\tDelete queue\tEliminar cola\n" +
-        "\tDelete\tEliminar\n" +
-        "\tCancel\tCancelar\n" +
-        "\tClipboard links\tEnlaces del portapapeles\n" +
-        "\tOffer to download copied links\tOfrecer descargar los enlaces copiados\n" +
-        "\tPrivate downloads\tDescargas privadas\n" +
-        "\tKeep private-window downloads in the list\tMantener la lista de descargas privadas\n" +
-        "\tSearch\tBuscar\n" +
-        "\tNo queues yet\tAún no hay colas\n" +
-        "\tAdd a link or create a queue to organize your downloads.\tAñade un vínculo o crea una cola para organizar tus descargas.\n" +
-        "\tAdd link\tAñadir vínculo\n" +
-        "\tWaiting in queue\tEn cola de espera\n" +
-        "\tNot enough free space\tNo hay suficiente espacio libre\n" +
-        "\t4.2 MB/s, 3 min left\t4.2 MB/s, 3 min restantes\n"
+    "\tDownloads\tDescargas\n" +
+    "\tBrowser\tNavegador\n" +
+    "\tQueues\tColas\n" +
+    "\tSettings\tAjustes\n" +
+    "\tDownloading now\tDescargando ahora\n" +
+    "\t{n} running\t{n} en ejecución\n" +
+    "\t{n} paused\t{n} pausadas\n" +
+    "\t{n} queued\t{n} en cola\n" +
+    "\tPause all\tPausar todo\n" +
+    "\tUnfinished\tIncompletas\n" +
+    "\tFinished\tCompletadas\n" +
+    "\tFailed\tError\n" +
+    "\tFree space\tEspacio libre\n" +
+    "\tConnection\tConexión\n" +
+    "\tNext run\tPróxima ejecución\n" +
+    "\tUpload\tSubida\n" +
+    "\tNone\tNinguno\n" +
+    "\tNo upload\tNinguna\n" +
+    "\tPrincipal\tPrincipal\n" +
+    "\tGeneral\tGeneral\n" +
+    "\tBrowser & network\tNavegador y red\n" +
+    "\tPrivacy & accounts\tPrivacidad y cuentas\n" +
+    "\tData & app\tDatos y app\n" +
+    "\tConnection\tConexión\n" +
+    "\tTorrents\tTorrents\n" +
+    "\tVideos\tVídeos\n" +
+    "\tHelpers\tAyudantes\n" +
+    "\tArchives\tArchivos\n" +
+    "\tLink grabber\tCapturador de enlaces\n" +
+    "\tBrowser\tNavegador\n" +
+    "\tNotifications\tNotificaciones\n" +
+    "\tAppearance\tApariencia\n" +
+    "\tLanguage\tIdioma\n" +
+    "\tProxy / Socks\tProxy/Socks\n" +
+    "\tSite logins\tInicios de sesión de sitios\n" +
+    "\tAccounts\tCuentas\n" +
+    "\tSite rules\tReglas de sitio\n" +
+    "\tAllowed certificates\tCertificados permitidos\n" +
+    "\tExport and import\tExportar e importar\n" +
+    "\tAbout\tAcerca de\n" +
+    "\tSearch settings\tBuscar ajustes\n" +
+    "\tShow desktop settings\tMostrar ajustes de escritorio\n" +
+    "\tAll\tTodo\n" +
+    "\tDownloading\tDescargando\n" +
+    "\tSearch downloads\tBuscar descargas\n" +
+    "\tNo downloads yet\tAún no hay descargas\n" +
+    "\tAdd link\tAñadir enlace\n" +
+    "\tSort downloads\tOrdenar descargas\n" +
+    "\t3 min left\t3 min restantes\n" +
+    "\tToday, 22:00\tHoy, 22:00\n" +
+    "\t1 paused\t1 pausada\n" +
+    "\tOffer to download links copied to the clipboard\tOfrecer la descarga de los enlaces copiados al portapapeles\n" +
+    "\tConfirm before deleting downloads\tConfirmar antes de eliminar descargas\n" +
+    "\tShow Download complete dialog\tMostrar diálogo de descarga completada\n" +
+    "\tDelete finished files permanently\tEliminar archivos terminados definitivamente\n" +
+    "\tKeep private-window downloads in the list\tMantener en la lista las descargas de ventanas privadas\n" +
+    "\tRecord download statistics\tRegistrar estadísticas de descargas\n" +
+    "\tMain download queue\tCola de descarga principal\n" +
+    "\tSynchronization queue\tCola de sincronización\n" +
+    "\t{n} downloads\t{n} descargas\n" +
+    "\tStart\tIniciar\n" +
+    "\tStop\tDetener\n" +
+    "\tNew queue\tNueva cola\n" +
+    "\tQueue options\tOpciones de la cola\n" +
+    "\tDelete queue\tEliminar cola\n" +
+    "\tDelete\tEliminar\n" +
+    "\tCancel\tCancelar\n" +
+    "\tClipboard links\tEnlaces del portapapeles\n" +
+    "\tOffer to download copied links\tOfrecer descargar los enlaces copiados\n" +
+    "\tPrivate downloads\tDescargas privadas\n" +
+    "\tKeep private-window downloads in the list\tMantener la lista de descargas privadas\n" +
+    "\tSearch\tBuscar\n" +
+    "\tNo queues yet\tAún no hay colas\n" +
+    "\tAdd a link or create a queue to organize your downloads.\tAñade un enlace o crea una cola para organizar tus descargas.\n" +
+    "\tAdd link\tAñadir enlace\n" +
+    "\tWaiting in queue\tEn cola de espera\n" +
+    "\tNot enough free space\tNo hay suficiente espacio libre\n" +
+    "\t4.2 MB/s, 3 min left\t4.2 MB/s, 3 min restantes\n" +
+    "\t1 selected\t1 seleccionada\n" +
+    "\t12.4 MB/s\t12.4 MB/s\n" +
+    "\t24.1 GB\t24.1 GB\n" +
+    "\t7-Zip path\tRuta de 7-Zip\n" +
+    "\tA NextDNS configuration ID is six letters and digits (0-9, a-f).\tUn ID de configuración de NextDNS consta de seis letras y dígitos (0-9, a-f).\n" +
+    "\tA time as HH:MM or HH:MM:SS\tUna hora como HH:MM o HH:MM:SS\n" +
+    "\tAPI token\tToken de API\n" +
+    "\tAccept incoming connections\tAceptar conexiones entrantes\n" +
+    "\tAdGuard\tAdGuard\n" +
+    "\tAdd\tAñadir\n" +
+    "\tAdd a link or share one to start downloading.\tAñade un enlace o comparte uno para empezar a descargar.\n" +
+    "\tAdd a link to start another download.\tAñade un enlace para iniciar otra descarga.\n" +
+    "\tAdd a rule\tAñadir una regla\n" +
+    "\tAdd an account\tAñadir una cuenta\n" +
+    "\tAdd an exception\tAñadir una excepción\n" +
+    "\tAdd category\tAñadir categoría\n" +
+    "\tAdd downloads with Download later, then in Queues open the queue and set its start time.\tAñade descargas con Descargar más tarde, luego en Colas abre la cola y establece su hora de inicio.\n" +
+    "\tAdd files of a page\tAñadir archivos de una página\n" +
+    "\tAdd login\tAñadir inicio de sesión\n" +
+    "\tAdd public trackers\tAñadir rastreadores públicos\n" +
+    "\tAdvanced integration\tIntegración avanzada\n" +
+    "\tAllow\tPermitir\n" +
+    "\tAllow more than 32 connections\tPermitir más de 32 conexiones\n" +
+    "\tAndroid notification settings\tAjustes de notificaciones de Android\n" +
+    "\tAnother DNS...\tOtro DNS...\n" +
+    "\tApply\tAplicar\n" +
+    "\tArchive passwords\tContraseñas de archivo\n" +
+    "\tAsk before each download\tPreguntar antes de cada descarga\n" +
+    "\tAsking the service...\tConectando con el servicio...\n" +
+    "\tAudio language\tIdioma del audio\n" +
+    "\tAutomatic script\tScript automático\n" +
+    "\tBack\tAtrás\n" +
+    "\tBatch download\tDescarga por lotes\n" +
+    "\tBlock ads and trackers\tBloquear anuncios y rastreadores\n" +
+    "\tBrowser settings\tConfiguración del navegador\n" +
+    "\tBrowser-like\tComo navegador\n" +
+    "\tCategory properties\tPropiedades de la categoría\n" +
+    "\tChange folder\tCambiar carpeta\n" +
+    "\tChange folder on the last download\tCambiar carpeta en la última descarga\n" +
+    "\tCheck for updates\tBuscar actualizaciones\n" +
+    "\tCheck for updates weekly\tBuscar actualizaciones semanalmente\n" +
+    "\tCheck links when they arrive\tComprobar enlaces al llegar\n" +
+    "\tChoose a folder\tElegir carpeta\n" +
+    "\tClear search\tBorrar búsqueda\n" +
+    "\tClose\tCerrar\n" +
+    "\tClose menu\tCerrar menú\n" +
+    "\tClose search\tCerrar búsqueda\n" +
+    "\tClose the app\tCerrar la aplicación\n" +
+    "\tClose to the notification area\tCerrar al área de notificación\n" +
+    "\tCloudflare\tCloudflare\n" +
+    "\tConnect as a browser does\tConectar como lo hace un navegador\n" +
+    "\tConnections per download\tConexiones por descarga\n" +
+    "\tConnections to a server\tConexiones a un servidor\n" +
+    "\tCopy code\tCopiar código\n" +
+    "\tCopy settings as text\tCopiar ajustes como texto\n" +
+    "\tCreate\tCrear\n" +
+    "\tCreate a folder per torrent\tCrear una carpeta por torrent\n" +
+    "\tDNS fallback\tReserva de DNS\n" +
+    "\tDNS over HTTPS\tDNS sobre HTTPS\n" +
+    "\tDNS over HTTPS address\tDirección DNS sobre HTTPS\n" +
+    "\tDNS over TLS\tDNS sobre TLS\n" +
+    "\tDNS over TLS name\tNombre DNS sobre TLS\n" +
+    "\tDNS servers\tServidores DNS\n" +
+    "\tDark\tOscuro\n" +
+    "\tDebrid service accounts\tCuentas de servicios de descarga premium\n" +
+    "\tDelete archive after extraction\tEliminar archivo tras extraer\n" +
+    "\tDelete files on the phone too\tEliminar también los archivos del teléfono\n" +
+    "\tDelete login\tEliminar inicio de sesión\n" +
+    "\tDelete rule\tEliminar regla\n" +
+    "\tDelete the file too\tEliminar el archivo también\n" +
+    "\tDelete the queue \"{queue}\"? Its downloads stay in the list.\t¿Quieres eliminar la cola «{queue}»? Sus descargas permanecerán en la lista.\n" +
+    "\tDelete this download?\t¿Quieres eliminar esta descarga?\n" +
+    "\tDelete unfinished files with the download\tEliminar archivos sin terminar con la descarga\n" +
+    "\tDelete {n} downloads?\t¿Eliminar {n} descargas?\n" +
+    "\tDetailed progress\tProgreso detallado\n" +
+    "\tDismiss\tDescartar\n" +
+    "\tDouble-click opens the download\tDoble clic abre la descarga\n" +
+    "\tDownload again\tDescargar de nuevo\n" +
+    "\tDownload file-host links through these accounts\tDescargar enlaces de servidores de archivos con estas cuentas\n" +
+    "\tDownload limit (MB)\tLímite de descarga (MB)\n" +
+    "\tDownload limits\tLímites de descarga\n" +
+    "\tDownloads at the same time\tDescargas simultáneas\n" +
+    "\tEdit login\tEditar inicio de sesión\n" +
+    "\tEmbed chapters\tInsertar capítulos\n" +
+    "\tEvery (hours)\tCada (horas)\n" +
+    "\tEverything is downloaded\tTodo descargado\n" +
+    "\tExact alarms aren't allowed: the queue may start late.\tLas alarmas exactas no están permitidas: la cola puede iniciarse tarde.\n" +
+    "\tExit when all downloads finish\tSalir cuando terminen todas las descargas\n" +
+    "\tExport settings\tExportar configuración\n" +
+    "\tExtract\tExtraer\n" +
+    "\tExtract archives when downloads complete\tExtraer archivos al completar las descargas\n" +
+    "\tExtract in place\tExtraer en el mismo lugar\n" +
+    "\tFTP proxy\tProxy FTP\n" +
+    "\tFile types (MP4 MKV ...)\tTipos de archivo (MP4 MKV ...)\n" +
+    "\tFind\tBuscar\n" +
+    "\tFind peers through the DHT\tBuscar pares a través de la DHT\n" +
+    "\tFolder\tCarpeta\n" +
+    "\tFree up space\tLiberar espacio\n" +
+    "\tFrom clipboard\tDesde el portapapeles\n" +
+    "\tGoogle\tGoogle\n" +
+    "\tHH:MM or HH:MM:SS\tHH:MM o HH:MM:SS\n" +
+    "\tHTTP\tHTTP\n" +
+    "\tHTTP proxy\tProxy HTTP\n" +
+    "\tHTTPS\tHTTPS\n" +
+    "\tHTTPS proxy\tProxy HTTPS\n" +
+    "\tHeaders (one Name: value a line)\tCabeceras (una línea Nombre: valor)\n" +
+    "\tHelp\tAyuda\n" +
+    "\tHide web pages\tOcultar páginas web\n" +
+    "\tHold pop-ups while full-screen\tRetener ventanas emergentes en pantalla completa\n" +
+    "\tHome page\tPágina de inicio\n" +
+    "\tHost\tHost\n" +
+    "\tHow do I download a video?\t¿Cómo descargo un vídeo?\n" +
+    "\tHow do I download at night?\t¿Cómo descargo por la noche?\n" +
+    "\tHow do I download from another app?\t¿Cómo descargo desde otra aplicación?\n" +
+    "\tImport settings\tImportar configuración\n" +
+    "\tImport text file\tImportar archivo de texto\n" +
+    "\tIn this queue\tEn esta cola\n" +
+    "\tInstall\tInstalar\n" +
+    "\tInstalled\tInstalado\n" +
+    "\tInstalling…\tInstalando…\n" +
+    "\tIts row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app.\tLa fila indica el motivo. Toca Reanudar para continuar desde donde se detuvo. Mantén las notificaciones activadas para que Android permita que las descargas se ejecuten cuando salgas de la aplicación.\n" +
+    "\tKeep sharing after downloads finish\tSeguir compartiendo al terminar las descargas\n" +
+    "\tLicense\tLicencia\n" +
+    "\tLicenses and credits\tLicencias y créditos\n" +
+    "\tLight\tClaro\n" +
+    "\tLimit all downloads together\tLimitar todas las descargas juntas\n" +
+    "\tLimit only while active\tLimitar solo mientras está activo\n" +
+    "\tLimit the download speed\tLimitar la velocidad de descarga\n" +
+    "\tLimit upload speed\tLimitar velocidad de subida\n" +
+    "\tLocal peer discovery\tDescubrimiento local de pares\n" +
+    "\tManual\tManual\n" +
+    "\tMap the port on the router (UPnP)\tAsignar el puerto en el router (UPnP)\n" +
+    "\tMark downloaded files\tMarcar archivos descargados\n" +
+    "\tMinimize to the notification area\tMinimizar en el área de notificación\n" +
+    "\tMinimized progress window\tVentana de progreso minimizada\n" +
+    "\tMore actions for {name}\tMás acciones para {name}\n" +
+    "\tMore options\tMás opciones\n" +
+    "\tMove or rename\tMover o cambiar nombre\n" +
+    "\tMove to {queue}\tMover a {queue}\n" +
+    "\tName\tNombre\n" +
+    "\tNew login\tNuevo inicio de sesión\n" +
+    "\tNextDNS\tNextDNS\n" +
+    "\tNextDNS configuration ID\tID de configuración de NextDNS\n" +
+    "\tNo certificates allowed\tNo hay certificados permitidos\n" +
+    "\tNo downloads in this queue. In Add link, choose Download later and this queue.\tNo hay descargas en esta cola. En Añadir enlace, elige Descargar más tarde y esta cola.\n" +
+    "\tNo downloads match\tNinguna descarga coincide\n" +
+    "\tNo settings found\tNo se encontraron ajustes\n" +
+    "\tNot installed\tNo instalado\n" +
+    "\tNot running\tNo está en ejecución\n" +
+    "\tNothing\tNada\n" +
+    "\tNumber of connections\tNúmero de conexiones\n" +
+    "\tOne folder for all downloads\tUna carpeta para todas las descargas\n" +
+    "\tOnly add new downloads to a queue\tAñadir solo descargas nuevas a una cola\n" +
+    "\tOnly these file types\tSolo estos tipos de archivo\n" +
+    "\tOpen\tAbrir\n" +
+    "\tOpen .torrent file\tAbrir archivo .torrent\n" +
+    "\tOpen folder\tAbrir carpeta\n" +
+    "\tOpen its page in the Browser tab. When a video is found, tap Video found and choose its quality.\tAbre su página en la pestaña Navegador. Cuando se encuentre un vídeo, toca Vídeo encontrado y elige su calidad.\n" +
+    "\tPassive FTP\tFTP pasivo\n" +
+    "\tPassword\tContraseña\n" +
+    "\tPaste settings from text\tPegar ajustes desde texto\n" +
+    "\tPause\tPausar\n" +
+    "\tPause on metered networks\tPausar en redes de datos móviles\n" +
+    "\tPause {name}\tPausar {name}\n" +
+    "\tPlain DNS\tDNS estándar\n" +
+    "\tPort\tPuerto\n" +
+    "\tPrivacy policy\tPolítica de privacidad\n" +
+    "\tProperties\tPropiedades\n" +
+    "\tProxy password\tContraseña del proxy\n" +
+    "\tPure black (AMOLED)\tNegro puro (AMOLED)\n" +
+    "\tQuad9\tQuad9\n" +
+    "\tQueue name\tNombre de la cola\n" +
+    "\tQuiet torrent watch folder\tSilenciar carpeta de vigilancia de torrents\n" +
+    "\tRemove\tQuitar\n" +
+    "\tRemove account\tEliminar cuenta\n" +
+    "\tRemove certificate\tEliminar certificado\n" +
+    "\tRemove from its queue\tQuitar de su cola\n" +
+    "\tRemove from queue\tQuitar de la cola\n" +
+    "\tRemove from the list only\tEliminar solo de la lista\n" +
+    "\tRemove this certificate?\t¿Eliminar este certificado?\n" +
+    "\tRename\tCambiar nombre\n" +
+    "\tReport a problem\tInformar de un problema\n" +
+    "\tResolve DNS through the proxy\tResolver DNS a través del proxy\n" +
+    "\tResume\tReanudar\n" +
+    "\tResume all\tReanudar todas\n" +
+    "\tResume even if the file changed on the server\tReanudar aunque el archivo haya cambiado en el servidor\n" +
+    "\tRetries for failed downloads\tReintentos para descargas fallidas\n" +
+    "\tRetry {name}\tReintentar {name}\n" +
+    "\tRunning\tEn curso\n" +
+    "\tSOCKS4\tSOCKS4\n" +
+    "\tSOCKS5\tSOCKS5\n" +
+    "\tSave\tGuardar\n" +
+    "\tSave to\tGuardar en\n" +
+    "\tSchedule\tProgramación\n" +
+    "\tScript address\tDirección del script\n" +
+    "\tSearch engine\tMotor de búsqueda\n" +
+    "\tSelect all\tSeleccionar todo\n" +
+    "\tServer (e.g. *.example.com)\tServidor (p. ej. *.example.com)\n" +
+    "\tServer exceptions\tExcepciones de servidor\n" +
+    "\tService\tServicio\n" +
+    "\tSet creation date\tEstablecer fecha de creación\n" +
+    "\tShare\tCompartir\n" +
+    "\tShare ratio (%)\tProporción de compartición (%)\n" +
+    "\tShare the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.\tComparte el enlace (o la página) y elige Mister Download Manager. O cópialo, abre la aplicación y pulsa Añadir enlace.\n" +
+    "\tShow download progress window\tMostrar ventana de progreso de descargas\n" +
+    "\tSign in\tIniciar sesión\n" +
+    "\tSign in in the browser\tIniciar sesión en el navegador\n" +
+    "\tSign in with token\tIniciar sesión con token\n" +
+    "\tSigned in as {user} ({state})\tSesión iniciada como {user} ({state})\n" +
+    "\tSite\tSitio\n" +
+    "\tSite rule\tRegla del sitio\n" +
+    "\tSites (a.com *.a.com)\tSitios (a.com *.a.com)\n" +
+    "\tSource code\tCódigo fuente\n" +
+    "\tSpeed limit (KB/s)\tLímite de velocidad (KB/s)\n" +
+    "\tSplit into chapters\tDividir en capítulos\n" +
+    "\tStack download windows\tApilar ventanas de descarga\n" +
+    "\tStart at a set time\tIniciar a una hora establecida\n" +
+    "\tStart now\tIniciar ahora\n" +
+    "\tStart time\tHora de inicio\n" +
+    "\tStart when the app starts\tIniciar al arrancar la aplicación\n" +
+    "\tStart with the system\tIniciar con el sistema\n" +
+    "\tStart {name}\tIniciar {name}\n" +
+    "\tStop after (minutes)\tDetener después de (minutos)\n" +
+    "\tStop after (seeds)\tDetener después de (semillas)\n" +
+    "\tStop after a time\tDetener después de un tiempo\n" +
+    "\tStop after seeds\tDetener después de semillas\n" +
+    "\tStop at a set time\tDetener a una hora establecida\n" +
+    "\tStop at share ratio\tDetener en proporción de compartición\n" +
+    "\tStop idle torrents\tDetener torrents inactivos\n" +
+    "\tStop time\tHora de detención\n" +
+    "\tStop waiting in this queue?\t¿Dejar de esperar en esta cola?\n" +
+    "\tSubfolder depth\tProfundidad de subcarpetas\n" +
+    "\tSystem\tSistema\n" +
+    "\tSystem default\tPredeterminado del sistema\n" +
+    "\tTest archive\tProbar archivo\n" +
+    "\tTest archives after download\tProbar archivos tras descargar\n" +
+    "\tTest archives larger than (GB)\tProbar archivos mayores de (GB)\n" +
+    "\tThe site will be asked about its certificate again.\tSe volverá a preguntar al sitio por su certificado.\n" +
+    "\tTheme\tTema\n" +
+    "\tThis isn't a settings file.\tEste no es un archivo de ajustes.\n" +
+    "\tThis replaces the app's current settings with the imported ones.\tEsto reemplaza los ajustes actuales de la aplicación por los importados.\n" +
+    "\tThumbnail as audio cover\tMiniatura como carátula de audio\n" +
+    "\tTotal speed limit (KB/s)\tLímite de velocidad total (KB/s)\n" +
+    "\tTray panel on click\tPanel de bandeja al hacer clic\n" +
+    "\tTries for a failed download\tIntentos para una descarga fallida\n" +
+    "\tTurn on limiter at startup\tActivar limitador al iniciar\n" +
+    "\tType at least one server address.\tIntroduce al menos una dirección de servidor.\n" +
+    "\tType the NextDNS configuration ID.\tEscribe el ID de configuración de NextDNS.\n" +
+    "\tType the server's https:// address.\tEscribe la dirección https:// del servidor.\n" +
+    "\tType this code at {page} and allow MDM; waiting for you (the code expires in {time}).\tEscribe este código en {page} y autoriza MDM; esperando a que lo hagas (el código caduca en {time}).\n" +
+    "\tUntil it works\tHasta que funcione\n" +
+    "\tUpdate\tActualizar\n" +
+    "\tUpload limit (KB/s)\tLímite de subida (KB/s)\n" +
+    "\tUse proxy for torrents\tUsar proxy para torrents\n" +
+    "\tUse proxy from browser request\tUsar proxy de la petición del navegador\n" +
+    "\tUse yt-dlp config\tUsar configuración de yt-dlp\n" +
+    "\tUser\tUsuario\n" +
+    "\tUser name\tNombre de usuario\n" +
+    "\tUser-Agent\tUser-Agent\n" +
+    "\tUsername\tNombre de usuario\n" +
+    "\tVerify checksum\tVerificar suma de comprobación\n" +
+    "\tVersion\tVersión\n" +
+    "\tVideo download panel\tPanel de descarga de vídeo\n" +
+    "\tWatched folder for .torrent files\tCarpeta supervisada para archivos .torrent\n" +
+    "\tWhen the queue is done\tCuando la cola termine\n" +
+    "\tWhy did a download stop?\t¿Por qué se detuvo una descarga?\n" +
+    "\tWi-Fi\tWi-Fi\n" +
+    "\theaders\tcabeceras\n" +
+    "\tuTP connections\tConexiones uTP\n" +
+    "\t{name} leaves this queue. It stays in Downloads, where you can start it yourself.\t{name} sale de esta cola. Se queda en Descargas, donde puedes iniciarla.\n" +
+    "\t{n} selected\t{n} seleccionado\n" +
+    "\tWhen adding\tAl añadir\n" +
+    "\tWhen resuming\tAl reanudar\n" +
+    "\tDeletion\tEliminación\n" +
+    "\t\"\$bad\" isn't an IP address.\t«\$bad» no es una dirección IP.\n"
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {

@@ -77,7 +77,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
-    General("Principal", R.drawable.glyph_settings_general),
+    General("General", R.drawable.glyph_settings_general),
     Downloads("Downloads", R.drawable.glyph_settings_downloads),
     Connection("Connection", R.drawable.glyph_settings_connection),
     Torrents("Torrents", R.drawable.glyph_settings_torrents),
@@ -103,7 +103,7 @@ private data class SettingsGroup(val title: String, val sections: List<MdmSettin
 private val settingsGroups =
     listOf(
         SettingsGroup(
-            "Principal",
+            "General",
             listOf(
                 MdmSettingsSection.General,
                 MdmSettingsSection.Downloads,
@@ -168,7 +168,13 @@ private sealed interface SettingSpec {
         override val key: String,
         val supporting: String? = null,
     ) : SettingSpec
-    data class Number(override val label: String, override val key: String) : SettingSpec
+    data class Number(
+        override val label: String,
+        override val key: String,
+        val stepper: Boolean = false,
+        val min: Int = 0,
+        val max: Int = 20,
+    ) : SettingSpec
     data class Text(
         override val label: String,
         override val key: String,
@@ -198,7 +204,6 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
                 SettingSpec.Toggle("Show Download complete dialog", "show_complete"),
                 SettingSpec.Toggle("Hold pop-ups while full-screen", "hold_popups"),
                 SettingSpec.Toggle("Double-click opens the download", "double_click_open"),
-                SettingSpec.Toggle("Delete finished files permanently", "delete_for_good"),
                 SettingSpec.Toggle("Private downloads", "keep_private_downloads", supporting = "Keep private-window downloads in the list"),
                 SettingSpec.Toggle("Record download statistics", "stats_record"),
                 SettingSpec.Toggle("Exit when all downloads finish", "exit_when_all_done"),
@@ -328,7 +333,7 @@ private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
 private val sectionKeywords: Map<MdmSettingsSection, List<String>> =
     mapOf(
         MdmSettingsSection.General to listOf("clipboard", "delete", "confirm", "popup", "statistics", "exit"),
-        MdmSettingsSection.Downloads to listOf("save to", "folder", "wifi", "save", "retry", "download"),
+        MdmSettingsSection.Downloads to listOf("save to", "folder", "wifi", "save", "retry", "download", "delete", "deletion"),
         MdmSettingsSection.Connection to listOf("speed", "limit", "connections", "ftp", "proxy"),
         MdmSettingsSection.Torrents to listOf("share", "dht", "upnp", "upload", "magnet", "torrent"),
         MdmSettingsSection.Videos to listOf("chapters", "cover", "video"),
@@ -557,24 +562,43 @@ fun MdmSettingsScreen(
                                 .firstOrNull { it.optString("key") == "General" }
                                 ?: categories.optJSONObject(0)
                         val generalFolder = generalCategory?.optString("folder").orEmpty()
-                        val downloadSpecs =
+                        val whenAddingSpecs =
                             listOf(
                                 SettingSpec.Toggle("Ask before each download", "show_start_dialog"),
                                 SettingSpec.Toggle("Only add new downloads to a queue", "only_add_to_queue"),
+                            ).filter { it.key !in desktopDownloadKeys }
+                        val whenResumingSpecs =
+                            listOf(
                                 SettingSpec.Toggle("Resume even if the file changed on the server", "ignore_mtime"),
+                                SettingSpec.Number("Retries for failed downloads", "retry_failed", stepper = true, max = 20),
+                            ).filter { it.key !in desktopDownloadKeys }
+                        val fileSpecs =
+                            listOf(
                                 SettingSpec.Toggle("One folder for all downloads", "one_folder"),
                                 SettingSpec.Toggle("Show download progress window", "show_progress"),
-                                SettingSpec.Number("Retries for failed downloads", "retry_failed"),
                                 SettingSpec.Toggle("Minimized progress window", "show_progress_minimized"),
                                 SettingSpec.Toggle("Stack download windows", "stack_download_windows"),
                                 SettingSpec.Toggle("Detailed progress", "progress_details"),
-                                SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"),
-                                SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"),
                                 SettingSpec.Toggle("Change folder on the last download", "change_folder_on_last"),
                                 SettingSpec.Toggle("Set creation date", "set_creation_date"),
                                 SettingSpec.Toggle("Mark downloaded files", "mark_downloads"),
                             ).filter { it.key !in desktopDownloadKeys }
-                        MdmGroupedColumn(count = 1 + downloadSpecs.size) { index, shape ->
+                        val deleteSpecs =
+                            listOf(
+                                SettingSpec.Toggle("Delete unfinished files with the download", "delete_unfinished_files"),
+                                SettingSpec.Toggle("Delete files on the phone too", "phone_delete_files"),
+                                SettingSpec.Toggle("Delete finished files permanently", "delete_for_good"),
+                            ).filter { it.key !in desktopDownloadKeys }
+                        SettingsSubheading("When adding")
+                        MdmGroupedColumn(count = whenAddingSpecs.size) { index, shape ->
+                            SettingRow(whenAddingSpecs[index], settings, onSettingChange, shape)
+                        }
+                        SettingsSubheading("When resuming")
+                        MdmGroupedColumn(count = whenResumingSpecs.size) { index, shape ->
+                            SettingRow(whenResumingSpecs[index], settings, onSettingChange, shape)
+                        }
+                        SettingsSubheading("Files")
+                        MdmGroupedColumn(count = 1 + fileSpecs.size) { index, shape ->
                             if (index == 0) {
                                 if (onPickFolder != null && generalCategory != null) {
                                     MdmCompactCard(
@@ -605,10 +629,14 @@ fun MdmSettingsScreen(
                                     )
                                 }
                             } else {
-                                SettingRow(downloadSpecs[index - 1], settings, onSettingChange, shape)
+                                SettingRow(fileSpecs[index - 1], settings, onSettingChange, shape)
                             }
                         }
-                        Text(tr("Categories"), style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.padding(horizontal = 4.dp))
+                        SettingsSubheading("Deletion")
+                        MdmGroupedColumn(count = deleteSpecs.size) { index, shape ->
+                            SettingRow(deleteSpecs[index], settings, onSettingChange, shape)
+                        }
+                        SettingsSubheading("Categories")
                         MdmGroupedColumn(count = categories.length() + 1) { index, shape ->
                             if (index == categories.length()) {
                                 MdmCompactCard(onClick = { editCategory = JSONObject() }, shape = shape) {
@@ -905,6 +933,16 @@ private fun ToggleSetting(
 }
 
 @Composable
+private fun SettingsSubheading(title: String) {
+    Text(
+        tr(title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+}
+
+@Composable
 private fun TonalCheckButton(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -931,6 +969,10 @@ private fun NumberSetting(
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
 ) {
+    if (spec.stepper) {
+        NumberStepperSetting(spec, settings, onSettingChange, shape)
+        return
+    }
     val current = settings?.opt(spec.key)?.toString() ?: ""
     var text by remember(spec.key, current) { mutableStateOf(current) }
     val colors = MaterialTheme.colorScheme
@@ -973,6 +1015,68 @@ private fun NumberSetting(
             modifier = Modifier.width(84.dp),
         )
         TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
+    }
+}
+
+@Composable
+private fun NumberStepperSetting(
+    spec: SettingSpec.Number,
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    shape: Shape,
+) {
+    val current =
+        (settings?.opt(spec.key)?.toString()?.toIntOrNull() ?: spec.min)
+            .coerceIn(spec.min, spec.max)
+    var value by remember(spec.key, current) { mutableStateOf(current) }
+    val colors = MaterialTheme.colorScheme
+    fun update(next: Int) {
+        val clamped = next.coerceIn(spec.min, spec.max)
+        if (clamped != value) {
+            value = clamped
+            onSettingChange(spec.key, clamped.toString())
+        }
+    }
+    MdmCompactCard(shape = shape) {
+        Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            StepperButton(label = "−", enabled = value > spec.min, onClick = { update(value - 1) })
+            Text(
+                value.toString(),
+                style = MaterialTheme.typography.bodyMedium.mdmTnum().copy(color = colors.onSurface),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 24.dp),
+            )
+            StepperButton(label = "+", enabled = value < spec.max, onClick = { update(value + 1) })
+        }
+    }
+}
+
+@Composable
+private fun StepperButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(36.dp),
+        shape = CircleShape,
+        color = if (enabled) colors.secondaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (enabled) colors.onSecondaryContainer else colors.onSurfaceVariant,
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

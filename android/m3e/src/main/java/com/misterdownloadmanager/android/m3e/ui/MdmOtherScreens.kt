@@ -74,6 +74,10 @@ data class MdmQueue(
     val stateLine: String = "",
     val itemIds: List<Int> = emptyList(),
     val itemStates: List<String> = emptyList(),
+    /** Real progress (0..1) of the queue's downloads while it runs, or null when unknown. */
+    val progress: Float? = null,
+    /** Current total speed in bytes per second of the queue's running downloads. */
+    val speed: Long = 0,
 )
 
 private fun startAtArray(time: String?): Any {
@@ -102,6 +106,26 @@ private fun queueLine(q: MdmQueue): String {
 private fun queueDisplayName(q: MdmQueue): String =
     if (q.builtin || q.name == "Main download queue" || q.name == "Synchronization queue") tr(q.name)
     else q.name
+
+private fun queueSpeedText(bytesPerSecond: Long): String {
+    if (bytesPerSecond <= 0L) return "0 B/s"
+    val units = listOf("B/s", "KB/s", "MB/s", "GB/s")
+    var value = bytesPerSecond.toDouble()
+    var index = 0
+    while (value >= 1024.0 && index < units.lastIndex) {
+        value /= 1024.0
+        index++
+    }
+    return if (index == 0) "$bytesPerSecond ${units[0]}"
+    else String.format(java.util.Locale.US, "%.1f %s", value, units[index])
+}
+
+@Composable
+private fun queueProgressText(q: MdmQueue): String? {
+    val progress = q.progress ?: return null
+    val percent = (progress * 100f).toInt().coerceIn(0, 100)
+    return "$percent% · ${queueSpeedText(q.speed)}"
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -288,8 +312,8 @@ private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
 private fun queueStartColors(): ButtonColors {
     val colors = MaterialTheme.colorScheme
     return ButtonDefaults.buttonColors(
-        containerColor = colors.primary,
-        contentColor = colors.onPrimary,
+        containerColor = colors.secondaryContainer,
+        contentColor = colors.onSecondaryContainer,
         disabledContainerColor = colors.surfaceContainerHighest,
         disabledContentColor = colors.onSurfaceVariant,
     )
@@ -348,6 +372,18 @@ private fun QueueCard(
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
+            if (queue.running) {
+                queueProgressText(queue)?.let { progressLine ->
+                    Text(
+                        progressLine.ltrIsolated(),
+                        style = MaterialTheme.typography.labelSmall.mdmTnum(),
+                        color = colors.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -453,6 +489,15 @@ private fun QueuePage(
                         Text(tr(if (queue.running) "Running" else "Not running"), style = MaterialTheme.typography.titleMedium)
                         if (queue.stateLine.isNotBlank()) {
                             Text(queue.stateLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        if (queue.running) {
+                            queueProgressText(queue)?.let { progressLine ->
+                                Text(
+                                    progressLine.ltrIsolated(),
+                                    style = MaterialTheme.typography.labelMedium.mdmTnum(),
+                                    color = colors.primary,
+                                )
+                            }
                         }
                     }
                     if (queue.running) {

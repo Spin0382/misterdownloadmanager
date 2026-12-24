@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -121,6 +122,8 @@ fun MdmDownloadsScreen(
     onOpen: (MdmDownload) -> Unit = onItemClick,
     onShare: (MdmDownload) -> Unit = {},
     onOpenFolder: (MdmDownload) -> Unit = {},
+    onChangeFolder: ((MdmDownload) -> Unit)? = null,
+    onFreeUpSpace: ((MdmDownload) -> Unit)? = null,
     onBatch: (String, List<Int>) -> Unit = { _, _ -> },
     onMoveRename: (List<Int>) -> Unit = {},
     onRedownload: (List<Int>) -> Unit = {},
@@ -130,6 +133,7 @@ fun MdmDownloadsScreen(
     notice: (@Composable () -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf("added") }
     var sortOpen by remember { mutableStateOf(false) }
     var selecting by remember { mutableStateOf(false) }
@@ -208,18 +212,18 @@ fun MdmDownloadsScreen(
             } else {
                 null
             },
-        topBarSearch =
-            if (!selecting) {
-                { MdmSearchPill(query, { query = it }, tr("Search")) }
-            } else {
-                null
-            },
         topBarAction =
             if (!selecting) {
                 {
-                    Box {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Surface(
-                            onClick = { sortOpen = true },
+                            onClick = {
+                                if (searchOpen) query = ""
+                                searchOpen = !searchOpen
+                            },
                             modifier = Modifier.size(46.dp),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -227,41 +231,58 @@ fun MdmDownloadsScreen(
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
-                                    painterResource(R.drawable.glyph_sliders),
-                                    contentDescription = tr("Sort downloads"),
+                                    painterResource(R.drawable.glyph_search),
+                                    contentDescription = if (searchOpen) tr("Close search") else tr("Search downloads"),
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
                         }
-                        DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                            DropdownMenuGroup(
-                                shapes =
-                                    MenuDefaults.groupShape(0, 1).copy(
-                                        shape = RoundedCornerShape(16.dp),
-                                        inactiveShape = RoundedCornerShape(16.dp),
-                                    )
+                        Box {
+                            Surface(
+                                onClick = { sortOpen = true },
+                                modifier = Modifier.size(46.dp),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             ) {
-                                MdmSortOptions.forEachIndexed { i, (key, label) ->
-                                    val chosen = sort == key
-                                    DropdownMenuItem(
-                                        onClick = { sort = key; sortOpen = false },
-                                        text = { Text(tr(label)) },
-                                        leadingIcon = {
-                                            Box(
-                                                modifier = Modifier.size(20.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                if (chosen) {
-                                                    Icon(
-                                                        painterResource(R.drawable.glyph_check),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painterResource(R.drawable.glyph_sliders),
+                                        contentDescription = tr("Sort downloads"),
+                                        modifier = Modifier.size(22.dp),
                                     )
+                                }
+                            }
+                            DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                                DropdownMenuGroup(
+                                    shapes =
+                                        MenuDefaults.groupShape(0, 1).copy(
+                                            shape = RoundedCornerShape(16.dp),
+                                            inactiveShape = RoundedCornerShape(16.dp),
+                                        )
+                                ) {
+                                    MdmSortOptions.forEachIndexed { i, (key, label) ->
+                                        val chosen = sort == key
+                                        DropdownMenuItem(
+                                            onClick = { sort = key; sortOpen = false },
+                                            text = { Text(tr(label)) },
+                                            leadingIcon = {
+                                                Box(
+                                                    modifier = Modifier.size(20.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    if (chosen) {
+                                                        Icon(
+                                                            painterResource(R.drawable.glyph_check),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(18.dp),
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -308,6 +329,15 @@ fun MdmDownloadsScreen(
                         .align(Alignment.CenterHorizontally),
             ) {
                 Spacer(Modifier.height(4.dp))
+                if (!selecting && searchOpen) {
+                    MdmSearchPill(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = tr("Search"),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 val colors = MaterialTheme.colorScheme
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -409,6 +439,8 @@ fun MdmDownloadsScreen(
                             onOpen = { onOpen(item) },
                             onShare = { onShare(item) },
                             onOpenFolder = { onOpenFolder(item) },
+                            onChangeFolder = onChangeFolder,
+                            onFreeUpSpace = onFreeUpSpace,
                             onDelete = { deleteAsk = listOf(item) },
                             onVerifyChecksum = { onVerifyChecksum(item) },
                             onProperties = { onProperties(item) },
@@ -574,37 +606,73 @@ private fun compactDetail(text: String): String =
         .replace(" min restantes", " min")
         .replace(" min left", " min")
 
+private fun isLowSpaceError(detail: String): Boolean {
+    val text = detail.lowercase()
+    return listOf(
+        "not enough disk space",
+        "disk is full",
+        "not enough free space",
+        "insufficient disk space",
+        "no space left",
+        "no hay suficiente espacio",
+        "el disco está lleno",
+        "el disco esta lleno",
+        "espacio en disco",
+    ).any { text.contains(it) }
+}
+
 @Composable
 private fun MiddleEllipsisText(
     text: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    maxLines: Int = 2,
 ) {
     val measurer = rememberTextMeasurer()
+    val layoutDirection = LocalLayoutDirection.current
     BoxWithConstraints(modifier = modifier) {
         val maxWidth = constraints.maxWidth
         if (maxWidth == Constraints.Infinity) {
-            Text(text, style = style, color = color, maxLines = 1, softWrap = false)
+            Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         } else {
-            val full = measurer.measure(text, style, maxLines = 1, softWrap = false)
-            if (full.size.width <= maxWidth) {
-                Text(text, style = style, color = color, maxLines = 1, softWrap = false)
+            val maxWidthConstraints = Constraints(maxWidth = maxWidth)
+            val full =
+                measurer.measure(
+                    text = text,
+                    style = style,
+                    maxLines = maxLines,
+                    softWrap = true,
+                    constraints = maxWidthConstraints,
+                    layoutDirection = layoutDirection,
+                )
+            if (!full.didOverflowHeight && !full.didOverflowWidth) {
+                Text(text, style = style, color = color, maxLines = maxLines)
             } else {
                 var head = (text.length - 1) / 2
                 var tail = (text.length - 1) / 2
                 var result = "…"
                 while (head + tail > 4) {
                     val candidate =
-                        text.take(head).trimEnd('.') + "…" + text.takeLast(tail).trimStart('.')
-                    val width = measurer.measure(candidate, style, maxLines = 1, softWrap = false).size.width
-                    if (width <= maxWidth) {
+                        text.take(head).trimEnd('.', '…').trimEnd() +
+                            "…" +
+                            text.takeLast(tail).trimStart('.', '…').trimStart()
+                    val layout =
+                        measurer.measure(
+                            text = candidate,
+                            style = style,
+                            maxLines = maxLines,
+                            softWrap = true,
+                            constraints = maxWidthConstraints,
+                            layoutDirection = layoutDirection,
+                        )
+                    if (!layout.didOverflowHeight && !layout.didOverflowWidth) {
                         result = candidate
                         break
                     }
                     if (head >= tail) head-- else tail--
                 }
-                Text(result, style = style, color = color, maxLines = 1, softWrap = false)
+                Text(result, style = style, color = color, maxLines = maxLines)
             }
         }
     }
@@ -622,6 +690,8 @@ private fun DownloadRow(
     onOpen: () -> Unit,
     onShare: () -> Unit,
     onOpenFolder: () -> Unit,
+    onChangeFolder: ((MdmDownload) -> Unit)? = null,
+    onFreeUpSpace: ((MdmDownload) -> Unit)? = null,
     onDelete: () -> Unit,
     onVerifyChecksum: () -> Unit,
     onProperties: () -> Unit = {},
@@ -683,9 +753,11 @@ private fun DownloadRow(
                 text = item.name,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth(),
+                maxLines = 2,
             )
+            val failed = item.status == MdmDownloadStatus.Failed
             Text(
-                compactDetail(tr(item.detail)).ltrIsolated(),
+                (if (failed) tr(item.detail) else compactDetail(tr(item.detail))).ltrIsolated(),
                 style = MaterialTheme.typography.bodySmall.mdmTnum(),
                 color =
                     when (item.status) {
@@ -693,10 +765,30 @@ private fun DownloadRow(
                         MdmDownloadStatus.Done -> colors.primary
                         else -> colors.onSurfaceVariant
                     },
-                maxLines = 1,
-                softWrap = false,
+                maxLines = if (failed) 2 else 1,
+                softWrap = failed,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (failed && isLowSpaceError(item.detail) && (onChangeFolder != null || onFreeUpSpace != null)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (onChangeFolder != null) {
+                        TextButton(
+                            onClick = { onChangeFolder(item) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(tr("Change folder"), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (onFreeUpSpace != null) {
+                        TextButton(
+                            onClick = { onFreeUpSpace(item) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(tr("Free up space"), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
             if (item.status == MdmDownloadStatus.Active) {
                 LinearWavyProgressIndicator(
                     progress = { item.progress },
@@ -790,11 +882,15 @@ private fun DownloadRow(
                             contentDescription = tr("Pause {name}").replace("{name}", item.name),
                         )
                     MdmDownloadStatus.Queued,
-                    MdmDownloadStatus.Paused,
-                    MdmDownloadStatus.Failed ->
+                    MdmDownloadStatus.Paused ->
                         Icon(
                             painterResource(R.drawable.glyph_play),
                             contentDescription = tr("Start {name}").replace("{name}", item.name),
+                        )
+                    MdmDownloadStatus.Failed ->
+                        Icon(
+                            painterResource(R.drawable.glyph_play),
+                            contentDescription = tr("Retry {name}").replace("{name}", item.name),
                         )
                     MdmDownloadStatus.Done -> Unit
                 }

@@ -529,6 +529,62 @@ class M3eActivity : ComponentActivity() {
             .onFailure { Toast.makeText(this, it.message ?: "Can't open", Toast.LENGTH_SHORT).show() }
     }
 
+    /** Opens Android's real storage settings (or Files/Downloads as a fallback) so space can be freed. */
+    private fun openFreeUpSpace() {
+        val attempts = ArrayList<Intent>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            attempts.add(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+        }
+        val root =
+            android.provider.DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:",
+            )
+        attempts.add(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(root, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+                .addCategory(Intent.CATEGORY_DEFAULT),
+        )
+        attempts.add(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
+        for (intent in attempts) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+                // Try the next real system action.
+            }
+        }
+        Toast.makeText(this, "No storage app found", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Saves [folder] on the category that owns the failed download, falling back to General. */
+    private fun saveCategoryFolder(categoryKey: String, folder: String) {
+        val arr = runCatching { JSONArray(categoriesRaw.value ?: "[]") }.getOrNull() ?: return
+        var target: JSONObject? = null
+        var general: JSONObject? = null
+        for (i in 0 until arr.length()) {
+            val c = arr.optJSONObject(i) ?: continue
+            val key = c.optString("key")
+            if (key == "General") general = c
+            if (categoryKey.isNotBlank() && key == categoryKey) target = c
+        }
+        val picked = target ?: general ?: arr.optJSONObject(0) ?: return
+        val patch = JSONObject(picked.toString())
+        patch.put("folder", folder)
+        patch.put("key", picked.optString("key"))
+        patch.put("name", picked.optString("name"))
+        patch.put("types", picked.optString("types"))
+        patch.put("sites", picked.optString("sites"))
+        commands.execute {
+            UiEngine.ask(JSONObject().put("action", "category_save").put("url", patch.toString()).toString())
+            val cj = UiEngine.ask("""{"query":"ui_categories"}""")
+            main.post { categoriesRaw.value = cj }
+            val json = UiEngine.ask("""{"query":"list"}""")
+            val next = parseSnapshot(json)
+            if (next != null) main.post { state.value = next }
+        }
+    }
+
     private fun isVideoPage(url: String): Boolean {
         val answer = UiEngine.ask(JSONObject().put("query", "ui_video_page").put("url", url).toString())
         return runCatching { JSONObject(answer).optBoolean("video") }.getOrDefault(false)
@@ -830,6 +886,15 @@ class M3eActivity : ComponentActivity() {
                     onOpen = { item -> openSystem("view", item.path) },
                     onShare = { item -> openSystem("share", item.path) },
                     onOpenFolder = { item -> openSystem("folder", item.path.substringBeforeLast('/', "")) },
+                    onChangeFolder = { item ->
+                        val start = item.path.substringBeforeLast('/', "").ifBlank { addDefaultDir }
+                        pickFolder(start) { picked ->
+                            if (!picked.isNullOrBlank()) {
+                                saveCategoryFolder(item.category.ifBlank { "General" }, picked)
+                            }
+                        }
+                    },
+                    onFreeUpSpace = { openFreeUpSpace() },
                     onBatch = { action, ids -> batch(action, ids) },
                     onMoveRename = { ids -> moveIds = ids },
                     onAddToQueue = { ids, queue ->
@@ -1168,6 +1233,29 @@ class M3eActivity : ComponentActivity() {
         val categories: List<Pair<String, String>> = emptyList(),
     )
 
+    private fun queueProgressAndSpeed(ids: List<Int>, downloads: List<MdmDownload>, running: Boolean): Pair<Float?, Long> {
+        var size = 0L
+        var done = 0L
+        var speed = 0L
+        for (id in ids) {
+            val item = downloads.firstOrNull { it.id == id } ?: continue
+            if (item.status == MdmDownloadStatus.Active) speed += item.speed
+            if (item.size > 0) {
+                size += item.size
+                done +=
+                    if (item.status == MdmDownloadStatus.Done) item.size
+                    else item.downloaded.coerceIn(0L, item.size)
+            }
+        }
+        val progress =
+            when {
+                size > 0L -> (done.toDouble() / size.toDouble()).toFloat().coerceIn(0f, 1f)
+                running -> 0f
+                else -> null
+            }
+        return progress to speed
+    }
+
     private fun parseUiQueues(json: String?, downloads: List<MdmDownload>): List<MdmQueue> {
         val arr = runCatching { JSONArray(json ?: return emptyList()) }.getOrNull() ?: return emptyList()
         val out = ArrayList<MdmQueue>(arr.length())
@@ -1206,6 +1294,7 @@ class M3eActivity : ComponentActivity() {
                     },
                 )
             }
+            val (progress, speed) = queueProgressAndSpeed(ids, downloads, running)
             val sched = q.optJSONObject("schedule")
             fun timeOf(key: String): String? {
                 val a = sched?.optJSONArray(key) ?: return null
@@ -1245,6 +1334,8 @@ class M3eActivity : ComponentActivity() {
                     stateLine = stateLine,
                     itemIds = ids,
                     itemStates = states,
+                    progress = progress,
+                    speed = speed,
                 )
             )
         }
@@ -1333,18 +1424,24 @@ class M3eActivity : ComponentActivity() {
                 val q = qa.optJSONObject(i) ?: continue
                 val ids = q.optJSONArray("ids")
                 val names = ArrayList<String>()
+                val queueIds = ArrayList<Int>()
                 if (ids != null) {
                     for (j in 0 until ids.length()) {
                         val id = ids.optLong(j).toInt()
+                        queueIds.add(id)
                         downloads.firstOrNull { it.id == id }?.let { names.add(it.name) }
                     }
                 }
+                val queueRunning = q.optBoolean("running")
+                val (queueProgress, queueSpeed) = queueProgressAndSpeed(queueIds, downloads, queueRunning)
                 queues.add(
                     MdmQueue(
                         name = q.optString("name"),
-                        running = q.optBoolean("running"),
+                        running = queueRunning,
                         count = ids?.length() ?: 0,
                         items = names,
+                        progress = queueProgress,
+                        speed = queueSpeed,
                     )
                 )
             }

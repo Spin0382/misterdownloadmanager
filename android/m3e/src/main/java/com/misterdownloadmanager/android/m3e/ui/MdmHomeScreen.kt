@@ -190,62 +190,57 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 else tr("{n} paused").replace("{n}", state.paused.toString())
             val queuedText = tr("{n} queued").replace("{n}", state.waitingInQueue.toString())
             val summaryText = if (state.summary.isNotBlank()) tr(state.summary) else ""
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            runningText.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            pausedText.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            queuedText.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            summaryText.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                Button(
-                    onClick = onPauseAll,
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) {
-                    Icon(
-                        painterResource(
-                            if (state.running > 0) R.drawable.glyph_pause
-                            else R.drawable.glyph_download
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                    Text(
+                        runningText.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr(if (state.running > 0) "Pause all" else "Resume all"))
+                    Text(
+                        pausedText.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        queuedText.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        summaryText.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Button(
+                onClick = onPauseAll,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+            ) {
+                Icon(
+                    painterResource(
+                        if (state.running > 0) R.drawable.glyph_pause
+                        else R.drawable.glyph_download
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(tr(if (state.running > 0) "Pause all" else "Resume all"))
             }
         }
     }
@@ -348,9 +343,9 @@ private fun FactsSection(state: MdmHomeState) {
             MdmFact(tr("Next run"), tr(state.nextRun)),
             MdmFact(
                 tr("Upload"),
-                if (state.upload == "None" && tr("Upload") != "Upload") {
-                    val translated = tr("No upload")
-                    if (translated != "No upload") translated else tr(state.upload)
+                if (state.upload == "None") {
+                    val noUpload = tr("No upload")
+                    if (noUpload != "No upload") noUpload else tr(state.upload)
                 } else {
                     tr(state.upload)
                 },
