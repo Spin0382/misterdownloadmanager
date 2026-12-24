@@ -608,6 +608,7 @@ private fun MiddleEllipsisText(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
