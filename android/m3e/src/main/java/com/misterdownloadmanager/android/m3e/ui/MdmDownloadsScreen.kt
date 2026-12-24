@@ -911,17 +911,27 @@ private fun DownloadRow(
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                         ) {
-                            Text(tr("Change folder"), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                tr("Change folder"),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                     if (onFreeUpSpace != null) {
                         TextButton(
                             onClick = { onFreeUpSpace(item) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                         ) {
-                            Text(tr("Free up space"), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                tr("Free up space"),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                 }
