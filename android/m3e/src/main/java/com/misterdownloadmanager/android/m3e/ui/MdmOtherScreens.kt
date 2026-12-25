@@ -537,11 +537,11 @@ private fun QueueCard(
     MdmCompactCard(
         onClick = onOpen,
         shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-        horizontalSpacing = 8.dp,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        horizontalSpacing = 12.dp,
     ) {
         Surface(
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(40.dp),
             shape =
                 if (queue.running) MaterialShapes.Cookie9Sided.toShape()
                 else MaterialShapes.Cookie12Sided.toShape(),
@@ -553,7 +553,7 @@ private fun QueueCard(
                 Icon(
                     painterResource(R.drawable.glyph_queues),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

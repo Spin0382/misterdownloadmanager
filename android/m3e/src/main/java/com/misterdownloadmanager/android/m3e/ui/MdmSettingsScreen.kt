@@ -419,7 +419,6 @@ fun MdmSettingsScreen(
                 .getOrNull() ?: "—"
         }
     var query by rememberSaveable { mutableStateOf("") }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -427,49 +426,14 @@ fun MdmSettingsScreen(
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = section != null) { sectionName = null }
-    BackHandler(enabled = section == null && (searchOpen || query.isNotEmpty())) {
-        searchOpen = false
-        query = ""
-    }
+    BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
 
     if (section == null) {
         MdmShell(
             tab = MdmTab.Settings,
             onTab = onTab,
             notice = notice,
-            topBarSearch =
-                if (searchOpen) {
-                    {
-                        MdmSearchPill(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholder = tr("Search"),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else {
-                    null
-                },
-            topBarAction = {
-                Surface(
-                    onClick = {
-                        if (searchOpen) query = ""
-                        searchOpen = !searchOpen
-                    },
-                    modifier = Modifier.size(46.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(R.drawable.glyph_search),
-                            contentDescription = if (searchOpen) tr("Close search") else tr("Search settings"),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            },
+            topBarSearch = { MdmSearchPill(query, { query = it }, tr("Search")) },
         ) { inner ->
             Column(
                 modifier =
@@ -657,7 +621,6 @@ fun MdmSettingsScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
-                                        Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                                         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                     }
                                 } else {
@@ -675,12 +638,6 @@ fun MdmSettingsScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
-                                        Icon(
-                                            painterResource(R.drawable.glyph_folder),
-                                            contentDescription = null,
-                                            tint = colors.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
-                                        )
                                         Icon(
                                             painterResource(R.drawable.glyph_chevron),
                                             contentDescription = null,

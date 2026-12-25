@@ -744,6 +744,26 @@ private fun middleEllipsisCandidate(text: String, end: Int, start: Int): String 
     return "$prefix…$suffix"
 }
 
+/**
+ * Inserts zero-width-space break opportunities at filename separators and just before the final
+ * extension dot (keeping compound extensions such as `.tar.gz` together), so a wrapped filename
+ * never breaks in the middle of a word.
+ */
+private fun withFilenameBreaks(text: String): String {
+    if (text.isEmpty()) return text
+    val extensionStart = extensionStartIndex(text)
+    val out = StringBuilder(text.length + 8)
+    for (i in text.indices) {
+        val c = text[i]
+        if (i == extensionStart && c == '.') out.append('\u200B')
+        out.append(c)
+        if ((c == '-' || c == '_' || c == '/' || c == '\\') && i + 1 < text.length) {
+            out.append('\u200B')
+        }
+    }
+    return out.toString()
+}
+
 @Composable
 private fun MiddleEllipsisText(
     text: String,
@@ -754,15 +774,16 @@ private fun MiddleEllipsisText(
 ) {
     val measurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
+    val visualText = remember(text) { withFilenameBreaks(text) }
     BoxWithConstraints(modifier = modifier.clearAndSetSemantics { contentDescription = text }) {
         val maxWidth = constraints.maxWidth
         if (maxWidth == Constraints.Infinity) {
-            Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+            Text(visualText, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         } else {
             val maxWidthConstraints = Constraints(maxWidth = maxWidth)
             val full =
                 measurer.measure(
-                    text = text,
+                    text = visualText,
                     style = style,
                     maxLines = maxLines,
                     softWrap = true,
@@ -770,12 +791,12 @@ private fun MiddleEllipsisText(
                     layoutDirection = layoutDirection,
                 )
             if (!full.didOverflowHeight && !full.didOverflowWidth) {
-                Text(text, style = style, color = color, maxLines = maxLines)
+                Text(visualText, style = style, color = color, maxLines = maxLines)
             } else {
                 fun fits(candidate: String): Boolean {
                     val layout =
                         measurer.measure(
-                            text = candidate,
+                            text = withFilenameBreaks(candidate),
                             style = style,
                             maxLines = maxLines,
                             softWrap = true,
@@ -847,7 +868,7 @@ private fun MiddleEllipsisText(
                         if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
                     }
                 }
-                Text(result ?: "…", style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
+                Text(withFilenameBreaks(result ?: "…"), style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
             }
         }
     }
@@ -909,9 +930,9 @@ private fun DownloadRow(
         shape = shape,
         contentPadding =
             if (failed) {
-                PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 4.dp)
+                PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 8.dp)
             } else {
-                PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 4.dp)
+                PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 8.dp)
             },
     ) {
         Surface(
@@ -948,6 +969,7 @@ private fun DownloadRow(
                     maxLines = 2,
                     softWrap = true,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 val hasRawDetail =
                     dnsError &&
@@ -973,6 +995,7 @@ private fun DownloadRow(
                             maxLines = 4,
                             softWrap = true,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -981,8 +1004,10 @@ private fun DownloadRow(
                     compactDetail(tr(item.detail)).ltrIsolated(),
                     style = MaterialTheme.typography.bodySmall.mdmTnum(),
                     color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (item.status == MdmDownloadStatus.Active) {
@@ -1027,75 +1052,50 @@ private fun DownloadRow(
                             )
                         }
                     }
-                    // The UI never retries on its own, so Retry stays available as a
-                    // secondary action after the space-saving ones.
-                    TextButton(
-                        onClick = onAction,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    ) {
-                        Text(
-                            tr("Retry"),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                    DownloadMoreMenu(
-                        item = item,
-                        onAction = onAction,
-                        onOpen = onOpen,
-                        onShare = onShare,
-                        onOpenFolder = onOpenFolder,
-                        onDelete = onDelete,
-                        onVerifyChecksum = onVerifyChecksum,
-                        onProperties = onProperties,
-                    )
                 }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+            }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.Top),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            DownloadMoreMenu(
+                item = item,
+                onAction = onAction,
+                onOpen = onOpen,
+                onShare = onShare,
+                onOpenFolder = onOpenFolder,
+                onDelete = onDelete,
+                onVerifyChecksum = onVerifyChecksum,
+                onProperties = onProperties,
+            )
+            val showPrimaryAction = item.status != MdmDownloadStatus.Done
+            if (showPrimaryAction) {
+                IconButton(
+                    onClick = onAction,
+                    modifier = Modifier.size(48.dp),
+                    shapes = IconButtonDefaults.shapes(),
                 ) {
-                    val showPrimaryAction = item.status != MdmDownloadStatus.Done
-                    if (showPrimaryAction) {
-                        IconButton(
-                            onClick = onAction,
-                            modifier = Modifier.size(48.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            when (item.status) {
-                                MdmDownloadStatus.Active ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_pause),
-                                        contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Queued,
-                                MdmDownloadStatus.Paused ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_play),
-                                        contentDescription = tr("Start {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Failed ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_retry),
-                                        contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Done -> Unit
-                            }
-                        }
+                    when (item.status) {
+                        MdmDownloadStatus.Active ->
+                            Icon(
+                                painterResource(R.drawable.glyph_pause),
+                                contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Queued,
+                        MdmDownloadStatus.Paused ->
+                            Icon(
+                                painterResource(R.drawable.glyph_play),
+                                contentDescription = tr("Start {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Failed ->
+                            Icon(
+                                painterResource(R.drawable.glyph_retry),
+                                contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                            )
+                        MdmDownloadStatus.Done -> Unit
                     }
-                    DownloadMoreMenu(
-                        item = item,
-                        onAction = onAction,
-                        onOpen = onOpen,
-                        onShare = onShare,
-                        onOpenFolder = onOpenFolder,
-                        onDelete = onDelete,
-                        onVerifyChecksum = onVerifyChecksum,
-                        onProperties = onProperties,
-                    )
                 }
             }
         }

@@ -430,7 +430,7 @@ private fun MdmFloatingNavItem(
             label = "navItemContent",
         )
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(vertical = 6.dp),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
@@ -440,7 +440,7 @@ private fun MdmFloatingNavItem(
                 Modifier.fillMaxSize()
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
                     .semantics { contentDescription = label }
-                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

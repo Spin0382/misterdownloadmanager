@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings section icon: 24-unit rounded outline grid, 2-unit round strokes. Tinted where used. -->
+<!-- Settings section icon: 24-unit outline grid, 2-unit round strokes. Tinted where it is used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M14.5,6.5a3.5,3.5 0 0,0 -4.6,4.6L4,17l3,3 5.9,-5.9a3.5,3.5 0 0,0 4.6,-4.6l-2.1,2.1 -2.4,-0.6 -0.6,-2.4z"
+        android:pathData="M14.7,6.3A4,4 0 0,0 9.5,11.2L3.8,16.9A1.8,1.8 0 0,0 6.3,19.4L12,13.7A4,4 0 0,0 16.9,8.5L14.7,10.7L12.5,8.5Z"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"

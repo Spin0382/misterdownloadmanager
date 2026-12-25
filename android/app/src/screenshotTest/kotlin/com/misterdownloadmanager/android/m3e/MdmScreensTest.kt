@@ -115,7 +115,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tKeep private downloads\tConservar descargas privadas\n" +
     "\tKeep private-window downloads in the list\tConservar descargas privadas\n" +
     "\tKeep private-window downloads in the list after MDM closes; when off, they stay in memory only\tConservar las descargas de ventanas privadas en la lista aunque se cierre MDM; si está desactivado, solo se guardan en memoria\n" +
-    "\tKeep private-window downloads in the list after the app closes. When off, they stay in memory only and are gone after the app closes.\tConservar en la lista las descargas de ventanas privadas aunque se cierre la aplicación. Si está desactivado, solo se guardan en memoria y desaparecen al cerrar la aplicación.\n" +
+    "\tKeep private-window downloads in the list after the app closes. When off, they stay in memory only and are gone after the app closes.\tSi se desactiva, desaparecen al cerrar la app\n" +
     "\tOne folder for all downloads overrides this setting, so the last folder per category is not remembered.\tUna carpeta para todas las descargas anula este ajuste, así que no se recuerda la última carpeta por categoría.\n" +
     "\tUse the date the server reports as the file's creation date\tUsar la fecha que indica el servidor como fecha de creación del archivo\n" +
     "\tAdd the system's mark that the file came from the internet\tAñadir la marca del sistema que indica que el archivo procede de Internet\n" +
@@ -553,8 +553,15 @@ fun QueuesLightPreview() {
         MdmQueuesScreen(
             queues =
                 listOf(
-                    MdmQueue("Main", running = true, count = 3),
-                    MdmQueue("Music", running = false, count = 2),
+                    MdmQueue(
+                        "Main download queue",
+                        running = true,
+                        count = 3,
+                        progress = 0.62f,
+                        speed = 4_400_000L,
+                        builtin = true,
+                    ),
+                    MdmQueue("Synchronization queue", running = false, count = 2, builtin = true),
                 )
         )
     }

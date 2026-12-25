@@ -120,7 +120,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = MdmFabClearance + 32.dp),
+                        .padding(bottom = MdmFabClearance + 72.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {
@@ -139,7 +139,7 @@ fun MdmHomeScreen(
 @Composable
 private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val (figure, unit) = splitRate(state.rate)
+    val (figure, unit) = splitRate(tr(state.rate))
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLargeIncreased,
@@ -339,8 +339,8 @@ private fun FactsSection(state: MdmHomeState) {
     fun isNone(value: String): Boolean = value.isBlank() || value == "None" || value == noneText
     val facts =
         buildList {
-            add(MdmFact(tr("Free space"), state.freeSpace))
-            add(MdmFact(tr("Connection"), state.connection))
+            add(MdmFact(tr("Free space"), tr(state.freeSpace)))
+            add(MdmFact(tr("Connection"), tr(state.connection)))
             if (!isNone(state.nextRun)) {
                 add(MdmFact(tr("Next run"), tr(state.nextRun)))
             }
