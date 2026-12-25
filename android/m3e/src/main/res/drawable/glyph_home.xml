@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The browser's home icon (BrowserUi.kt's Glyph): MDM's own, drawn as a rounded outline on a
-     24-unit grid with 2-unit strokes. Tinted where it is used. -->
+<!-- Home: rounded outline on a 24-unit grid with 2-unit strokes. Tinted where it is used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M4,19.1V10.5L11.2,4.6A1.25,1.25 0 0,1 12.8,4.6L20,10.5V19.1A0.9,0.9 0 0,1 19.1,20H15.3A0.8,0.8 0 0,1 14.5,19.2V14.3A2.5,2.5 0 0,0 9.5,14.3V19.2A0.8,0.8 0 0,1 8.7,20H4.9A0.9,0.9 0 0,1 4,19.1Z"
+        android:pathData="M3.6,10.6L11.1,4.3C11.6,3.9 12.4,3.9 12.9,4.3L20.4,10.6M5.2,9.4V18.8C5.2,19.7 5.9,20.4 6.8,20.4H17.2C18.1,20.4 18.8,19.7 18.8,18.8V9.4M9.6,20.4V15.1C9.6,13.8 10.7,12.7 12,12.7C13.3,12.7 14.4,13.8 14.4,15.1V20.4"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"

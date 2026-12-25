@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings section icon: 24-unit outline grid, 2-unit round strokes. Tinted where it is used. -->
+<!-- Torrents: three-node peer network, outline links with solid nodes. Tinted where used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M9.5,6.5H14.5M8.3,8.4L11.2,15.6M15.7,8.4L12.8,15.6M5.5,6.5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M14.5,6.5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M10,17.5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0"
+        android:pathData="M10,6.9L6.2,15.7M14,6.9L17.8,15.7M7.5,18H16.5"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,5.5m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0M5.5,18m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0M18.5,18m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0"
+        android:fillColor="#FF000000" />
 </vector>

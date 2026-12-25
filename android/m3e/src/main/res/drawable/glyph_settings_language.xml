@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings section icon: 24-unit outline grid, 2-unit round strokes. Tinted where it is used. -->
+<!-- Language: stacked translation cards with an A and text lines. Tinted where used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M4.2,16L7.8,6.2L11.4,16M5.6,12.8H10M13.6,6.4H19.8M16.8,4V6.4M18.9,6.4C18.4,9.8 16.8,12.8 14.4,15.2M15.4,9.2C16.4,11.4 18,13.2 20,14.2"
+        android:pathData="M7,6V5.2C7,4.5 7.5,4 8.2,4H19.3C20,4 20.5,4.5 20.5,5.2V13.8C20.5,14.5 20,15 19.3,15H18.5M4.5,7H16.5C17.3,7 18,7.7 18,8.5V18.5C18,19.3 17.3,20 16.5,20H4.5C3.7,20 3,19.3 3,18.5V8.5C3,7.7 3.7,7 4.5,7ZM6.2,17.4L8.3,11.3L10.4,17.4M7,15.3H9.6M12.4,12.1H15.4M12.4,15.1H14.7"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
