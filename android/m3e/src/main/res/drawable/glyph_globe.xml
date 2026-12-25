@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The browser's globe icon (BrowserUi.kt's Glyph): MDM's own, on a 24-unit grid with 2-unit
-     round strokes, as the app's icons are drawn (crates/app/src/phone.rs, Ico). Tinted where
-     it is used. -->
+<!-- The browser's globe icon (BrowserUi.kt's Glyph): MDM's own, drawn as a rounded outline on a
+     24-unit grid with 2-unit strokes. Tinted where it is used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M12,3a9,9 0 1,0 0,18a9,9 0 1,0 0,-18M3,12H21M12,3C15,5.6 15,18.4 12,21M12,3C9,5.6 9,18.4 12,21"
+        android:pathData="M12,4A8,8 0 1,0 12,20A8,8 0 1,0 12,4M12,4A3.4,8 0 0,1 12,20A3.4,8 0 0,1 12,4M4,12H20"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"

@@ -3,6 +3,8 @@ package com.misterdownloadmanager.android.m3e.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -253,6 +256,7 @@ fun MdmShell(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MdmNavRail(
     selected: MdmTab,
@@ -264,40 +268,66 @@ private fun MdmNavRail(
         modifier = modifier,
         color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(
             modifier = Modifier.fillMaxHeight().padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             for (item in MdmTab.entries) {
                 val on = item == selected
                 val label = tr(item.source)
+                val container by
+                    animateColorAsState(
+                        targetValue = if (on) colors.primaryContainer else Color.Transparent,
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "railItemContainer",
+                    )
+                val content by
+                    animateColorAsState(
+                        targetValue = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "railItemContent",
+                    )
+                val iconScale by
+                    animateFloatAsState(
+                        targetValue = if (on) 1.12f else 1f,
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "railItemIconScale",
+                    )
                 Column(
                     modifier = Modifier
                         .width(64.dp)
                         .selectable(selected = on, onClick = { onTab(item) }, role = Role.Tab)
                         .semantics { contentDescription = label }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
-                        shape = CircleShape,
-                        color = if (on) colors.secondaryContainer else Color.Transparent,
-                        contentColor = if (on) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        shape = RoundedCornerShape(16.dp),
+                        color = container,
+                        contentColor = content,
                     ) {
                         Icon(
                             painterResource(item.icon),
                             contentDescription = null,
-                            modifier = Modifier.padding(8.dp).size(22.dp),
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                },
                         )
                     }
                     Text(
                         label,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = if (on) colors.onSurface else colors.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -328,28 +358,30 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
 @Composable
 private fun mdmNavLabelStyle(): TextStyle =
     MaterialTheme.typography.labelSmall.copy(
-        fontSize = 10.sp,
-        lineHeight = 12.sp,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
         letterSpacing = 0.sp,
     )
 
-/** The bottom bar lifted off the edge into its own pill, with five equal destinations. */
+/**
+ * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step with a hairline,
+ * a strong selected pill, and one shared label line so icons never jump between destinations.
+ */
 @Composable
 fun MdmFloatingNavBar(
     selected: MdmTab,
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val compact = LocalConfiguration.current.screenWidthDp < 350
-    val edgePadding = if (compact) 8.dp else 12.dp
     val labelStyle = mdmNavLabelStyle()
     val labels = MdmTab.entries.associateWith { tr(it.source) }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val barHeight = 64.dp
-    val labelLineHeight = 16.dp
+    val dockPadding = 6.dp
+    val labelLineHeight = with(density) { labelStyle.lineHeight.toDp() }.coerceAtLeast(12.dp)
+    val barHeight = (24.dp + 2.dp + labelLineHeight + 24.dp).coerceAtLeast(64.dp)
     BoxWithConstraints(modifier = modifier) {
-        val innerWidth = (maxWidth - edgePadding * 2).coerceAtLeast(0.dp)
+        val innerWidth = (maxWidth - dockPadding * 2).coerceAtLeast(0.dp)
         val cellWidth = innerWidth / MdmTab.entries.size
         val labelWidths =
             labels.mapValues { (_, label) ->
@@ -365,28 +397,43 @@ fun MdmFloatingNavBar(
                         .toDp()
                 }
             }
-        // Five equal-width cells always. If a full label cannot fit its fifth of the pill, only
-        // the active label is drawn; the same fixed label line stays reserved in every cell so
-        // icons keep identical positions across selection and font scale.
+        // Equal cells when every label fits. When they cannot (large font scale or long labels),
+        // only the active label is drawn and its cell grows enough to keep that label readable.
         val allLabelsFit = labelWidths.values.all { it <= (cellWidth - 6.dp).coerceAtLeast(0.dp) }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Surface(
-                modifier = Modifier.matchParentSize(),
-                shape = RoundedCornerShape(percent = 50),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = 2.dp,
-            ) {}
+        val idleCount = (MdmTab.entries.size - 1).coerceAtLeast(1)
+        val activeWidth =
+            if (allLabelsFit) {
+                cellWidth
+            } else {
+                val maxActive = (innerWidth - 48.dp * idleCount).coerceAtLeast(48.dp)
+                (labelWidths.getValue(selected) + 12.dp).coerceAtLeast(48.dp).coerceAtMost(maxActive)
+            }
+        val idleWidth =
+            if (allLabelsFit) {
+                cellWidth
+            } else {
+                ((innerWidth - activeWidth) / idleCount).coerceAtLeast(48.dp)
+            }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(percent = 50),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 0.dp,
+        ) {
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
                         .height(barHeight)
-                        .padding(horizontal = edgePadding),
+                        .padding(dockPadding),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
                 MdmTab.entries.forEach { item ->
+                    val itemWidth = if (item == selected) activeWidth else idleWidth
                     Box(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.width(itemWidth).fillMaxHeight(),
                         contentAlignment = Alignment.Center,
                     ) {
                         MdmFloatingNavItem(
@@ -419,18 +466,24 @@ private fun MdmFloatingNavItem(
     val colors = MaterialTheme.colorScheme
     val container by
         animateColorAsState(
-            targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            targetValue = if (selected) colors.primaryContainer else Color.Transparent,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "navItemContainer",
         )
     val content by
         animateColorAsState(
-            targetValue = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            targetValue = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "navItemContent",
         )
+    val iconScale by
+        animateFloatAsState(
+            targetValue = if (selected) 1.12f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "navItemIconScale",
+        )
     Surface(
-        modifier = Modifier.fillMaxSize().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
@@ -440,14 +493,19 @@ private fun MdmFloatingNavItem(
                 Modifier.fillMaxSize()
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
                     .semantics { contentDescription = label }
-                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 painterResource(item.icon),
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    },
             )
             Spacer(modifier = Modifier.height(2.dp))
             Box(

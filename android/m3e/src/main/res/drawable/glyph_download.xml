@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The browser's download icon (BrowserUi.kt's Glyph): MDM's own, on a 24-unit grid with 2-unit
-     round strokes, as the app's icons are drawn (crates/app/src/phone.rs, Ico). Tinted where
-     it is used. -->
+<!-- The browser's download icon (BrowserUi.kt's Glyph): MDM's own, drawn as a rounded outline on
+     a 24-unit grid with 2-unit strokes. Tinted where it is used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M12,4V15M7,10.5L12,15.5L17,10.5M5,19.5H19"
+        android:pathData="M12,4.5V14.7M8,10.7L12,14.7L16,10.7M5,15.2V17.8A2.2,2.2 0 0,0 7.2,20H16.8A2.2,2.2 0 0,0 19,17.8V15.2"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"

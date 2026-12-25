@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The chevron icon: MDM's own 24-unit grid with 2-unit round strokes, as the app's icons
-     (crates/app/src/phone.rs, Ico). Tinted where it is used; mirrored in RTL. -->
+<!-- The chevron icon: MDM's own 24-unit grid, outline-first 2-unit round strokes.
+     Tinted where it is used; mirrored in RTL. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,7 +8,7 @@
     android:viewportHeight="24"
     android:autoMirrored="true">
     <path
-        android:pathData="M9,6L15,12L9,18"
+        android:pathData="M8.75,5.75L15.25,12L8.75,18.25"
         android:fillColor="#00000000"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
