@@ -1005,3 +1005,192 @@ fun SettingsHelpersPreview() {
 fun SettingsAboutPreview() {
     MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About) }
 }
+
+@PreviewTest
+@Preview(name = "Queue page", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuePagePreview() {
+    MdmTheme(dark = false) {
+        MdmQueuesScreen(
+            queues =
+                listOf(
+                    MdmQueue(
+                        "Main download queue",
+                        running = true,
+                        count = 3,
+                        items =
+                            listOf(
+                                "sintel-4k.mp4",
+                                "ubuntu-24.04.2-desktop-amd64.iso",
+                                "debian-12.5.0-amd64-netinst.iso",
+                            ),
+                        builtin = true,
+                        progress = 0.62f,
+                        speed = 4_400_000L,
+                        stateLine = "Downloading 2 files",
+                    )
+                ),
+            initialOpenQueue = "Main download queue",
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Videos", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsVideosPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Videos,
+            settings = JSONObject().put("video_chapters", true).put("video_sound_language", "es"),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Grabber", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsGrabberPreview() {
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Grabber,
+            settings = JSONObject().put("grabber_check", true).put("grabber_depth", 2).put("grabber_types", "mp4, mkv"),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Browser", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsBrowserPreview() {
+    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.Browser) }
+}
+
+@PreviewTest
+@Preview(name = "Settings Notifications", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsNotificationsPreview() {
+    MdmTheme(dark = true) { MdmSettingsScreen(startSection = MdmSettingsSection.Notifications) }
+}
+
+@PreviewTest
+@Preview(name = "Settings Proxy", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsProxyPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Proxy,
+            settings =
+                JSONObject()
+                    .put("proxy_mode", 3)
+                    .put("proxy_kind", "http")
+                    .put("proxy_host", "proxy.example.com")
+                    .put("proxy_port", "8080")
+                    .put("proxy_http", true),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Logins", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsLoginsPreview() {
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Logins,
+            settings =
+                JSONObject()
+                    .put(
+                        "site_logins",
+                        JSONArray()
+                            .put(JSONArray().put("example.com").put("user@example.com").put("secret"))
+                            .put(JSONArray().put("files.example.org").put("alice").put("")),
+                    ),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Accounts", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsAccountsPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Accounts,
+            settings =
+                JSONObject()
+                    .put(
+                        "debrid_accounts",
+                        JSONArray()
+                            .put(
+                                JSONObject()
+                                    .put("service", "Real-Debrid")
+                                    .put("user", "alice")
+                                    .put("state", "Connected")
+                                    .put("enabled", true),
+                            )
+                            .put(
+                                JSONObject()
+                                    .put("service", "TorBox")
+                                    .put("user", "")
+                                    .put("state", "Not signed in")
+                                    .put("enabled", false),
+                            ),
+                    ),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Site rules", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsSiteRulesPreview() {
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.SiteRules,
+            settings =
+                JSONObject()
+                    .put(
+                        "site_rules",
+                        JSONArray()
+                            .put(
+                                JSONObject()
+                                    .put("site", "example.com")
+                                    .put("user_agent", "Mozilla/5.0")
+                                    .put("browser_like", true)
+                                    .put("headers", JSONArray().put(JSONArray().put("Accept-Language").put("es"))),
+                            ),
+                    ),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Certs", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsCertsPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Certs,
+            settings =
+                JSONObject()
+                    .put(
+                        "allowed_certs",
+                        JSONArray()
+                            .put(
+                                JSONObject()
+                                    .put("host", "self-signed.example")
+                                    .put("port", 443)
+                                    .put("problem", "Self-signed certificate"),
+                            ),
+                    ),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Transfer", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsTransferPreview() {
+    MdmTheme(dark = true) { MdmSettingsScreen(startSection = MdmSettingsSection.Transfer) }
+}

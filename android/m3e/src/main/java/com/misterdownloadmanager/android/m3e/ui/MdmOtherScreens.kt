@@ -191,10 +191,11 @@ fun MdmQueuesScreen(
     exactAlarmsAllowed: Boolean = true,
     onAllowExactAlarms: () -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
+    initialOpenQueue: String? = null,
 ) {
     var showNewQueue by remember { mutableStateOf(false) }
     var newQueueName by remember { mutableStateOf("") }
-    var openName by rememberSaveable { mutableStateOf<String?>(null) }
+    var openName by rememberSaveable { mutableStateOf(initialOpenQueue) }
     var deleteAsk by remember { mutableStateOf<MdmQueue?>(null) }
     fun openNewQueue() {
         newQueueName = ""
