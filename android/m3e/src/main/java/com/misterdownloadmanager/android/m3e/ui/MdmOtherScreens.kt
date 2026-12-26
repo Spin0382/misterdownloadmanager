@@ -355,7 +355,7 @@ fun MdmQueuesScreen(
 @Composable
 private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
     MdmEmptyState(
-        icon = R.drawable.glyph_queues,
+        icon = R.drawable.glyph_queues_filled,
         title = tr("No queues yet"),
         subtitle = tr("Add a link or create a queue to organize your downloads."),
         buttonLabel = tr("New queue"),
@@ -551,7 +551,7 @@ private fun QueueCard(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    painterResource(R.drawable.glyph_queues),
+                    painterResource(R.drawable.glyph_queues_filled),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )

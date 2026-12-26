@@ -1,9 +1,29 @@
 package com.misterdownloadmanager.android.m3e
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.tools.screenshot.PreviewTest
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
@@ -771,4 +791,120 @@ fun SettingsDownloadsDarkPreview() {
             )
         }
     }
+}
+
+private val GLYPH_GALLERY =
+    listOf(
+        "add" to R.drawable.glyph_add,
+        "back" to R.drawable.glyph_back,
+        "check" to R.drawable.glyph_check,
+        "check_filled" to R.drawable.glyph_check_filled,
+        "chevron" to R.drawable.glyph_chevron,
+        "clock" to R.drawable.glyph_clock,
+        "clock_filled" to R.drawable.glyph_clock_filled,
+        "close" to R.drawable.glyph_close,
+        "download" to R.drawable.glyph_download,
+        "download_filled" to R.drawable.glyph_download_filled,
+        "folder" to R.drawable.glyph_folder,
+        "globe" to R.drawable.glyph_globe,
+        "globe_filled" to R.drawable.glyph_globe_filled,
+        "home" to R.drawable.glyph_home,
+        "home_filled" to R.drawable.glyph_home_filled,
+        "info" to R.drawable.glyph_info,
+        "more" to R.drawable.glyph_more,
+        "open" to R.drawable.glyph_open,
+        "pause" to R.drawable.glyph_pause,
+        "play" to R.drawable.glyph_play,
+        "queues" to R.drawable.glyph_queues,
+        "queues_filled" to R.drawable.glyph_queues_filled,
+        "retry" to R.drawable.glyph_retry,
+        "search" to R.drawable.glyph_search,
+        "share" to R.drawable.glyph_share,
+        "sliders" to R.drawable.glyph_sliders,
+        "sliders_filled" to R.drawable.glyph_sliders_filled,
+        "sort" to R.drawable.glyph_sort,
+        "sun" to R.drawable.glyph_sun,
+        "trash" to R.drawable.glyph_trash,
+        "video" to R.drawable.glyph_video,
+        "video_filled" to R.drawable.glyph_video_filled,
+        "warn" to R.drawable.glyph_warn,
+        "warn_filled" to R.drawable.glyph_warn_filled,
+        "wifi" to R.drawable.glyph_wifi,
+        "settings_about" to R.drawable.glyph_settings_about,
+        "settings_accounts" to R.drawable.glyph_settings_accounts,
+        "settings_appearance" to R.drawable.glyph_settings_appearance,
+        "settings_archives" to R.drawable.glyph_settings_archives,
+        "settings_browser" to R.drawable.glyph_settings_browser,
+        "settings_certs" to R.drawable.glyph_settings_certs,
+        "settings_connection" to R.drawable.glyph_settings_connection,
+        "settings_downloads" to R.drawable.glyph_settings_downloads,
+        "settings_general" to R.drawable.glyph_settings_general,
+        "settings_grabber" to R.drawable.glyph_settings_grabber,
+        "settings_helpers" to R.drawable.glyph_settings_helpers,
+        "settings_language" to R.drawable.glyph_settings_language,
+        "settings_logins" to R.drawable.glyph_settings_logins,
+        "settings_notifications" to R.drawable.glyph_settings_notifications,
+        "settings_proxy" to R.drawable.glyph_settings_proxy,
+        "settings_site_rules" to R.drawable.glyph_settings_site_rules,
+        "settings_torrents" to R.drawable.glyph_settings_torrents,
+        "settings_transfer" to R.drawable.glyph_settings_transfer,
+        "settings_videos" to R.drawable.glyph_settings_videos,
+    )
+
+@Composable
+private fun GlyphGallery() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxSize().background(colors.surface).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GLYPH_GALLERY.chunked(5).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (name, res) ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(44.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurface,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painterResource(res),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            name.removePrefix("settings_"),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Glyphs light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun GlyphsLightPreview() {
+    MdmTheme(dark = false) { GlyphGallery() }
+}
+
+@PreviewTest
+@Preview(name = "Glyphs dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun GlyphsDarkPreview() {
+    MdmTheme(dark = true) { GlyphGallery() }
 }

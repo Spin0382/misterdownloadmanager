@@ -248,7 +248,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
 @Composable
 private fun IdleCard(onAddLink: () -> Unit) {
     MdmEmptyState(
-        icon = R.drawable.glyph_check,
+        icon = R.drawable.glyph_check_filled,
         title = tr("Everything is downloaded"),
         subtitle = tr("Add a link to start another download."),
         buttonLabel = tr("Add link"),
@@ -263,21 +263,21 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
     val rows =
         listOf(
             MdmCount(
-                R.drawable.glyph_clock,
+                R.drawable.glyph_clock_filled,
                 tr("Unfinished"),
                 state.unfinished,
                 colors.tertiary,
                 MaterialShapes.Cookie9Sided,
             ),
             MdmCount(
-                R.drawable.glyph_check,
+                R.drawable.glyph_check_filled,
                 tr("Finished"),
                 state.finished,
                 colors.primary,
                 MaterialShapes.Clover4Leaf,
             ),
             MdmCount(
-                R.drawable.glyph_warn,
+                R.drawable.glyph_warn_filled,
                 tr("Failed"),
                 state.failed,
                 colors.error,

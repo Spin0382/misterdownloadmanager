@@ -8,11 +8,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,28 +48,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.misterdownloadmanager.android.m3e.R
 
 /** MDM's five destinations, all equal in the floating navigation bar. */
-enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val source: String) {
-    Home(R.string.nav_home, R.drawable.glyph_home, "Home"),
-    Downloads(R.string.nav_downloads, R.drawable.glyph_download, "Downloads"),
-    Browser(R.string.nav_browser, R.drawable.glyph_globe, "Browser"),
-    Queues(R.string.nav_queues, R.drawable.glyph_queues, "Queues"),
-    Settings(R.string.nav_settings, R.drawable.glyph_sliders, "Settings"),
+enum class MdmTab(
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    @DrawableRes val selectedIcon: Int,
+    val source: String,
+) {
+    Home(R.string.nav_home, R.drawable.glyph_home, R.drawable.glyph_home_filled, "Home"),
+    Downloads(
+        R.string.nav_downloads,
+        R.drawable.glyph_download,
+        R.drawable.glyph_download_filled,
+        "Downloads",
+    ),
+    Browser(R.string.nav_browser, R.drawable.glyph_globe, R.drawable.glyph_globe_filled, "Browser"),
+    Queues(R.string.nav_queues, R.drawable.glyph_queues, R.drawable.glyph_queues_filled, "Queues"),
+    Settings(
+        R.string.nav_settings,
+        R.drawable.glyph_sliders,
+        R.drawable.glyph_sliders_filled,
+        "Settings",
+    ),
 }
 
 /**
@@ -280,13 +286,13 @@ private fun MdmNavRail(
                 val label = tr(item.source)
                 val container by
                     animateColorAsState(
-                        targetValue = if (on) colors.primaryContainer else Color.Transparent,
+                        targetValue = if (on) colors.primary else Color.Transparent,
                         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         label = "railItemContainer",
                     )
                 val content by
                     animateColorAsState(
-                        targetValue = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        targetValue = if (on) colors.onPrimary else colors.onSurfaceVariant,
                         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         label = "railItemContent",
                     )
@@ -311,7 +317,7 @@ private fun MdmNavRail(
                         contentColor = content,
                     ) {
                         Icon(
-                            painterResource(item.icon),
+                            painterResource(if (on) item.selectedIcon else item.icon),
                             contentDescription = null,
                             modifier = Modifier
                                 .padding(8.dp)
@@ -354,18 +360,9 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
     }
 }
 
-/** One shared caption style so every destination label is the same size. */
-@Composable
-private fun mdmNavLabelStyle(): TextStyle =
-    MaterialTheme.typography.labelSmall.copy(
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.sp,
-    )
-
 /**
  * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step with a hairline,
- * a strong selected pill, and one shared label line so icons never jump between destinations.
+ * and a bright selected pill holding the filled icon while the other destinations stay outline.
  */
 @Composable
 fun MdmFloatingNavBar(
@@ -373,80 +370,26 @@ fun MdmFloatingNavBar(
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val labelStyle = mdmNavLabelStyle()
-    val labels = MdmTab.entries.associateWith { tr(it.source) }
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val dockPadding = 6.dp
-    val labelLineHeight = with(density) { labelStyle.lineHeight.toDp() }.coerceAtLeast(12.dp)
-    val barHeight = (24.dp + 2.dp + labelLineHeight + 24.dp).coerceAtLeast(64.dp)
-    BoxWithConstraints(modifier = modifier) {
-        val innerWidth = (maxWidth - dockPadding * 2).coerceAtLeast(0.dp)
-        val cellWidth = innerWidth / MdmTab.entries.size
-        val labelWidths =
-            labels.mapValues { (_, label) ->
-                with(density) {
-                    measurer
-                        .measure(
-                            text = label,
-                            style = labelStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        .size.width
-                        .toDp()
-                }
-            }
-        // Equal cells when every label fits. When they cannot (large font scale or long labels),
-        // only the active label is drawn and its cell grows enough to keep that label readable.
-        val allLabelsFit = labelWidths.values.all { it <= (cellWidth - 6.dp).coerceAtLeast(0.dp) }
-        val idleCount = (MdmTab.entries.size - 1).coerceAtLeast(1)
-        val activeWidth =
-            if (allLabelsFit) {
-                cellWidth
-            } else {
-                val maxActive = (innerWidth - 48.dp * idleCount).coerceAtLeast(48.dp)
-                (labelWidths.getValue(selected) + 12.dp).coerceAtLeast(48.dp).coerceAtMost(maxActive)
-            }
-        val idleWidth =
-            if (allLabelsFit) {
-                cellWidth
-            } else {
-                ((innerWidth - activeWidth) / idleCount).coerceAtLeast(48.dp)
-            }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 0.dp,
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(64.dp).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .height(barHeight)
-                        .padding(dockPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                MdmTab.entries.forEach { item ->
-                    val itemWidth = if (item == selected) activeWidth else idleWidth
-                    Box(
-                        modifier = Modifier.width(itemWidth).fillMaxHeight(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MdmFloatingNavItem(
-                            item = item,
-                            label = labels.getValue(item),
-                            labelStyle = labelStyle,
-                            showLabel = allLabelsFit || item == selected,
-                            labelLineHeight = labelLineHeight,
-                            selected = item == selected,
-                            onClick = { onTab(item) },
-                        )
-                    }
-                }
+            MdmTab.entries.forEach { item ->
+                MdmFloatingNavItem(
+                    item = item,
+                    label = tr(item.source),
+                    selected = item == selected,
+                    onClick = { onTab(item) },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
             }
         }
     }
@@ -457,48 +400,44 @@ fun MdmFloatingNavBar(
 private fun MdmFloatingNavItem(
     item: MdmTab,
     label: String,
-    labelStyle: TextStyle,
-    showLabel: Boolean,
-    labelLineHeight: Dp,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val container by
         animateColorAsState(
-            targetValue = if (selected) colors.primaryContainer else Color.Transparent,
+            targetValue = if (selected) colors.primary else Color.Transparent,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "navItemContainer",
         )
     val content by
         animateColorAsState(
-            targetValue = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "navItemContent",
         )
     val iconScale by
         animateFloatAsState(
-            targetValue = if (selected) 1.12f else 1f,
+            targetValue = if (selected) 1.08f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "navItemIconScale",
         )
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.padding(horizontal = 2.dp),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
     ) {
-        Column(
+        Box(
             modifier =
                 Modifier.fillMaxSize()
                     .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .semantics { contentDescription = label }
-                    .padding(horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                    .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(item.icon),
+                painterResource(if (selected) item.selectedIcon else item.icon),
                 contentDescription = null,
                 modifier = Modifier
                     .size(24.dp)
@@ -507,27 +446,9 @@ private fun MdmFloatingNavItem(
                         scaleY = iconScale
                     },
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Box(
-                modifier = Modifier.fillMaxWidth().height(labelLineHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (showLabel) {
-                    Text(
-                        label,
-                        style = labelStyle,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-                    )
-                }
-            }
         }
     }
 }
-
 
 /** A compact pill search field for the top app bar. */
 @Composable

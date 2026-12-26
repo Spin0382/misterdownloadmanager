@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Globe, filled for the selected navigation destination. Tinted where used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3.5 A8.5,8.5 0 1 0 12,20.5 A8.5,8.5 0 1 0 12,3.5 Z M8.217,11.2 A3.8,8.5 0 0 1 15.783,11.2 H14.389 A2.4,8.5 0 0 0 9.611,11.2 Z M8.217,12.8 A3.8,8.5 0 0 0 15.783,12.8 H14.389 A2.4,8.5 0 0 1 9.611,12.8 Z M3.5,11.2 H20.5 V12.8 H3.5 Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
+</vector>

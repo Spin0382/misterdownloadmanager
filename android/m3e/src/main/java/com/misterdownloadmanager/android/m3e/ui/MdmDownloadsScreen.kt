@@ -334,7 +334,7 @@ fun MdmDownloadsScreen(
                 Spacer(Modifier.height(4.dp))
                 if (items.isEmpty()) {
                     MdmEmptyState(
-                        icon = R.drawable.glyph_download,
+                        icon = R.drawable.glyph_download_filled,
                         title = tr("No downloads yet"),
                         subtitle = tr("Add a link or share one to start downloading."),
                         buttonLabel = tr("Add link"),
@@ -907,11 +907,11 @@ private fun DownloadRow(
         }
     val icon =
         when {
-            item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn
-            item.status == MdmDownloadStatus.Done -> R.drawable.glyph_check
-            selected -> R.drawable.glyph_check
-            item.kind == "video" -> R.drawable.glyph_video
-            else -> R.drawable.glyph_download
+            item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn_filled
+            item.status == MdmDownloadStatus.Done -> R.drawable.glyph_check_filled
+            selected -> R.drawable.glyph_check_filled
+            item.kind == "video" -> R.drawable.glyph_video_filled
+            else -> R.drawable.glyph_download_filled
         }
     val badgePolygon =
         remember(item.status) {

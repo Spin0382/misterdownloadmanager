@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Language: stacked translation cards with an A and text lines. Tinted where used. -->
+<!-- Language: two overlapping cards, front with an A and back with a 文 mark. Tinted where used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M7,6V5.2C7,4.5 7.5,4 8.2,4H19.3C20,4 20.5,4.5 20.5,5.2V13.8C20.5,14.5 20,15 19.3,15H18.5M4.5,7H16.5C17.3,7 18,7.7 18,8.5V18.5C18,19.3 17.3,20 16.5,20H4.5C3.7,20 3,19.3 3,18.5V8.5C3,7.7 3.7,7 4.5,7ZM6.2,17.4L8.3,11.3L10.4,17.4M7,15.3H9.6M12.4,12.1H15.4M12.4,15.1H14.7"
-        android:fillColor="#00000000"
+        android:pathData="M12.1,3.5 H17.9 A2.6,2.6 0 0 1 20.5,6.1 V12.9 A2.6,2.6 0 0 1 17.9,15.5 H12.1 A2.6,2.6 0 0 1 9.5,12.9 V6.1 A2.6,2.6 0 0 1 12.1,3.5 Z M2.9,7.9 H15.1 V21.1 H2.9 Z M6.1,8.5 H11.9 A2.6,2.6 0 0 1 14.5,11.1 V17.9 A2.6,2.6 0 0 1 11.9,20.5 H6.1 A2.6,2.6 0 0 1 3.5,17.9 V11.1 A2.6,2.6 0 0 1 6.1,8.5 Z M8.1,11.0 H9.9 L11.8,17.8 H10.3 L10.0,16.0 H8.0 L7.7,17.8 H6.2 Z M9.0,12.9 L9.52,14.8 H8.48 Z M15.4,5.2 H19.8 V6.4 H15.4 Z M16.46,7.92 H18.74 L19.58,8.76 L19.58,11.04 L18.74,11.88 H16.46 L15.62,11.04 V8.76 Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
         android:strokeColor="#FF000000"
-        android:strokeWidth="2"
+        android:strokeWidth="0.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

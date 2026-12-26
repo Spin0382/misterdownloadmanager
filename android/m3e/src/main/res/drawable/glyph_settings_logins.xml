@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings section icon: 24-unit outline grid, 2-unit round strokes. Tinted where it is used. -->
+<!-- Site logins: solid key with a ring head and two teeth. Tinted where used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M11.7,12A3.7,3.7 0 1,0 4.3,12A3.7,3.7 0 1,0 11.7,12M11.7,12H20M15.7,12V15.5M18.8,12V14.4"
-        android:fillColor="#00000000"
+        android:pathData="M7.5,12 m-4.2,0 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0 M7.5,12 m-1.7,0 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
+    <path
+        android:pathData="M11.5,10.6 H19.2 A1.4,1.4 0 0 1 19.2,13.4 H11.5 Z M14.6,13 H16.4 V16.2 A0.9,0.9 0 0 1 14.6,16.2 Z M17.6,13 H19.4 V15.2 A0.9,0.9 0 0 1 17.6,15.2 Z"
+        android:fillColor="#FF000000"
         android:strokeColor="#FF000000"
-        android:strokeWidth="2"
+        android:strokeWidth="0.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
