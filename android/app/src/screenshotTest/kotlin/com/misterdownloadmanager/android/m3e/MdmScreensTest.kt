@@ -46,6 +46,13 @@ private const val BREAKPOINT_MOBILE_HEIGHT = 800
 
 private fun sampleHome(): MdmHomeState = MdmHomeState()
 
+private fun sampleCategories(): JSONArray =
+    JSONArray()
+        .put(JSONObject().put("key", "General").put("name", "General").put("folder", "Download/MisterDownloadManager").put("types", ""))
+        .put(JSONObject().put("key", "Videos").put("name", "Videos").put("folder", "Download/Videos").put("types", "mp4 mkv avi"))
+        .put(JSONObject().put("key", "Music").put("name", "Music").put("folder", "Download/Music").put("types", "mp3 flac ogg"))
+        .put(JSONObject().put("key", "Programs").put("name", "Programs").put("folder", "Download/Programs").put("types", "apk exe msi"))
+
 private fun sampleDownloads(): List<MdmDownload> =
     listOf(
         MdmDownload(
@@ -639,7 +646,8 @@ fun SettingsDownloadsPreview() {
     MdmTheme(dark = false) {
         MdmSettingsScreen(
             startSection = MdmSettingsSection.Downloads,
-            settings = JSONObject().put("retry_failed", 0).put("mark_downloads", true),
+            settings = JSONObject().put("one_folder", false),
+            categories = sampleCategories(),
         )
     }
 }
@@ -667,7 +675,16 @@ fun SettingsSpanishPreview() {
 @Composable
 fun SettingsGeneralPreview() {
     SpanishStrings {
-        MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.General) }
+        MdmTheme(dark = false) {
+            MdmSettingsScreen(
+                startSection = MdmSettingsSection.General,
+                settings =
+                    JSONObject()
+                        .put("clipboard_autostart", true)
+                        .put("confirm_delete", true)
+                        .put("regional", JSONObject().put("custom", true).put("order", "dmy").put("clock24", true).put("week_start", 1)),
+            )
+        }
     }
 }
 
@@ -785,7 +802,8 @@ fun SettingsDownloadsDarkPreview() {
         MdmTheme(dark = true) {
             MdmSettingsScreen(
                 startSection = MdmSettingsSection.Downloads,
-                settings = JSONObject().put("retry_failed", 3).put("mark_downloads", true),
+                settings = JSONObject().put("one_folder", true),
+                categories = sampleCategories(),
             )
         }
     }
@@ -971,31 +989,6 @@ fun SettingsLanguagePreview() {
             )
     MdmTheme(dark = false) {
         MdmSettingsScreen(startSection = MdmSettingsSection.Language, languages = languages)
-    }
-}
-
-@PreviewTest
-@Preview(name = "Settings Helpers", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
-@Composable
-fun SettingsHelpersPreview() {
-    val helpers =
-        JSONObject()
-            .put("dir", "/data/user/0/com.misterdownloadmanager.android.debug/files/helpers")
-            .put(
-                "tools",
-                JSONArray()
-                    .put(
-                        JSONObject()
-                            .put("id", "yt-dlp")
-                            .put("installed", true)
-                            .put("version", "2026.12.01")
-                            .put("can_install", true),
-                    )
-                    .put(JSONObject().put("id", "ffmpeg").put("installed", false).put("can_install", true))
-                    .put(JSONObject().put("id", "gallery-dl").put("installed", false).put("can_install", false)),
-            )
-    MdmTheme(dark = true) {
-        MdmSettingsScreen(startSection = MdmSettingsSection.Helpers, helpers = helpers)
     }
 }
 

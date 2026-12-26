@@ -12319,7 +12319,25 @@ impl App {
             };
             let raw = cmd.url.as_deref().unwrap_or_default();
             let mut json = serde_json::to_value(&self.settings).unwrap_or(serde_json::Value::Null);
-            let Some(slot) = json.get_mut(key) else {
+            // A dotted key reaches a nested setting (`regional.custom`), as the phone's
+            // Settings pages write the dates and times.
+            fn slot_mut<'a>(
+                value: &'a mut serde_json::Value,
+                parts: &[&str],
+            ) -> Option<&'a mut serde_json::Value> {
+                match parts.split_first() {
+                    None => Some(value),
+                    Some((first, rest)) => match value {
+                        serde_json::Value::Object(map) => match map.get_mut(*first) {
+                            Some(next) => slot_mut(next, rest),
+                            None => None,
+                        },
+                        _ => None,
+                    },
+                }
+            }
+            let parts: Vec<&str> = key.split('.').collect();
+            let Some(slot) = slot_mut(&mut json, &parts) else {
                 return line(&ErrorAnswer {
                     error: format!("unknown setting: {key}"),
                     code: Some("unknown-setting".into()),

@@ -77,6 +77,7 @@ private data class MdmCount(
     val value: Int,
     val accent: Color,
     val shape: RoundedPolygon,
+    val alt: RoundedPolygon,
 )
 
 /** Splits "12.4 MB/s" into the figure and its unit, so the numeral can carry the size. */
@@ -273,6 +274,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 state.unfinished,
                 colors.tertiary,
                 MaterialShapes.Cookie9Sided,
+                MaterialShapes.Cookie12Sided,
             ),
             MdmCount(
                 R.drawable.glyph_check_filled,
@@ -280,6 +282,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 state.finished,
                 colors.primary,
                 MaterialShapes.Clover4Leaf,
+                MaterialShapes.Cookie4Sided,
             ),
             MdmCount(
                 R.drawable.glyph_warn_filled,
@@ -287,6 +290,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 state.failed,
                 colors.error,
                 MaterialShapes.Cookie6Sided,
+                MaterialShapes.Cookie9Sided,
             ),
         )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -301,7 +305,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 shape = shape,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape)
+                StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape, alt = row.alt)
                 Text(
                     row.label,
                     style = MaterialTheme.typography.titleMedium,
@@ -319,11 +323,12 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolygon) {
+private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolygon, alt: RoundedPolygon) {
     val colors = MaterialTheme.colorScheme
+    val shape = rememberCyclingMorphShape(remember(polygon, alt) { listOf(polygon, alt) })
     Surface(
         modifier = Modifier.size(38.dp),
-        shape = polygon.toShape(),
+        shape = shape,
         color = colors.surfaceContainerHighest,
         contentColor = tint,
     ) {

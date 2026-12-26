@@ -20,8 +20,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
@@ -30,20 +45,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.toShape
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,9 +87,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -82,6 +112,8 @@ import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmStrings
 import com.misterdownloadmanager.android.m3e.ui.tr
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
+import com.misterdownloadmanager.android.m3e.ui.rememberCyclingMorphShape
+import com.misterdownloadmanager.android.m3e.ui.mdmFileTypeIcon
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -171,7 +203,6 @@ class M3eActivity : ComponentActivity() {
     private val videoRequest = mutableStateOf<JSONObject?>(null)
     private val checksumItem = mutableStateOf<MdmDownload?>(null)
     private val categoriesRaw = mutableStateOf<String?>(null)
-    private val helpersRaw = mutableStateOf<String?>(null)
     private val languagesRaw = mutableStateOf<String?>(null)
     private val accountStatus = mutableStateOf<JSONObject?>(null)
     private val crashReport = mutableStateOf<String?>(null)
@@ -180,6 +211,7 @@ class M3eActivity : ComponentActivity() {
     private val showWelcome = mutableStateOf(false)
     private val trashIds = mutableStateOf<List<Int>?>(null)
     private val trashFiles = mutableStateOf(false)
+    private val trashName = mutableStateOf<String?>(null)
     private val offline = mutableStateOf(false)
     private val notifOff = mutableStateOf(false)
     private val noticeDismissed = mutableStateOf(false)
@@ -470,8 +502,6 @@ class M3eActivity : ComponentActivity() {
                     main.post { categoriesRaw.value = cj }
                     val lj = UiEngine.ask("""{"query":"ui_languages"}""")
                     main.post { languagesRaw.value = lj }
-                    val hj = UiEngine.ask("""{"query":"ui_helpers"}""")
-                    main.post { helpersRaw.value = hj }
                     val ac = UiEngine.ask("""{"query":"ui_account_signin"}""")
                     val ao = runCatching { JSONObject(ac) }.getOrNull()
                     main.post { accountStatus.value = ao }
@@ -692,18 +722,6 @@ class M3eActivity : ComponentActivity() {
         return m.value.trimEnd('.', ',', ';', ')', ']')
     }
 
-    private fun pasteFromClipboard() {
-        val cm = getSystemService(ClipboardManager::class.java)
-        val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        val link = linkFromText(text)
-        if (link == null) {
-            Toast.makeText(this, "No link in the clipboard", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val why = addLink(link)
-        if (why != null) Toast.makeText(this, why, Toast.LENGTH_LONG).show() else refreshNow()
-    }
-
     private fun importLinks(uri: Uri) {
         commands.execute {
             val text = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
@@ -734,6 +752,7 @@ class M3eActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     private fun M3eContent(
         amoled: Boolean,
@@ -774,6 +793,17 @@ class M3eActivity : ComponentActivity() {
             addPrefill = ""
             val left = pendingLinks.value
             if (left.isNotEmpty()) pendingLinks.value = left.drop(1)
+        }
+
+        fun addFromClipboard() {
+            val cm = getSystemService(ClipboardManager::class.java)
+            val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@M3eActivity)?.toString().orEmpty()
+            val link = linkFromText(text)
+            if (link == null) {
+                Toast.makeText(this@M3eActivity, tr("The clipboard does not hold a valid download link."), Toast.LENGTH_SHORT).show()
+            } else {
+                openAdd(link)
+            }
         }
 
         LaunchedEffect(pendingLinks.value) {
@@ -860,6 +890,7 @@ class M3eActivity : ComponentActivity() {
                 )
                 trashFiles.value = files
                 trashIds.value = ids
+                trashName.value = ui.downloads.firstOrNull { it.id == ids.firstOrNull() }?.name
                 refreshNow()
                 return
             }
@@ -892,14 +923,37 @@ class M3eActivity : ComponentActivity() {
                     }
                 else -> null
             }
-        when (tab) {
+        fun finishTrash(undo: Boolean) {
+            command(JSONObject().put("action", if (undo) "undo_delete" else "finalize_delete").toString())
+            trashIds.value = null
+            refreshNow()
+        }
+        val trash = trashIds.value
+        var lastTrash by remember { mutableStateOf<List<Int>?>(null) }
+        LaunchedEffect(trash) {
+            if (trash != null) {
+                lastTrash = trash
+                delay(6000)
+                if (trashIds.value == trash) finishTrash(false)
+            }
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = {
+                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) togetherWith
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+            },
+            label = "tab",
+        ) { currentTab ->
+            when (currentTab) {
             MdmTab.Home ->
                 MdmHomeScreen(
                     notice = notice,
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
-                    onAddClipboard = { pasteFromClipboard() },
+                    onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatch = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
@@ -915,7 +969,7 @@ class M3eActivity : ComponentActivity() {
                     selectedFilter = filter,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
-                    onAddClipboard = { pasteFromClipboard() },
+                    onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatchDownload = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
@@ -963,7 +1017,7 @@ class M3eActivity : ComponentActivity() {
                     queues = queues,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
-                    onAddClipboard = { pasteFromClipboard() },
+                    onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatchDownload = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
@@ -1016,11 +1070,7 @@ class M3eActivity : ComponentActivity() {
                     categories = runCatching { JSONArray(categoriesRaw.value ?: "[]") }.getOrDefault(JSONArray()),
                     languages = runCatching { JSONObject(languagesRaw.value ?: "{}") }.getOrDefault(JSONObject()),
                     accountStatus = accountStatus.value,
-                    helpers = runCatching { JSONObject(helpersRaw.value ?: "{}") }.getOrDefault(JSONObject()),
-                    onHelperInstall = { id ->
-                        command(JSONObject().put("action", "helper_install").put("url", id).toString())
-                        refreshNow()
-                    },
+                    notificationsOn = !notifOff.value,
                     onCategorySave = { patch ->
                         command(JSONObject().put("action", "category_save").put("url", patch).toString())
                         refreshNow()
@@ -1047,13 +1097,52 @@ class M3eActivity : ComponentActivity() {
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
-                    onAddClipboard = { pasteFromClipboard() },
+                    onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onBatch = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
                     onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
+            }
+        }
+            AnimatedVisibility(
+                visible = trash != null,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            ) {
+                val snackColors = MaterialTheme.colorScheme
+                val shown = trash ?: lastTrash
+                val name = trashName.value
+                Snackbar(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = snackColors.inverseSurface,
+                    contentColor = snackColors.inverseOnSurface,
+                    action = {
+                        TextButton(onClick = { finishTrash(true) }) {
+                            Text(tr("Undo"), color = snackColors.inversePrimary)
+                        }
+                    },
+                ) {
+                    Text(
+                        when {
+                            shown == null -> ""
+                            shown.size == 1 && !name.isNullOrBlank() ->
+                                tr(if (trashFiles.value) "Deleted \"{name}\" and its file" else "Removed \"{name}\"")
+                                    .replace("{name}", name)
+                            else ->
+                                tr(if (trashFiles.value) "{n} download and its file deleted" else "{n} download removed")
+                                    .replace("{n}", shown.size.toString())
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
 
         if (detailId != null) {
@@ -1141,33 +1230,6 @@ class M3eActivity : ComponentActivity() {
                         if (f.isFile) f.renameTo(File(f.parentFile, "crash-seen.log"))
                     }
                 },
-            )
-        }
-
-        trashIds.value?.let { ids ->
-            fun finishTrash(undo: Boolean) {
-                command(JSONObject().put("action", if (undo) "undo_delete" else "finalize_delete").toString())
-                trashIds.value = null
-                refreshNow()
-            }
-            LaunchedEffect(ids) {
-                kotlinx.coroutines.delay(6000)
-                if (trashIds.value == ids) finishTrash(false)
-            }
-            AlertDialog(
-                onDismissRequest = { finishTrash(false) },
-                title = { Text(if (trashFiles.value) "Deleted" else "Removed") },
-                text = {
-                    Text(
-                        if (ids.size == 1) {
-                            if (trashFiles.value) "1 download and its file deleted." else "1 download removed from the list."
-                        } else {
-                            if (trashFiles.value) "${ids.size} downloads and their files deleted." else "${ids.size} downloads removed from the list."
-                        },
-                    )
-                },
-                confirmButton = { TextButton(onClick = { finishTrash(true) }) { Text(tr("Undo")) } },
-                dismissButton = { TextButton(onClick = { finishTrash(false) }) { Text(tr("Dismiss")) } },
             )
         }
 
@@ -1463,6 +1525,7 @@ class M3eActivity : ComponentActivity() {
                     size = o.optLong("size"),
                     downloaded = o.optLong("downloaded"),
                     speed = o.optLong("speed"),
+                    left = left,
                     added = o.optString("added"),
                     category = o.optString("category"),
                     exists = exists,
@@ -1554,6 +1617,34 @@ class M3eActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun PropRow(label: String, value: String) {
+    if (value.isBlank()) return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun PropGridRow(first: Pair<String, String>, second: Pair<String, String>) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(first, second).forEach { (label, value) ->
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    value.ifBlank { "—" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@Composable
 private fun DownloadPropertiesSheet(
     item: MdmDownload,
     json: JSONObject?,
@@ -1569,56 +1660,74 @@ private fun DownloadPropertiesSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var refreshOpen by remember { mutableStateOf(false) }
     var editOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    val moreRotation by
+        animateFloatAsState(
+            targetValue = if (moreOpen) 90f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "propMore",
+        )
     val j = json
     fun str(key: String): String =
         if (j != null && j.has(key) && !j.isNull(key)) j.optString(key) else ""
     fun num(key: String, fallback: Long): Long =
         if (j != null && j.has(key) && !j.isNull(key)) j.optLong(key, fallback) else fallback
     fun has(key: String): Boolean = j != null && j.has(key) && !j.isNull(key)
-    val rows = ArrayList<Pair<String, String>>()
-    fun add(label: String, value: String) {
-        if (value.isNotBlank()) rows.add(label to value)
-    }
     val size = item.size.takeIf { it > 0 } ?: num("size", 0)
     val downloaded = num("downloaded", item.downloaded)
     val speed = num("rate", item.speed)
     val left = num("time_left", 0)
-    add("Name", str("name").ifEmpty { item.name })
-    add("Status", str("status").ifEmpty { item.status.name })
-    add("Details", item.detail)
-    add("Kind", item.kind ?: "File")
-    add("Category", str("category").ifEmpty { item.category })
-    add("Size", if (size > 0) MdmFormats.bytes(size) else "Unknown")
-    add("Downloaded", if (size > 0) "${MdmFormats.bytes(downloaded)} (${MdmFormats.percent(item.progress)})" else MdmFormats.bytes(downloaded))
-    add("Speed", if (speed > 0) MdmFormats.rate(speed) else "")
-    add("Time left", if (left > 0) fmtTimeLeft(left) else "")
-    add("Average speed", str("average_speed"))
-    add("Time taken", str("time_taken"))
-    add("Saved to", str("path").ifEmpty { item.path })
-    add("Address", str("url").ifEmpty { item.url })
-    add("Referer", str("referer"))
-    add("User-Agent", str("user_agent"))
-    add("Proxy", if (has("proxy") && str("proxy") == "") "Direct" else str("proxy"))
+    val name = str("name").ifEmpty { item.name }
+    val statusText =
+        when (item.status) {
+            MdmDownloadStatus.Active -> tr("Downloading")
+            MdmDownloadStatus.Queued -> tr("Waiting in queue")
+            MdmDownloadStatus.Paused -> tr("Paused")
+            MdmDownloadStatus.Done -> tr("Finished")
+            MdmDownloadStatus.Failed -> tr("Failed")
+        }
+    val infoLine =
+        buildList {
+                if (size > 0) add("${MdmFormats.bytes(downloaded)} / ${MdmFormats.bytes(size)}")
+                if (speed > 0) add(MdmFormats.rate(speed))
+                if (left > 0) add(formatLeft(left))
+            }
+            .joinToString(" · ")
+    val moreRows = ArrayList<Pair<String, String>>()
+    fun addMore(label: String, value: String) {
+        if (value.isNotBlank()) moreRows.add(label to value)
+    }
+    addMore(tr("Kind"), item.kind ?: "File")
+    addMore(tr("Average speed"), str("average_speed"))
+    addMore(tr("Time taken"), str("time_taken"))
+    addMore(tr("Referer"), str("referer"))
+    addMore(tr("User-Agent"), str("user_agent"))
+    addMore(tr("Proxy"), if (has("proxy") && str("proxy") == "") tr("Direct") else str("proxy"))
     val conns = if (j != null && j.has("connections") && !j.isNull("connections")) j.optInt("connections").toString() else ""
-    add("Connections", conns.ifEmpty { num("max_connections", 0).takeIf { it > 0 }?.let { "$it (default)" }.orEmpty() })
-    add("Service", str("service"))
-    if (str("service").isNotBlank()) add("Route", if (j?.optBoolean("direct") == true) "Direct" else "Through account")
-    add("Resumable", if (has("resumable")) if (j?.optBoolean("resumable") == true) "Yes" else "No" else "")
-    add("File exists", when { has("exists") -> if (j?.optBoolean("exists") == true) "Yes" else "No"; item.exists == true -> "Yes"; item.exists == false -> "No"; else -> "" })
-    add("Checksum", str("checksum"))
-    add("Login", str("login"))
-    add("Description", str("description"))
-    add("Page", str("page"))
-    add("Added", str("added").ifEmpty { item.added })
-    add("Finished", str("finished"))
-    add("Move refused", str("move_refused"))
+    addMore(tr("Connections"), conns.ifEmpty { num("max_connections", 0).takeIf { it > 0 }?.let { "$it (default)" }.orEmpty() })
+    addMore(tr("Service"), str("service"))
+    if (str("service").isNotBlank()) addMore(tr("Route"), if (j?.optBoolean("direct") == true) tr("Direct") else tr("Through account"))
+    addMore(tr("Resumable"), if (has("resumable")) if (j?.optBoolean("resumable") == true) tr("Yes") else tr("No") else "")
+    addMore(
+        tr("File exists"),
+        when {
+            has("exists") -> if (j?.optBoolean("exists") == true) tr("Yes") else tr("No")
+            item.exists == true -> tr("Yes")
+            item.exists == false -> tr("No")
+            else -> ""
+        },
+    )
+    addMore(tr("Login"), str("login"))
+    addMore(tr("Description"), str("description"))
+    addMore(tr("Page"), str("page"))
+    addMore(tr("Move refused"), str("move_refused"))
     j?.optJSONArray("headers")?.let { h ->
         val lines = ArrayList<String>()
         for (i in 0 until h.length()) {
             val pair = h.optJSONArray(i) ?: continue
             lines.add("${pair.optString(0)}: ${pair.optString(1)}")
         }
-        add("Headers", lines.joinToString("\n"))
+        addMore(tr("Headers"), lines.joinToString("\n"))
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1627,87 +1736,320 @@ private fun DownloadPropertiesSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Properties"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(painterResource(M3eR.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
-                }
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                rows.forEach { (label, value) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                    }
-                }
-                val live = j?.optJSONArray("connections_live")
-                if (live != null && live.length() > 0) {
-                    Text(tr("Connections"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                    for (i in 0 until live.length()) {
-                        val c = live.optJSONObject(i) ?: continue
-                        Text(
-                            "#${c.optString("id")} · ${c.optString("status")} · ↓ ${MdmFormats.bytes(c.optLong("downloaded"))}" +
-                                if (c.optLong("speed") > 0) " · ${MdmFormats.rate(c.optLong("speed"))}" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color =
+                        when (item.status) {
+                            MdmDownloadStatus.Active -> colors.primaryContainer
+                            MdmDownloadStatus.Failed -> colors.errorContainer
+                            MdmDownloadStatus.Done -> colors.surfaceContainerHigh
+                            else -> colors.secondaryContainer
+                        },
+                    contentColor =
+                        when (item.status) {
+                            MdmDownloadStatus.Active -> colors.onPrimaryContainer
+                            MdmDownloadStatus.Failed -> colors.onErrorContainer
+                            MdmDownloadStatus.Done -> colors.primary
+                            else -> colors.onSecondaryContainer
+                        },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(mdmFileTypeIcon(item)),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
-                val segs = j?.optJSONArray("segments")
-                if (segs != null && segs.length() > 0) {
-                    Text("Segments: ${segs.length()}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    if (segs.length() <= 16) {
-                        for (i in 0 until segs.length()) {
-                            val sg = segs.optJSONObject(i) ?: continue
-                            val startAt = sg.optLong("start")
-                            val cursor = sg.optLong("cursor")
-                            val endAt = sg.optLong("end")
-                            val total = (endAt - startAt).coerceAtLeast(1)
-                            val done = (cursor - startAt).coerceIn(0, total)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(statusText, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painterResource(M3eR.drawable.glyph_close),
+                        contentDescription = tr("Close"),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            if (item.status != MdmDownloadStatus.Done) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.surfaceContainer,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "#${i + 1}: ${MdmFormats.bytes(done)} / ${MdmFormats.bytes(total)}",
-                                style = MaterialTheme.typography.bodySmall,
+                                tr("Download progress"),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                MdmFormats.percent(item.progress),
+                                style = MaterialTheme.typography.titleMedium.mdmTnum(),
+                                color = colors.onSurface,
+                            )
+                        }
+                        LinearWavyProgressIndicator(
+                            progress = { item.progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainerHighest,
+                        )
+                        if (infoLine.isNotBlank()) {
+                            Text(
+                                infoLine,
+                                style = MaterialTheme.typography.bodySmall.mdmTnum(),
                                 color = colors.onSurfaceVariant,
                             )
                         }
                     }
                 }
-                val log = j?.optJSONArray("log")
-                if (log != null && log.length() > 0) {
-                    Text(tr("Event log"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                    for (i in 0 until log.length()) {
-                        val e = log.optJSONArray(i) ?: continue
-                        Text(e.optString(1), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (item.status != MdmDownloadStatus.Done) {
-                    TextButton(onClick = onAction) { Text(if (item.status == MdmDownloadStatus.Active) "Pause" else "Resume") }
+                    FilledTonalButton(
+                        onClick = onAction,
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) {
+                        Icon(
+                            painterResource(if (item.status == MdmDownloadStatus.Active) R.drawable.glyph_pause else R.drawable.glyph_play),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (item.status == MdmDownloadStatus.Active) tr("Pause") else tr("Resume"))
+                    }
                 }
                 if (item.status != MdmDownloadStatus.Active) {
-                    TextButton(onClick = onMoveRename) { Text(tr("Move/Rename")) }
+                    OutlinedButton(
+                        onClick = onMoveRename,
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) {
+                        Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("Move/Rename"))
+                    }
                 }
-                TextButton(onClick = onVerifyChecksum) { Text(tr("Verify checksum")) }
-                TextButton(onClick = { refreshOpen = true }) { Text(tr("New address")) }
-                TextButton(onClick = { editOpen = true }, enabled = j != null) { Text(tr("Edit")) }
+                OutlinedButton(
+                    onClick = onVerifyChecksum,
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Verify checksum"))
+                }
+                OutlinedButton(
+                    onClick = { refreshOpen = true },
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_link), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("New address"))
+                }
+                OutlinedButton(
+                    onClick = { editOpen = true },
+                    enabled = j != null,
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) {
+                    Icon(painterResource(R.drawable.glyph_sliders), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Edit"))
+                }
                 if (str("service").isNotBlank()) {
                     val direct = j?.optBoolean("direct") == true
-                    TextButton(onClick = { onSave(JSONObject().put("direct", !direct)) }) {
-                        Text(if (direct) tr("Through account") else tr("Direct"))
+                    OutlinedButton(
+                        onClick = { onSave(JSONObject().put("direct", !direct)) },
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) { Text(if (direct) tr("Through account") else tr("Direct")) }
+                }
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surfaceContainer,
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(tr("Properties"), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                    PropGridRow(
+                        tr("Size") to if (size > 0) MdmFormats.bytes(size) else tr("Unknown"),
+                        tr("Downloaded") to
+                            if (size > 0) "${MdmFormats.bytes(downloaded)} (${MdmFormats.percent(item.progress)})"
+                            else MdmFormats.bytes(downloaded),
+                    )
+                    PropGridRow(
+                        tr("Category") to str("category").ifEmpty { item.category },
+                        tr("Added") to str("added").ifEmpty { item.added },
+                    )
+                    PropRow(tr("Save to"), str("path").ifEmpty { item.path })
+                    PropRow(tr("Address"), str("url").ifEmpty { item.url })
+                    PropRow(tr("The file's own checksum"), str("checksum"))
+                    PropRow(tr("Finished"), str("finished"))
+                }
+            }
+            Surface(
+                onClick = { moreOpen = !moreOpen },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceContainerHigh,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_info),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        tr("More"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painterResource(R.drawable.glyph_chevron),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = moreRotation },
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = moreOpen,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (moreRows.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = colors.surfaceContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                moreRows.forEach { (label, value) -> PropRow(label, value) }
+                            }
+                        }
+                    }
+                    val live = j?.optJSONArray("connections_live")
+                    if (live != null && live.length() > 0) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = colors.surfaceContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(tr("Connections"), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                                for (i in 0 until live.length()) {
+                                    val c = live.optJSONObject(i) ?: continue
+                                    Text(
+                                        "#${c.optString("id")} · ${c.optString("status")} · ↓ ${MdmFormats.bytes(c.optLong("downloaded"))}" +
+                                            if (c.optLong("speed") > 0) " · ${MdmFormats.rate(c.optLong("speed"))}" else "",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    val segs = j?.optJSONArray("segments")
+                    if (segs != null && segs.length() > 0) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = colors.surfaceContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text("Segments: ${segs.length()}", style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                                if (segs.length() <= 16) {
+                                    for (i in 0 until segs.length()) {
+                                        val sg = segs.optJSONObject(i) ?: continue
+                                        val startAt = sg.optLong("start")
+                                        val cursor = sg.optLong("cursor")
+                                        val endAt = sg.optLong("end")
+                                        val total = (endAt - startAt).coerceAtLeast(1)
+                                        val done = (cursor - startAt).coerceIn(0, total)
+                                        Text(
+                                            "#${i + 1}: ${MdmFormats.bytes(done)} / ${MdmFormats.bytes(total)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val log = j?.optJSONArray("log")
+                    if (log != null && log.length() > 0) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = colors.surfaceContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(tr("Event log"), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                                for (i in 0 until log.length()) {
+                                    val e = log.optJSONArray(i) ?: continue
+                                    Text(e.optString(1), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1876,7 +2218,7 @@ private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddLinkDialog(
     queues: List<String>,
@@ -1897,7 +2239,15 @@ private fun AddLinkDialog(
     var pageFiles by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var duplicate by remember { mutableStateOf<JSONObject?>(null) }
+    var moreOpen by remember { mutableStateOf(false) }
+    val chevronRotation by
+        animateFloatAsState(
+            targetValue = if (moreOpen) 90f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "moreChevron",
+        )
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     fun send(dup: String? = null) {
         val link = url.trim()
@@ -1925,6 +2275,33 @@ private fun AddLinkDialog(
             onDismiss()
         }
     }
+    fun pasteLink() {
+        val cm = context.getSystemService(ClipboardManager::class.java)
+        val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        val link = Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""").find(text)?.value?.trimEnd('.', ',', ';', ')', ']')
+        if (link != null) {
+            url = link
+            error = null
+        }
+    }
+    val fieldColors =
+        TextFieldDefaults.colors(
+            focusedContainerColor = colors.surfaceContainerHigh,
+            unfocusedContainerColor = colors.surfaceContainerHigh,
+            disabledContainerColor = colors.surfaceContainerHigh,
+            errorContainerColor = colors.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
+            cursorColor = colors.primary,
+            focusedTextColor = colors.onSurface,
+            unfocusedTextColor = colors.onSurface,
+            focusedPlaceholderColor = colors.onSurfaceVariant,
+            unfocusedPlaceholderColor = colors.onSurfaceVariant,
+            focusedLeadingIconColor = colors.onSurfaceVariant,
+            unfocusedLeadingIconColor = colors.onSurfaceVariant,
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1935,23 +2312,45 @@ private fun AddLinkDialog(
             modifier =
                 Modifier.fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+                    .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(tr("Add link"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.onSurface,
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_link),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Column(
                     modifier = Modifier.weight(1f),
-                )
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        tr("Add link"),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                    )
+                }
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painterResource(M3eR.drawable.glyph_close),
-                        contentDescription = "Close",
+                        contentDescription = tr("Close"),
                         tint = colors.onSurfaceVariant,
                     )
                 }
@@ -1962,223 +2361,306 @@ private fun AddLinkDialog(
                     url = it
                     if (error != null) error = null
                 },
-                placeholder = { Text("Link") },
+                placeholder = { Text(tr("Paste link")) },
                 leadingIcon = {
                     Icon(
                         painterResource(R.drawable.glyph_link),
                         contentDescription = null,
                     )
                 },
+                trailingIcon = {
+                    TextButton(onClick = { pasteLink() }) { Text(tr("Paste")) }
+                },
                 singleLine = true,
                 isError = error != null,
                 shape = RoundedCornerShape(16.dp),
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedContainerColor = colors.surfaceContainerHigh,
-                        unfocusedContainerColor = colors.surfaceContainerHigh,
-                        disabledContainerColor = colors.surfaceContainerHigh,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        cursorColor = colors.primary,
-                        focusedTextColor = colors.onSurface,
-                        unfocusedTextColor = colors.onSurface,
-                        focusedPlaceholderColor = colors.onSurfaceVariant,
-                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
-                        focusedLeadingIconColor = colors.onSurfaceVariant,
-                        unfocusedLeadingIconColor = colors.onSurfaceVariant,
-                    ),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextField(
-                value = name,
-                onValueChange = { name = it },
-                placeholder = { Text("File name (optional)") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedContainerColor = colors.surfaceContainerHigh,
-                        unfocusedContainerColor = colors.surfaceContainerHigh,
-                        disabledContainerColor = colors.surfaceContainerHigh,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        cursorColor = colors.primary,
-                        focusedTextColor = colors.onSurface,
-                        unfocusedTextColor = colors.onSurface,
-                        focusedPlaceholderColor = colors.onSurfaceVariant,
-                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
-                    ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Surface(
-                onClick = { onPickFolder(dir) { picked -> if (!picked.isNullOrBlank()) dir = picked } },
-                shape = RoundedCornerShape(12.dp),
-                color = colors.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(painterResource(M3eR.drawable.glyph_download), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-                    Text(
-                        dir.ifBlank { tr("Default folder") },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (dir.isBlank()) colors.onSurfaceVariant else colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (categories.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Surface(
-                        onClick = { category = null },
-                        shape = RoundedCornerShape(percent = 50),
-                        color = if (category == null) colors.secondaryContainer else colors.surfaceContainerHigh,
-                    ) {
-                        Text(
-                            tr("By type"),
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        )
-                    }
-                    categories.forEach { (key, label) ->
-                        Surface(
-                            onClick = { category = key },
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (category == key) colors.secondaryContainer else colors.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            )
-                        }
-                    }
-                }
-            }
-            TextField(
-                value = checksum,
-                onValueChange = { checksum = it },
-                placeholder = { Text("Checksum (optional: sha256:…, MD5, CRC32)") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf(false to "Start now", true to "Download later").forEach { (value, label) ->
-                    val selected = later == value
-                    Surface(
-                        onClick = { later = value },
-                        shape = RoundedCornerShape(percent = 50),
-                        color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-                        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                Surface(
-                    onClick = { pageFiles = !pageFiles },
-                    shape = RoundedCornerShape(percent = 50),
-                    color = if (pageFiles) colors.secondaryContainer else colors.surfaceContainerHigh,
-                    contentColor = if (pageFiles) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                ) {
-                    Text(
-                        tr("Add the page's files"),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            if (later && queues.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    queues.forEach { q ->
-                        val selected = (queue ?: queues.first()) == q
-                        Surface(
-                            onClick = { queue = q },
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-                            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                        ) {
-                            Text(
-                                q,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            )
-                        }
-                    }
-                }
-            }
             error?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.error,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
+            }
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = { Text(tr("File name")) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Surface(
+                onClick = { onPickFolder(dir) { picked -> if (!picked.isNullOrBlank()) dir = picked } },
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_folder),
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            tr("Save to"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                        Text(
+                            dir.ifBlank { tr("Default folder") },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (dir.isBlank()) colors.onSurfaceVariant else colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        painterResource(R.drawable.glyph_chevron),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            if (categories.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        tr("Category"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            onClick = { category = null },
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (category == null) colors.secondaryContainer else colors.surfaceContainerHigh,
+                            contentColor = if (category == null) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        ) {
+                            Text(
+                                tr("By type"),
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
+                        categories.forEach { (key, label) ->
+                            Surface(
+                                onClick = { category = key },
+                                shape = RoundedCornerShape(percent = 50),
+                                color = if (category == key) colors.secondaryContainer else colors.surfaceContainerHigh,
+                                contentColor = if (category == key) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Surface(
+                onClick = { moreOpen = !moreOpen },
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.glyph_sliders),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        tr("More options"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painterResource(R.drawable.glyph_chevron),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = chevronRotation },
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = moreOpen,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(false to tr("Start now"), true to tr("Download later")).forEach { (value, label) ->
+                            val selected = later == value
+                            Surface(
+                                onClick = { later = value },
+                                shape = RoundedCornerShape(percent = 50),
+                                color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                                contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                    if (later && queues.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            queues.forEach { q ->
+                                val selected = (queue ?: queues.first()) == q
+                                Surface(
+                                    onClick = { queue = q },
+                                    shape = RoundedCornerShape(percent = 50),
+                                    color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                                    contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                ) {
+                                    Text(
+                                        q,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    TextField(
+                        value = checksum,
+                        onValueChange = { checksum = it },
+                        placeholder = { Text(tr("Expected checksum (MD5, SHA-1, SHA-256, SHA-512 or CRC32):")) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Surface(
+                        onClick = { pageFiles = !pageFiles },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (pageFiles) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (pageFiles) colors.onSecondaryContainer else colors.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.glyph_globe),
+                                contentDescription = null,
+                                tint = if (pageFiles) colors.primary else colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                tr("Add the page's files instead of the page"),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (pageFiles) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_check),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
+                OutlinedButton(
                     onClick = onDismiss,
-                    colors =
-                        ButtonDefaults.textButtonColors(
-                            contentColor = colors.onSurfaceVariant,
-                        ),
-                ) {
-                    Text(tr("Cancel"))
-                }
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) { Text(tr("Cancel")) }
                 Button(
                     onClick = { send() },
-                    shape = RoundedCornerShape(percent = 50),
-                ) {
-                    Text(tr("Add"))
-                }
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) { Text(tr("Add")) }
             }
         }
     }
     duplicate?.let { d ->
         AlertDialog(
             onDismissRequest = { duplicate = null },
-            title = { Text(tr("Already in the list")) },
+            title = { Text(tr("Already in your list")) },
             text = {
-                Text(
-                    listOf(d.optString("name"), d.optString("url")).filter { it.isNotBlank() }.joinToString("\n"),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        duplicate = null
-                        send("overwrite")
-                    }) { Text(tr("Replace")) }
-                    TextButton(onClick = {
-                        duplicate = null
-                        send("add")
-                    }) { Text(tr("Add again")) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        tr("This address is already in the list of downloads:"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        listOf(d.optString("name"), d.optString("url")).filter { it.isNotBlank() }.joinToString("\n"),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    listOf(
+                        Triple("add", tr("Download it again with a new name"), tr("The new file gets a number: name (1)")),
+                        Triple("overwrite", tr("Download it again over the file"), tr("The file that's there is replaced")),
+                        Triple("skip", tr("Use the one in the list"), tr("Opens it if it's finished, resumes it if not")),
+                    ).forEach { (choice, label, supporting) ->
+                        Surface(
+                            onClick = {
+                                duplicate = null
+                                send(choice)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                                Text(supporting, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             },
+            confirmButton = {},
             dismissButton = { TextButton(onClick = { duplicate = null }) { Text(tr("Cancel")) } },
         )
     }
@@ -3202,32 +3684,148 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    var step by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        for (i in 1..3) {
+            delay(90)
+            step = i
+        }
+    }
+    val heroShape =
+        rememberCyclingMorphShape(
+            remember {
+                listOf(
+                    MaterialShapes.Cookie9Sided,
+                    MaterialShapes.Clover4Leaf,
+                    MaterialShapes.Cookie12Sided,
+                    MaterialShapes.Cookie4Sided,
+                )
+            }
+        )
+    val features =
+        listOf(
+            Triple(M3eR.drawable.glyph_share, "Share a link to it", "From any app, Share a link and choose Mister Download Manager."),
+            Triple(R.drawable.glyph_link, "Copy a link, tap Add link", "The address you copied is filled in for you."),
+            Triple(M3eR.drawable.glyph_globe, "Browse with the built-in browser", "Its downloads and videos come straight here, with ads blocked."),
+            Triple(M3eR.drawable.glyph_queues, "Plan with queues", "Download later, a few at a time, on a schedule."),
+        )
     Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 28.dp, bottom = 24.dp),
         ) {
-            Spacer(Modifier.height(24.dp))
-            Text(tr("Welcome to Mister Download Manager"), style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
-            Text(tr("Fast downloads that keep going, from any app or the web."), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            listOf(
-                "Share a link to it" to "From any app, Share a link and choose Mister Download Manager.",
-                "Copy a link, tap Add link" to "The address you copied is filled in for you.",
-                "Browse with the built-in browser" to "Its downloads and videos come straight here, with ads blocked.",
-                "Plan with queues" to "Download later, a few at a time, on a schedule.",
-            ).forEach { (title, body) ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().height(148.dp), contentAlignment = Alignment.Center) {
+                    Surface(
+                        modifier = Modifier.size(116.dp),
+                        shape = heroShape,
+                        color = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painterResource(M3eR.drawable.mdm_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(76.dp).clip(CircleShape),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    tr("Welcome to Mister Download Manager"),
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    tr("Fast downloads that keep going, from any app or the web."),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    features.forEach { (icon, title, body) ->
+                        AnimatedVisibility(
+                            visible = step >= 1,
+                            enter =
+                                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 4 },
+                        ) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                color = colors.surfaceContainer,
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(40.dp),
+                                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                                        color = colors.secondaryContainer,
+                                        contentColor = colors.onSecondaryContainer,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painterResource(icon),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(title, style = MaterialTheme.typography.titleMedium)
+                                        Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onLanguage, modifier = Modifier.fillMaxWidth()) { Text(tr("Language")) }
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(percent = 50)) {
-                Text(tr("Get started"))
+            Spacer(Modifier.height(12.dp))
+            AnimatedVisibility(
+                visible = step >= 2,
+                enter =
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 3 },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onLanguage,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) {
+                        Icon(painterResource(M3eR.drawable.glyph_globe), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("Language"))
+                    }
+                    Button(
+                        onClick = onDone,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    ) {
+                        Text(tr("Get started"), style = MaterialTheme.typography.labelLargeEmphasized)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(painterResource(M3eR.drawable.glyph_chevron), contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
         }
     }

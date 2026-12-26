@@ -1,10 +1,21 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +38,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -41,6 +54,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,12 +77,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -92,6 +112,8 @@ data class MdmDownload(
     val size: Long = 0,
     val downloaded: Long = 0,
     val speed: Long = 0,
+    /** Seconds left while it runs, when the engine knows. */
+    val left: Long? = null,
     val added: String = "",
     val category: String = "",
     val exists: Boolean? = null,
@@ -326,7 +348,11 @@ fun MdmDownloadsScreen(
     ) { inner ->
         if (items.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(inner)
+                        .padding(bottom = LocalMdmFloatingNavInset.current)
+                        .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(modifier = Modifier.widthIn(max = 560.dp)) {
@@ -354,14 +380,24 @@ fun MdmDownloadsScreen(
                             .align(Alignment.CenterHorizontally),
                 ) {
                     Spacer(Modifier.height(4.dp))
-                    if (!selecting && searchOpen) {
-                        MdmSearchPill(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholder = tr("Search"),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(10.dp))
+                    AnimatedVisibility(
+                        visible = !selecting && searchOpen,
+                        enter =
+                            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit =
+                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
+                    ) {
+                        Column {
+                            MdmSearchPill(
+                                query = query,
+                                onQueryChange = { query = it },
+                                placeholder = tr("Search"),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
                     }
                     val colors = MaterialTheme.colorScheme
                     val filterScroll = rememberScrollState()
@@ -581,6 +617,7 @@ private fun SelectionBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DeleteDownloadsDialog(
     items: List<MdmDownload>,
@@ -590,33 +627,136 @@ private fun DeleteDownloadsDialog(
     var files by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val n = items.size
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val keepSummary =
+        if (items.all { it.status == MdmDownloadStatus.Done }) tr("The file stays in its folder")
+        else tr("Finished files stay; unfinished parts are deleted")
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(if (n == 1) tr("Delete this download?") else tr("Delete {n} downloads?").replace("{n}", n.toString())) },
-        text = {
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_trash),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        if (n == 1) tr("Delete this download?")
+                        else tr("Delete {n} downloads?").replace("{n}", n.toString()),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                    )
+                    if (n == 1) {
+                        Text(
+                            items[0].name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (n == 1) Text(items[0].name, style = MaterialTheme.typography.bodyMedium)
-                listOf(false to tr("Remove from the list only"), true to tr("Delete the file too")).forEach { (value, label) ->
+                listOf(
+                    Triple(false, tr("Remove from the list only"), keepSummary),
+                    Triple(true, tr("Delete the file too"), tr("It is deleted from this phone")),
+                ).forEach { (value, label, supporting) ->
+                    val chosen = files == value
                     Surface(
                         onClick = { files = value },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (files == value) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        modifier =
+                            Modifier.fillMaxWidth().semantics {
+                                role = Role.RadioButton
+                                selected = chosen
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (chosen) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (chosen) colors.onSecondaryContainer else colors.onSurface,
+                        border = if (chosen) BorderStroke(1.dp, colors.primary) else null,
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            if (files == value) {
-                                Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                painterResource(if (value) R.drawable.glyph_trash else R.drawable.glyph_close),
+                                contentDescription = null,
+                                tint = if (value) colors.error else colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(label, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    supporting,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                            if (chosen) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_check),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(files) }) { Text(tr("Delete"), color = colors.error) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
-    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) { Text(tr("Cancel")) }
+                Button(
+                    onClick = { onConfirm(files) },
+                    modifier = Modifier.weight(1f),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.error,
+                            contentColor = colors.onError,
+                        ),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                ) { Text(tr("Delete")) }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -889,6 +1029,30 @@ private fun MiddleEllipsisText(
     }
 }
 
+/** The download's figures in the 1DM style: "49.6 MB / 62.6 MB · 435 KB/s · 31 s". */
+private fun downloadInfoLine(item: MdmDownload): String {
+    val parts = ArrayList<String>()
+    val size = item.size
+    val done = item.downloaded
+    if (size > 0) {
+        parts.add("${MdmFormat.bytes(done)} / ${MdmFormat.bytes(size)}")
+    } else if (done > 0) {
+        parts.add(MdmFormat.bytes(done))
+    }
+    when (item.status) {
+        MdmDownloadStatus.Active -> {
+            if (item.speed > 0) parts.add(MdmFormat.rate(item.speed))
+            item.left?.takeIf { it > 0 }?.let { parts.add(MdmFormat.left(it)) }
+        }
+        MdmDownloadStatus.Paused -> parts.add(tr("Paused"))
+        MdmDownloadStatus.Queued -> parts.add(tr("Waiting in queue"))
+        MdmDownloadStatus.Done -> if (size <= 0) parts.add(tr("Finished"))
+        MdmDownloadStatus.Failed -> Unit
+    }
+    if (parts.isEmpty()) return tr(item.detail)
+    return parts.joinToString(" · ")
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun DownloadRow(
@@ -909,6 +1073,7 @@ private fun DownloadRow(
 ) {
     val colors = MaterialTheme.colorScheme
     var showErrorDetail by remember(item.id) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val failed = item.status == MdmDownloadStatus.Failed
     val lowSpace = failed && isLowSpaceError(item.detail)
     val hasSpaceAction = lowSpace && (onChangeFolder != null || onFreeUpSpace != null)
@@ -920,24 +1085,36 @@ private fun DownloadRow(
             MdmDownloadStatus.Done -> colors.surfaceContainerHigh to colors.primary
             MdmDownloadStatus.Failed -> colors.errorContainer to colors.onErrorContainer
         }
-    val icon =
-        when {
-            item.status == MdmDownloadStatus.Failed -> R.drawable.glyph_warn_filled
-            item.status == MdmDownloadStatus.Done -> R.drawable.glyph_check_filled
-            selected -> R.drawable.glyph_check_filled
-            item.kind == "video" -> R.drawable.glyph_video_filled
-            else -> R.drawable.glyph_download_filled
-        }
-    val badgePolygon =
-        remember(item.status) {
+    val tileColor by
+        animateColorAsState(
+            targetValue = tileColors.first,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "downloadTile",
+        )
+    val tileContent by
+        animateColorAsState(
+            targetValue = tileColors.second,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "downloadTileContent",
+        )
+    val icon = if (selected) R.drawable.glyph_check_filled else mdmFileTypeIcon(item)
+    val badgeShape =
+        rememberMorphShape(
             when (item.status) {
                 MdmDownloadStatus.Active -> MaterialShapes.Cookie9Sided
                 MdmDownloadStatus.Queued, MdmDownloadStatus.Paused -> MaterialShapes.Cookie12Sided
                 MdmDownloadStatus.Done -> MaterialShapes.Clover4Leaf
                 MdmDownloadStatus.Failed -> MaterialShapes.Cookie6Sided
             }
-        }
-    val badgeShape = badgePolygon.toShape()
+        )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.985f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "downloadPress",
+        )
     val contentPadding =
         if (failed) {
             PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 8.dp)
@@ -947,21 +1124,33 @@ private fun DownloadRow(
     Surface(
         modifier =
             Modifier.fillMaxWidth()
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .animateContentSize()
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    onLongClick = {
+                        if (item.status == MdmDownloadStatus.Done) onLongClick() else menuOpen = true
+                    },
+                ),
         shape = shape,
         color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(contentPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Surface(
                     modifier = Modifier.size(40.dp),
                     shape = badgeShape,
-                    color = tileColors.first,
-                    contentColor = tileColors.second,
+                    color = tileColor,
+                    contentColor = tileContent,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -985,8 +1174,7 @@ private fun DownloadRow(
                             modifier = Modifier.weight(1f),
                             maxLines = 2,
                         )
-                        val showPrimaryAction = item.status != MdmDownloadStatus.Done
-                        if (showPrimaryAction) {
+                        if (item.status != MdmDownloadStatus.Done) {
                             FilledTonalIconButton(
                                 onClick = onAction,
                                 modifier = Modifier.size(40.dp),
@@ -1018,6 +1206,9 @@ private fun DownloadRow(
                         }
                         DownloadMoreMenu(
                             item = item,
+                            showButton = item.status == MdmDownloadStatus.Done,
+                            menuOpen = menuOpen,
+                            onMenuOpenChange = { menuOpen = it },
                             onAction = onAction,
                             onOpen = onOpen,
                             onShare = onShare,
@@ -1069,7 +1260,7 @@ private fun DownloadRow(
                         }
                     } else {
                         Text(
-                            compactDetail(tr(item.detail)).ltrIsolated(),
+                            downloadInfoLine(item).ltrIsolated(),
                             style = MaterialTheme.typography.bodySmall.mdmTnum(),
                             color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
                             maxLines = 2,
@@ -1078,14 +1269,18 @@ private fun DownloadRow(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (item.status == MdmDownloadStatus.Active) {
+                    val showProgress =
+                        item.status == MdmDownloadStatus.Active ||
+                            ((item.status == MdmDownloadStatus.Paused || item.status == MdmDownloadStatus.Queued) &&
+                                item.progress > 0f)
+                    if (showProgress) {
                         LinearWavyProgressIndicator(
                             progress = { item.progress },
                             modifier =
                                 Modifier.fillMaxWidth().semantics {
                                     progressBarRangeInfo = ProgressBarRangeInfo(item.progress, 0f..1f)
                                 },
-                            color = colors.primary,
+                            color = if (item.status == MdmDownloadStatus.Active) colors.primary else colors.secondary,
                             trackColor = colors.surfaceContainerHighest,
                         )
                     }
@@ -1134,6 +1329,9 @@ private fun DownloadRow(
 @Composable
 private fun DownloadMoreMenu(
     item: MdmDownload,
+    showButton: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
     onAction: () -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
@@ -1143,21 +1341,22 @@ private fun DownloadMoreMenu(
     onProperties: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    var menuOpen by remember { mutableStateOf(false) }
     Box {
-        IconButton(
-            onClick = { menuOpen = true },
-            modifier = Modifier.size(48.dp),
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                painterResource(R.drawable.glyph_more),
-                contentDescription = tr("More actions for {name}").replace("{name}", item.name),
-            )
+        if (showButton) {
+            IconButton(
+                onClick = { onMenuOpenChange(true) },
+                modifier = Modifier.size(48.dp),
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    painterResource(R.drawable.glyph_more),
+                    contentDescription = tr("More actions for {name}").replace("{name}", item.name),
+                )
+            }
         }
         DropdownMenuPopup(
             expanded = menuOpen,
-            onDismissRequest = { menuOpen = false },
+            onDismissRequest = { onMenuOpenChange(false) },
         ) {
             val actions: List<Triple<Int, String, () -> Unit>> =
                 buildList {
@@ -1165,25 +1364,25 @@ private fun DownloadMoreMenu(
                         MdmDownloadStatus.Done -> {
                             add(
                                 Triple(R.drawable.glyph_open, tr("Open")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onOpen()
                                 },
                             )
                             add(
                                 Triple(R.drawable.glyph_share, tr("Share")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onShare()
                                 },
                             )
                             add(
                                 Triple(R.drawable.glyph_folder, tr("Open folder")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onOpenFolder()
                                 },
                             )
                             add(
                                 Triple(R.drawable.glyph_check, tr("Verify checksum")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onVerifyChecksum()
                                 },
                             )
@@ -1191,14 +1390,14 @@ private fun DownloadMoreMenu(
                         MdmDownloadStatus.Failed ->
                             add(
                                 Triple(R.drawable.glyph_retry, tr("Retry")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onAction()
                                 },
                             )
                         MdmDownloadStatus.Active ->
                             add(
                                 Triple(R.drawable.glyph_pause, tr("Pause")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onAction()
                                 },
                             )
@@ -1206,14 +1405,14 @@ private fun DownloadMoreMenu(
                         MdmDownloadStatus.Paused ->
                             add(
                                 Triple(R.drawable.glyph_play, tr("Resume")) {
-                                    menuOpen = false
+                                    onMenuOpenChange(false)
                                     onAction()
                                 },
                             )
                     }
                     add(
                         Triple(R.drawable.glyph_info, tr("Properties")) {
-                            menuOpen = false
+                            onMenuOpenChange(false)
                             onProperties()
                         },
                     )
@@ -1238,7 +1437,7 @@ private fun DownloadMoreMenu(
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
                 DropdownMenuItem(
                     onClick = {
-                        menuOpen = false
+                        onMenuOpenChange(false)
                         onDelete()
                     },
                     text = { Text(tr("Delete")) },

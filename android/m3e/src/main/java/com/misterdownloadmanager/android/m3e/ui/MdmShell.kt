@@ -2,7 +2,14 @@ package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -43,6 +50,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +71,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+
+/** The height the floating navigation bar takes at the bottom of the screen (0 when there is none). */
+val LocalMdmFloatingNavInset = compositionLocalOf { 0.dp }
 
 /** MDM's five destinations, all equal in the floating navigation bar. */
 enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val source: String) {
@@ -181,44 +193,65 @@ fun MdmShell(
         floatingActionButton = {
             if (onAddLink != null) {
                 val hasMenu = onAddClipboard != null || onImportFile != null || onBatch != null || onLinkGrabber != null || onAddTorrent != null
+                val fabRotation by
+                    animateFloatAsState(
+                        targetValue = if (addExpanded) 45f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        label = "fabIcon",
+                    )
                 Column(
                     modifier = Modifier.padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (addExpanded && hasMenu) {
-                        MdmFabMenuAction(tr("Add link"), R.drawable.glyph_add) {
-                            addExpanded = false
-                            onAddLink()
-                        }
-                        if (onAddClipboard != null) {
-                            MdmFabMenuAction(tr("From clipboard"), R.drawable.glyph_share) {
+                    AnimatedVisibility(
+                        visible = addExpanded && hasMenu,
+                        enter =
+                            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 } +
+                                scaleIn(initialScale = 0.9f, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit =
+                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 } +
+                                scaleOut(targetScale = 0.9f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            MdmFabMenuAction(tr("Add link"), R.drawable.glyph_add) {
                                 addExpanded = false
-                                onAddClipboard()
+                                onAddLink()
                             }
-                        }
-                        if (onImportFile != null) {
-                            MdmFabMenuAction(tr("Import text file"), R.drawable.glyph_folder) {
-                                addExpanded = false
-                                onImportFile()
+                            if (onAddClipboard != null) {
+                                MdmFabMenuAction(tr("From clipboard"), R.drawable.glyph_share) {
+                                    addExpanded = false
+                                    onAddClipboard()
+                                }
                             }
-                        }
-                        if (onBatch != null) {
-                            MdmFabMenuAction(tr("Batch download"), R.drawable.glyph_download) {
-                                addExpanded = false
-                                onBatch()
+                            if (onImportFile != null) {
+                                MdmFabMenuAction(tr("Import text file"), R.drawable.glyph_folder) {
+                                    addExpanded = false
+                                    onImportFile()
+                                }
                             }
-                        }
-                        if (onLinkGrabber != null) {
-                            MdmFabMenuAction(tr("Link grabber"), R.drawable.glyph_globe) {
-                                addExpanded = false
-                                onLinkGrabber()
+                            if (onBatch != null) {
+                                MdmFabMenuAction(tr("Batch download"), R.drawable.glyph_download) {
+                                    addExpanded = false
+                                    onBatch()
+                                }
                             }
-                        }
-                        if (onAddTorrent != null) {
-                            MdmFabMenuAction(tr("Open .torrent file"), R.drawable.glyph_folder) {
-                                addExpanded = false
-                                onAddTorrent()
+                            if (onLinkGrabber != null) {
+                                MdmFabMenuAction(tr("Link grabber"), R.drawable.glyph_globe) {
+                                    addExpanded = false
+                                    onLinkGrabber()
+                                }
+                            }
+                            if (onAddTorrent != null) {
+                                MdmFabMenuAction(tr("Open .torrent file"), R.drawable.glyph_folder) {
+                                    addExpanded = false
+                                    onAddTorrent()
+                                }
                             }
                         }
                     }
@@ -236,9 +269,9 @@ fun MdmShell(
                             ),
                     ) {
                         Icon(
-                            painterResource(if (addExpanded) R.drawable.glyph_close else R.drawable.glyph_add),
+                            painterResource(R.drawable.glyph_add),
                             contentDescription = tr(if (addExpanded) "Close menu" else "Add link"),
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = fabRotation },
                         )
                     }
                 }
@@ -268,7 +301,11 @@ fun MdmShell(
                     } else {
                         inner
                     }
-                content(contentPadding)
+                CompositionLocalProvider(
+                    LocalMdmFloatingNavInset provides if (floatingNav) inner.calculateBottomPadding() else 0.dp
+                ) {
+                    content(contentPadding)
+                }
             }
         },
     )

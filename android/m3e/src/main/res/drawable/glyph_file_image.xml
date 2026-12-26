@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Image: a picture with its sun and hills. Tinted where used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4.5,5.5A2,2 0 0,1 6.5,3.5H17.5A2,2 0 0,1 19.5,5.5V18.5A2,2 0 0,1 17.5,20.5H6.5A2,2 0 0,1 4.5,18.5ZM4.5,16.5L9,12L12.5,15.5L15,13L19.5,17.5M15.5,7.5A1,1 0 1,0 15.5,9.5A1,1 0 1,0 15.5,7.5Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

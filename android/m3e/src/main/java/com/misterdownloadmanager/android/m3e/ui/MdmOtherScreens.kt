@@ -1,5 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -228,7 +229,11 @@ fun MdmQueuesScreen(
         ) { inner ->
             if (queues.isEmpty()) {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .padding(inner)
+                            .padding(bottom = LocalMdmFloatingNavInset.current)
+                            .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(modifier = Modifier.widthIn(max = 560.dp)) {
@@ -260,7 +265,6 @@ fun MdmQueuesScreen(
                                 onOpen = { openName = queue.name },
                                 onStart = { onStart(queue) },
                                 onStop = { onStop(queue) },
-                                onDelete = { deleteAsk = queue },
                             )
                         }
                         FilledTonalButton(
@@ -401,11 +405,8 @@ private fun QueueCard(
     onOpen: () -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
-    onDelete: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val builtin = queue.builtin || queue.name == "Main download queue" || queue.name == "Synchronization queue"
-    var menuOpen by remember { mutableStateOf(false) }
     MdmCompactCard(
         onClick = onOpen,
         shape = shape,
@@ -424,14 +425,27 @@ private fun QueueCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val badgeShape =
+                    rememberMorphShape(
+                        if (queue.running) MaterialShapes.Cookie9Sided else MaterialShapes.Cookie12Sided
+                    )
+                val badgeColor by
+                    animateColorAsState(
+                        targetValue = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                        label = "queueBadge",
+                    )
+                val badgeContent by
+                    animateColorAsState(
+                        targetValue = if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                        label = "queueBadgeContent",
+                    )
                 Surface(
                     modifier = Modifier.size(40.dp),
-                    shape =
-                        if (queue.running) MaterialShapes.Cookie9Sided.toShape()
-                        else MaterialShapes.Cookie12Sided.toShape(),
-                    color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
-                    contentColor =
-                        if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    shape = badgeShape,
+                    color = badgeColor,
+                    contentColor = badgeContent,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -484,62 +498,6 @@ private fun QueueCard(
                             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                         ) {
                             Text(tr("Start"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                        }
-                    }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painterResource(R.drawable.glyph_more),
-                                contentDescription = tr("Queue options"),
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            val itemCount = if (builtin) 2 else 3
-                            DropdownMenuGroup(
-                                shapes =
-                                    MenuDefaults.groupShape(0, 1).copy(
-                                        shape = RoundedCornerShape(16.dp),
-                                        inactiveShape = RoundedCornerShape(16.dp),
-                                    )
-                            ) {
-                                DropdownMenuItem(
-                                    onClick = {
-                                        menuOpen = false
-                                        onOpen()
-                                    },
-                                    text = { Text(tr("Open queue")) },
-                                    shape = MenuDefaults.itemShape(0, itemCount).shape,
-                                )
-                                DropdownMenuItem(
-                                    onClick = {
-                                        menuOpen = false
-                                        if (queue.running) onStop() else onStart()
-                                    },
-                                    enabled = queue.running || queue.count > 0,
-                                    text = { Text(tr(if (queue.running) "Stop queue" else "Start queue")) },
-                                    shape = MenuDefaults.itemShape(1, itemCount).shape,
-                                )
-                                if (!builtin) {
-                                    DropdownMenuItem(
-                                        onClick = {
-                                            menuOpen = false
-                                            onDelete()
-                                        },
-                                        text = { Text(tr("Delete queue"), color = colors.error) },
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(R.drawable.glyph_trash),
-                                                contentDescription = null,
-                                                tint = colors.error,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        },
-                                        shape = MenuDefaults.itemShape(2, itemCount).shape,
-                                    )
-                                }
-                            }
                         }
                     }
                 }

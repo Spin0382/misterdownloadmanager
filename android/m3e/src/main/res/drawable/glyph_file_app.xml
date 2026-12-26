@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Program (EXE): an app window with a play mark. Tinted where used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4.5,6.5A2,2 0 0,1 6.5,4.5H17.5A2,2 0 0,1 19.5,6.5V17.5A2,2 0 0,1 17.5,19.5H6.5A2,2 0 0,1 4.5,17.5ZM4.5,9H19.5M8,6.7H8.1M10.5,6.7H10.6M12.5,12L15.5,14L12.5,16Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
