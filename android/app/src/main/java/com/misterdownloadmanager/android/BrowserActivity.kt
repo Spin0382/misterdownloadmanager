@@ -1,7 +1,6 @@
 package com.misterdownloadmanager.android
 
 import android.annotation.SuppressLint
-import androidx.annotation.StringRes
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -124,7 +123,6 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     }
 
     private fun tr(s: String) = Browser.tr(s)
-    private fun rs(@StringRes id: Int, vararg args: Any) = getString(id, *args)
     private fun tr(s: String, vararg a: Pair<String, Any>) = Browser.tr(s, *a)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -360,9 +358,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             setPaddingRelative(k.dp(16), k.dp(4), k.dp(8), k.dp(4))
             visibility = View.GONE
             addView(ImageView(context).apply { setImageDrawable(Glyph(Glyph.Kind.PRIVATE, k.onSecondary, k.dp(20))) })
-            addView(k.label(rs(R.string.browser_private), 14f, k.onSecondary, bold = true).apply { setPaddingRelative(k.dp(8), 0, 0, 0) },
+            addView(k.label(tr("Private"), 14f, k.onSecondary, bold = true).apply { setPaddingRelative(k.dp(8), 0, 0, 0) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(pillButton(rs(R.string.browser_close_private_tabs), k.surface, k.text) { closePrivate() }.apply {
+            addView(pillButton(tr("Close private tabs"), k.surface, k.text) { closePrivate() }.apply {
                 setCompoundDrawablesRelativeWithIntrinsicBounds(Glyph(Glyph.Kind.CLOSE, k.text, k.dp(18)), null, null, null)
                 compoundDrawablePadding = k.dp(6)
                 setPaddingRelative(k.dp(12), k.dp(8), k.dp(16), k.dp(8))
@@ -485,7 +483,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             background = k.ripple(Glyph(Glyph.Kind.TABS, k.text, k.dp(24)).let { g ->
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
             }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
-            contentDescription = rs(R.string.browser_tabs)
+            contentDescription = tr("Tabs")
             setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false, push = true) } }
         }
         tabsCell.addView(tabsButton, FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.CENTER))
@@ -808,7 +806,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             null, Glyph(if (on) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, if (up) k.accent else k.muted, k.dp(24)), null, null,
         )
         val n = tab.blocked.get()
-        shield.text = if (up && n > 0) rs(R.string.browser_blocked, n) else ""
+        shield.text = if (up && n > 0) tr("{n} blocked", "n" to n) else ""
         // The icon alone sits in the middle of its 48 dp; with its count, both do, 8 dp in from
         // the sides so the count's ends keep clear of the address.
         shield.setPaddingRelative(k.dp(8), if (shield.text.isEmpty()) k.dp(12) else k.dp(3), k.dp(8), 0)
@@ -926,7 +924,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             val shape = FrameLayout(this).apply { background = k.round(k.primaryContainer, 24f) }
             shape.addView(ImageView(this).apply { setImageDrawable(Glyph(Glyph.Kind.TABS, k.onPrimaryContainer, k.dp(32))) }, FrameLayout.LayoutParams(k.dp(32), k.dp(32), Gravity.CENTER))
             empty.addView(shape, LinearLayout.LayoutParams(k.dp(72), k.dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-            empty.addView(k.label(rs(R.string.browser_no_tabs), 18f, k.text, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, k.dp(16), 0, 0) }, k.matchWrap())
+            empty.addView(k.label(tr("No tabs"), 18f, k.text, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, k.dp(16), 0, 0) }, k.matchWrap())
             body.addView(empty, k.matchWrap())
         } else if (grid) {
             val g = GridLayout(this).apply { columnCount = if (resources.configuration.screenWidthDp >= 600) 3 else 2 }
@@ -952,21 +950,21 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             background = k.ripple(k.round(if (on) k.accent else k.grid, 20f), k.round(-1, 20f))
             setOnClickListener { if (!on) { closeOverlay(); tabSwitcher(open) } }
         }
-        segment.addView(seg(rs(R.string.browser_tabs), !private, Glyph.Kind.TABS, false))
-        segment.addView(seg(rs(R.string.browser_private), private, Glyph.Kind.PRIVATE, true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(4) })
+        segment.addView(seg(tr("Tabs"), !private, Glyph.Kind.TABS, false))
+        segment.addView(seg(tr("Private"), private, Glyph.Kind.PRIVATE, true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(4) })
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         controls.addView(segment)
-        controls.addView(pillButton(if (grid) rs(R.string.browser_list) else rs(R.string.browser_grid), k.grid, k.text) {
+        controls.addView(pillButton(if (grid) tr("List") else tr("Grid"), k.grid, k.text) {
             Browser.tabLayoutGrid = !grid
             closeOverlay(); tabSwitcher(private)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
-        controls.addView(pillButton(if (private) rs(R.string.browser_close_private_tabs) else rs(R.string.browser_close_all), k.grid, k.text) {
+        controls.addView(pillButton(if (private) tr("Close private tabs") else tr("Close all"), k.grid, k.text) {
             BrowserTabs.removeAll(private)
             closeOverlay(); tabSwitcher(private)
             refresh()
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
         // Title alone in the top app bar; controls scroll in their own row below it.
-        val p = page(rs(R.string.browser_tabs), emptyList(), body)
+        val p = page(tr("Tabs"), emptyList(), body)
         p.addView(HorizontalScrollView(this).apply {
             setBackgroundColor(k.surface)
             setPaddingRelative(k.dp(16), 0, k.dp(16), k.dp(8))
@@ -974,7 +972,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }, 1, k.matchWrap())
         val frame = FrameLayout(this)
         frame.addView(p, k.frameMatch())
-        frame.addView(pillButton(if (private) rs(R.string.browser_new_private_tab) else rs(R.string.browser_new_tab), k.go, k.onGo) {
+        frame.addView(pillButton(if (private) tr("New private tab") else tr("New tab"), k.go, k.onGo) {
             closeOverlay(back = true)
             val t = openTab(if (private) "" else Browser.home, private, null)
             show(t)
@@ -1003,8 +1001,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         clipToOutline = true
         setOnClickListener { pickTab(t) }
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(k.dp(10), 0, 0, 0) }
-        head.addView(k.label(t.title.ifBlank { Browser.host(t.url) ?: rs(R.string.browser_new_tab) }, 13f).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(k.iconButton(Glyph.Kind.CLOSE, rs(R.string.browser_close_tab)) { closeTab(t); closeOverlay(); tabSwitcher(t.private) })
+        head.addView(k.label(t.title.ifBlank { Browser.host(t.url) ?: tr("New tab") }, 13f).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(k.iconButton(Glyph.Kind.CLOSE, tr("Close tab")) { closeTab(t); closeOverlay(); tabSwitcher(t.private) })
         addView(head, k.matchWrap())
         // The page as it was last seen; until there is a picture of it, its site's globe and
         // name (never an empty box).
@@ -1023,11 +1021,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 setBackgroundColor(k.grid)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 addView(ImageView(context).apply { setImageDrawable(Glyph(if (t.private) Glyph.Kind.PRIVATE else Glyph.Kind.GLOBE, k.muted, k.dp(40))) })
-                addView(k.label(host ?: rs(R.string.browser_new_tab), 13f, k.muted).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(k.dp(8), k.dp(8), k.dp(8), 0); textDirection = View.TEXT_DIRECTION_LTR })
+                addView(k.label(host ?: tr("New tab"), 13f, k.muted).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(k.dp(8), k.dp(8), k.dp(8), 0); textDirection = View.TEXT_DIRECTION_LTR })
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(140)))
         }
         // Its address under it.
-        addView(k.label(t.url.removePrefix("https://").removePrefix("http://").ifBlank { rs(R.string.browser_new_tab) }, 12f, k.muted).apply {
+        addView(k.label(t.url.removePrefix("https://").removePrefix("http://").ifBlank { tr("New tab") }, 12f, k.muted).apply {
             setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
             setPaddingRelative(k.dp(10), k.dp(6), k.dp(10), k.dp(8))
             textDirection = View.TEXT_DIRECTION_LTR
@@ -1037,9 +1035,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun tabRow(t: BrowserTab): View = k.row(
         if (t.private) Glyph.Kind.PRIVATE else Glyph.Kind.TABS,
-        t.title.ifBlank { Browser.host(t.url) ?: rs(R.string.browser_new_tab) },
+        t.title.ifBlank { Browser.host(t.url) ?: tr("New tab") },
         t.url.ifBlank { null },
-        k.iconButton(Glyph.Kind.CLOSE, rs(R.string.browser_close_tab)) { closeTab(t); closeOverlay(); tabSwitcher(t.private) },
+        k.iconButton(Glyph.Kind.CLOSE, tr("Close tab")) { closeTab(t); closeOverlay(); tabSwitcher(t.private) },
     ) { pickTab(t) }.apply {
         if (t === BrowserTabs.current) background = k.ripple(k.round(k.grid, 12f))
     }
@@ -1189,8 +1187,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val url = t?.url.orEmpty()
         val web = url.startsWith("http://") || url.startsWith("https://")
         sheet { s ->
-            sheetRow(s, Glyph.Kind.ADD, rs(R.string.browser_new_tab)) { show(openTab(Browser.home, false, null)) }
-            sheetRow(s, Glyph.Kind.PRIVATE, rs(R.string.browser_new_private_tab)) { show(openTab("", true, null)); address.requestFocus() }
+            sheetRow(s, Glyph.Kind.ADD, tr("New tab")) { show(openTab(Browser.home, false, null)) }
+            sheetRow(s, Glyph.Kind.PRIVATE, tr("New private tab")) { show(openTab("", true, null)); address.requestFocus() }
             sheetRow(s, Glyph.Kind.HOME, tr("Home")) { t?.let { load(it, Browser.home) } }
             if (web) {
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }
