@@ -84,7 +84,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
     tracing::info!(
         "Mister Download Manager {} ({}) starting without a window",
         crate::help::VERSION,
-        crate::help::COMMIT
+        crate::help::commit()
     );
 
     // The command channel (the command line, the automation API) and the remote control send

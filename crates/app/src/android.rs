@@ -895,7 +895,7 @@ fn open_list(data: &std::path::Path, what: &str) -> crate::store::Loaded {
     tracing::info!(
         "Mister Download Manager {} ({}) {what}",
         crate::help::VERSION,
-        crate::help::COMMIT
+        crate::help::commit()
     );
     if adopted > 0 {
         tracing::info!("{adopted} resume state(s) moved from beside their downloads");

@@ -37,7 +37,29 @@ pub fn shown_version() -> &'static str {
 pub fn shown_version() -> &'static str {
     VERSION
 }
-pub const COMMIT: &str = env!("MDM_COMMIT");
+/// The commit this build came from (`MDM_COMMIT`, "unknown" outside a git checkout), for Help →
+/// About and problem reports. On Android the `mdm-android` crate sets it at startup, so the
+/// engine's own compilation doesn't change with every commit (its compiled-code cache hits).
+#[cfg(target_os = "android")]
+static COMMIT: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// The commit this build came from.
+pub fn commit() -> &'static str {
+    #[cfg(target_os = "android")]
+    {
+        COMMIT.get().copied().unwrap_or("unknown")
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        env!("MDM_COMMIT")
+    }
+}
+
+/// Sets the commit this build came from (Android's `mdm-android` crate, at startup).
+#[cfg(target_os = "android")]
+pub fn set_commit(commit: &'static str) {
+    let _ = COMMIT.set(commit);
+}
 /// While MDM runs, the automatic check comes again this often (it also checks at every start).
 pub const CHECK_EVERY: i64 = 24 * 3600;
 /// The check at start waits this long (the window, the list and the downloads first).
@@ -188,7 +210,7 @@ fn report_fields() -> Vec<(&'static str, String)> {
     let mut fields = vec![
         ("os", os.to_owned()),
         ("os-version", os_version),
-        ("version", format!("{VERSION} ({COMMIT}{build})")),
+        ("version", format!("{VERSION} ({}{build})", commit())),
         ("language", crate::i18n::code().to_owned()),
     ];
     fields.push((
@@ -1046,7 +1068,7 @@ impl About {
                 );
                 let version = crate::i18n::fmt(
                     crate::i18n::t("Version {version} ({commit})"),
-                    &[("version", shown_version()), ("commit", COMMIT)],
+                    &[("version", shown_version()), ("commit", commit())],
                 );
                 // Copyable: bug reports ask for it. A read-only text box to a screen reader,
                 // which says it ("Version ...": no name of its own, no second node).

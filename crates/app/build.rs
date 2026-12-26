@@ -7,7 +7,11 @@
 // info.
 fn main() {
     catalogs();
-    commit();
+    // Android: the commit comes from the mdm-android crate at startup (help::set_commit), so the
+    // engine's own compilation doesn't change with every commit (its compiled-code cache hits).
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
+        commit();
+    }
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let windows = os == "windows";
     // `cfg(gpu)`: wgpu is built, with this system's own graphics API (renderer.rs, #89, #206):

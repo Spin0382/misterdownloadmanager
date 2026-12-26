@@ -1631,11 +1631,11 @@ impl App {
         // On Android, the package's own build number with the commit, as the store lists it.
         #[cfg(target_os = "android")]
         let build = match crate::android::version_code() {
-            Some(code) => format!("{code}, {}", crate::help::COMMIT),
-            None => crate::help::COMMIT.to_owned(),
+            Some(code) => format!("{code}, {}", crate::help::commit()),
+            None => crate::help::commit().to_owned(),
         };
         #[cfg(not(target_os = "android"))]
-        let build = crate::help::COMMIT.to_owned();
+        let build = crate::help::commit().to_owned();
         let version = crate::i18n::fmt(
             crate::i18n::t("Version {version} ({commit})"),
             &[
