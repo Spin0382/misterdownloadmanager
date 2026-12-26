@@ -107,6 +107,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmNoticeBar
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeState
+import com.misterdownloadmanager.android.m3e.ui.MdmMorphBox
 import com.misterdownloadmanager.android.m3e.ui.MdmQueue
 import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
@@ -3732,19 +3733,16 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(148.dp), contentAlignment = Alignment.Center) {
-                    Surface(
-                        modifier = Modifier.size(116.dp),
+                    MdmMorphBox(
                         shape = heroShape,
                         color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.size(116.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painterResource(M3eR.drawable.mdm_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(76.dp).clip(CircleShape),
-                            )
-                        }
+                        Image(
+                            painterResource(M3eR.drawable.mdm_logo),
+                            contentDescription = null,
+                            modifier = Modifier.size(76.dp).clip(CircleShape),
+                        )
                     }
                 }
                 Text(

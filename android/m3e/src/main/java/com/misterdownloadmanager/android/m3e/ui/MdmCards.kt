@@ -20,6 +20,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,17 +47,21 @@ import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -173,14 +178,66 @@ internal fun MdmCompactCard(
     }
 }
 
-/** A shape that morphs between two Material shapes as [progress] goes from 0 to 1. */
+/**
+ * A shape that morphs between two Material shapes as [progress] goes from 0 to 1. [progress] is
+ * read in the draw phase, so an animation driving it never recomposes the caller.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-class MdmMorphShape(private val morph: Morph, private val progress: Float) : Shape {
+class MdmMorphShape(private val morph: Morph, private val progress: () -> Float) : Shape {
+    private val matrix = Matrix()
+    private val path = Path()
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        morphOutline(morph, progress(), size, matrix, path)
+}
+
+/** A shape that keeps flowing from one Material shape to the next, settling on each one. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private class MdmCyclingMorphShape(
+    private val morphs: List<Morph>,
+    private val progress: () -> Float,
+) : Shape {
+    private val matrix = Matrix()
+    private val path = Path()
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = morph.toPath(progress = progress)
-        path.transform(Matrix().apply { scale(size.width, size.height) })
-        return Outline.Generic(path)
+        val value = progress()
+        val index = value.toInt().coerceIn(0, morphs.size - 1)
+        val local = (value - index).coerceIn(0f, 1f)
+        val t = ((local - 0.2f) / 0.6f).coerceIn(0f, 1f)
+        return morphOutline(morphs[index], FastOutSlowInEasing.transform(t), size, matrix, path)
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun morphOutline(morph: Morph, progress: Float, size: Size, matrix: Matrix, path: Path): Outline {
+    morph.toPath(progress = progress, path = path)
+    matrix.reset()
+    matrix.scale(size.width, size.height)
+    path.transform(matrix)
+    return Outline.Generic(path)
+}
+
+/**
+ * A box whose background is a morphing Material shape, drawn in the draw phase.
+ * shortcut: the content is not clipped to the shape, clip it if a child can reach the edge.
+ */
+@Composable
+fun MdmMorphBox(
+    shape: Shape,
+    color: Color,
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier =
+            modifier.drawBehind {
+                drawOutline(shape.createOutline(size, layoutDirection, this), color)
+            },
+        contentAlignment = contentAlignment,
+        content = content,
+    )
 }
 
 /** A shape that springs from the previous [target] to the new one when the target changes. */
@@ -200,7 +257,7 @@ internal fun rememberMorphShape(
             previous.value = target
         }
     }
-    return MdmMorphShape(morph, progress.value)
+    return remember(morph) { MdmMorphShape(morph) { progress.value } }
 }
 
 /** A shape that keeps flowing from one Material shape to the next, settling on each one. */
@@ -208,7 +265,7 @@ internal fun rememberMorphShape(
 @Composable
 fun rememberCyclingMorphShape(shapes: List<RoundedPolygon>): Shape {
     val transition = rememberInfiniteTransition(label = "shapeMorph")
-    val progress by
+    val progress =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = shapes.size.toFloat(),
@@ -219,13 +276,8 @@ fun rememberCyclingMorphShape(shapes: List<RoundedPolygon>): Shape {
                 ),
             label = "shapeMorphProgress",
         )
-    val index = progress.toInt().coerceIn(0, shapes.size - 1)
-    val next = (index + 1) % shapes.size
-    val local = (progress - index).coerceIn(0f, 1f)
-    val t = ((local - 0.2f) / 0.6f).coerceIn(0f, 1f)
-    val eased = FastOutSlowInEasing.transform(t)
-    val morph = remember(index, next) { Morph(shapes[index], shapes[next]) }
-    return MdmMorphShape(morph, eased)
+    val morphs = remember(shapes) { List(shapes.size) { i -> Morph(shapes[i], shapes[(i + 1) % shapes.size]) } }
+    return remember(morphs) { MdmCyclingMorphShape(morphs) { progress.value } }
 }
 
 /** Centred empty state: a big icon in a soft diamond, bold title, short subtitle and action. */
@@ -254,7 +306,7 @@ internal fun MdmEmptyState(
         }
     )
     val transition = rememberInfiniteTransition(label = "emptyState")
-    val fillIndex by
+    val fillIndex =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 3f,
@@ -265,7 +317,7 @@ internal fun MdmEmptyState(
                 ),
             label = "emptyStateFill",
         )
-    val fillSlot = fillIndex.toInt().coerceIn(0, 2)
+    val fillSlot by remember { computedStateOf { fillIndex.value.toInt().coerceIn(0, 2) } }
     val container by
         animateColorAsState(
             targetValue =
@@ -300,22 +352,20 @@ internal fun MdmEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            modifier = Modifier.size(70.dp),
+        MdmMorphBox(
             shape = shape,
             color = container,
-            contentColor = containerContent,
+            modifier = Modifier.size(70.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp).graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    },
-                )
-            }
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = containerContent,
+                modifier = Modifier.size(32.dp).graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                },
+            )
         }
         Text(
             title,

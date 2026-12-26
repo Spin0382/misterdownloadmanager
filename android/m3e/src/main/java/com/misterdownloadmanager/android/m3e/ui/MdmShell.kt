@@ -94,6 +94,7 @@ enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val sou
 fun MdmShell(
     tab: MdmTab,
     onTab: (MdmTab) -> Unit,
+    modifier: Modifier = Modifier,
     onAddLink: (() -> Unit)? = null,
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
@@ -112,6 +113,7 @@ fun MdmShell(
     val configuration = LocalConfiguration.current
     val wide = back == null && configuration.screenWidthDp >= 720 && configuration.screenWidthDp > configuration.screenHeightDp
     Scaffold(
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             Column {

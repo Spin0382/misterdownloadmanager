@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -65,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -82,6 +82,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
@@ -473,8 +477,17 @@ fun MdmSettingsScreen(
     var sectionName by rememberSaveable { mutableStateOf(startSection?.name) }
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
-    BackHandler(enabled = section != null) { sectionName = null }
-    BackHandler(enabled = section == null && searchOpen) { searchOpen = false; query = "" }
+    val sectionBack = rememberNavigationEventState(NavigationEventInfo.None)
+    val searchBack = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(state = sectionBack, isBackEnabled = section != null, onBackCompleted = { sectionName = null })
+    NavigationBackHandler(
+        state = searchBack,
+        isBackEnabled = section == null && searchOpen,
+        onBackCompleted = {
+            searchOpen = false
+            query = ""
+        },
+    )
     val generalFolder =
         (0 until categories.length())
             .mapNotNull { categories.optJSONObject(it) }
@@ -635,6 +648,16 @@ fun MdmSettingsScreen(
         onTab = onTab,
         back = { sectionName = null },
         screenTitle = tr(section.title),
+        modifier =
+            Modifier.graphicsLayer {
+                val transition = sectionBack.transitionState
+                val progress =
+                    (transition as? NavigationEventTransitionState.InProgress)?.latestEvent?.progress ?: 0f
+                val scale = 1f - progress * 0.06f
+                scaleX = scale
+                scaleY = scale
+                alpha = 1f - progress * 0.35f
+            },
     ) { inner ->
         Column(
             modifier =

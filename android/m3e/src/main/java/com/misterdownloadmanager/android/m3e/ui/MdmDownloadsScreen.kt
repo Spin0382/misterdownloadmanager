@@ -88,10 +88,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
@@ -175,54 +177,58 @@ fun MdmDownloadsScreen(
         if (picked.any { it !in ids }) picked = picked.filter { it in ids }.toSet()
         if (picked.isEmpty()) selecting = false
     }
-    val filtered =
-        when {
-            selectedFilter == "All" -> items
-            selectedFilter == "Downloading" -> items.filter { it.status == MdmDownloadStatus.Active }
-            selectedFilter == "Unfinished" -> items.filter { it.status != MdmDownloadStatus.Done }
-            selectedFilter == "Finished" -> items.filter { it.status == MdmDownloadStatus.Done }
-            selectedFilter == "Failed" -> items.filter { it.status == MdmDownloadStatus.Failed }
-            selectedFilter.startsWith("cat:") -> items.filter { it.category == selectedFilter.removePrefix("cat:") }
-            else -> items
-        }
     val shown =
-        filtered
-            .filter {
-                query.isBlank() ||
-                    it.name.contains(query.trim(), ignoreCase = true) ||
-                    it.detail.contains(query.trim(), ignoreCase = true)
-            }
-            .let { list ->
-                when (sort) {
-                    "name_az" -> list.sortedBy { it.name.lowercase() }
-                    "name_za" -> list.sortedByDescending { it.name.lowercase() }
-                    "largest" -> list.sortedByDescending { it.size }
-                    "smallest" -> list.sortedBy { it.size }
-                    "fastest" -> list.sortedByDescending { it.speed }
-                    "status" -> list.sortedBy { it.status.ordinal }
-                    else -> list
+        remember(items, selectedFilter, query, sort) {
+            val filtered =
+                when {
+                    selectedFilter == "All" -> items
+                    selectedFilter == "Downloading" -> items.filter { it.status == MdmDownloadStatus.Active }
+                    selectedFilter == "Unfinished" -> items.filter { it.status != MdmDownloadStatus.Done }
+                    selectedFilter == "Finished" -> items.filter { it.status == MdmDownloadStatus.Done }
+                    selectedFilter == "Failed" -> items.filter { it.status == MdmDownloadStatus.Failed }
+                    selectedFilter.startsWith("cat:") -> items.filter { it.category == selectedFilter.removePrefix("cat:") }
+                    else -> items
                 }
-            }
-    val pickedIds = picked.toList()
-    val pickedItems = items.filter { it.id in picked }
+            filtered
+                .filter {
+                    query.isBlank() ||
+                        it.name.contains(query.trim(), ignoreCase = true) ||
+                        it.detail.contains(query.trim(), ignoreCase = true)
+                }
+                .let { list ->
+                    when (sort) {
+                        "name_az" -> list.sortedBy { it.name.lowercase() }
+                        "name_za" -> list.sortedByDescending { it.name.lowercase() }
+                        "largest" -> list.sortedByDescending { it.size }
+                        "smallest" -> list.sortedBy { it.size }
+                        "fastest" -> list.sortedByDescending { it.speed }
+                        "status" -> list.sortedBy { it.status.ordinal }
+                        else -> list
+                    }
+                }
+        }
+    val pickedIds = remember(picked) { picked.toList() }
+    val pickedItems = remember(items, picked) { items.filter { it.id in picked } }
     val chipFilters: List<Triple<String, String, Int>> =
-        buildList {
-            addAll(
-                MdmFilters.map { f ->
-                    val n =
-                        when (f) {
-                            "All" -> items.size
-                            "Downloading" -> items.count { it.status == MdmDownloadStatus.Active }
-                            "Unfinished" -> items.count { it.status != MdmDownloadStatus.Done }
-                            "Finished" -> items.count { it.status == MdmDownloadStatus.Done }
-                            else -> items.count { it.status == MdmDownloadStatus.Failed }
-                        }
-                    Triple(f, f, n)
-                },
-            )
-            categories.forEach { (key, name) ->
-                val n = items.count { it.category == key }
-                if (n > 0 || selectedFilter == "cat:$key") add(Triple("cat:$key", name, n))
+        remember(items, categories, selectedFilter) {
+            buildList {
+                addAll(
+                    MdmFilters.map { f ->
+                        val n =
+                            when (f) {
+                                "All" -> items.size
+                                "Downloading" -> items.count { it.status == MdmDownloadStatus.Active }
+                                "Unfinished" -> items.count { it.status != MdmDownloadStatus.Done }
+                                "Finished" -> items.count { it.status == MdmDownloadStatus.Done }
+                                else -> items.count { it.status == MdmDownloadStatus.Failed }
+                            }
+                        Triple(f, f, n)
+                    },
+                )
+                categories.forEach { (key, name) ->
+                    val n = items.count { it.category == key }
+                    if (n > 0 || selectedFilter == "cat:$key") add(Triple("cat:$key", name, n))
+                }
             }
         }
     MdmShell(
@@ -935,98 +941,112 @@ private fun MiddleEllipsisText(
         if (maxWidth == Constraints.Infinity) {
             Text(visualText, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         } else {
-            val maxWidthConstraints = Constraints(maxWidth = maxWidth)
-            val full =
-                measurer.measure(
-                    text = visualText,
-                    style = style,
-                    maxLines = maxLines,
-                    softWrap = true,
-                    constraints = maxWidthConstraints,
-                    layoutDirection = layoutDirection,
-                )
-            if (!full.didOverflowHeight && !full.didOverflowWidth) {
-                Text(visualText, style = style, color = color, maxLines = maxLines)
-            } else {
-                fun fits(candidate: String): Boolean {
-                    val layout =
-                        measurer.measure(
-                            text = withFilenameBreaks(candidate),
-                            style = style,
-                            maxLines = maxLines,
-                            softWrap = true,
-                            constraints = maxWidthConstraints,
-                            layoutDirection = layoutDirection,
-                        )
-                    return !layout.didOverflowHeight && !layout.didOverflowWidth
+            val display =
+                remember(text, style, maxWidth, maxLines, layoutDirection, measurer) {
+                    middleEllipsis(text, style, maxWidth, maxLines, layoutDirection, measurer)
                 }
+            Text(display, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
+        }
+    }
+}
 
-                val n = text.length
-                var result: String? = null
-                if (n > 0) {
-                    val extensionStart = extensionStartIndex(text)
-                    // Try boundary-aligned cuts only, keeping the extension suffix whole.
-                    // Prefer cuts that keep the most text, then the most balanced split.
-                    val boundaries =
-                        (0..extensionStart)
-                            .filter { isEllipsisBoundary(text, it) }
-                            .distinct()
-                    val cuts =
-                        buildList {
-                            for (end in boundaries) {
-                                for (start in boundaries) {
-                                    if (end > start) continue
-                                    val prefix =
-                                        text.substring(0, end)
-                                            .replace("…", "")
-                                            .trimEnd { isEllipsisSeparator(it) }
-                                    val suffix =
-                                        text.substring(start)
-                                            .replace("…", "")
-                                            .trimStart { isEllipsisSeparator(it) }
-                                    if (prefix.isEmpty() && suffix.isEmpty()) continue
-                                    add(Triple(end, start, prefix.length + suffix.length))
-                                }
-                            }
-                        }.sortedWith(
-                            compareByDescending<Triple<Int, Int, Int>> { it.third }
-                                .thenBy { kotlin.math.abs(it.first - (n - it.second)) },
-                        )
-                    val seen = HashSet<String>()
-                    for ((end, start, _) in cuts) {
-                        val candidate = middleEllipsisCandidate(text, end, start)
-                        if (candidate == "…" || !seen.add(candidate)) continue
-                        if (fits(candidate)) {
-                            result = candidate
-                            break
-                        }
+/** The filename shortened in the middle with "…" so it fits [maxWidth], keeping its extension. */
+private fun middleEllipsis(
+    text: String,
+    style: TextStyle,
+    maxWidth: Int,
+    maxLines: Int,
+    layoutDirection: LayoutDirection,
+    measurer: TextMeasurer,
+): String {
+    val visualText = withFilenameBreaks(text)
+    val maxWidthConstraints = Constraints(maxWidth = maxWidth)
+    val full =
+        measurer.measure(
+            text = visualText,
+            style = style,
+            maxLines = maxLines,
+            softWrap = true,
+            constraints = maxWidthConstraints,
+            layoutDirection = layoutDirection,
+        )
+    if (!full.didOverflowHeight && !full.didOverflowWidth) return visualText
+    fun fits(candidate: String): Boolean {
+        val layout =
+            measurer.measure(
+                text = withFilenameBreaks(candidate),
+                style = style,
+                maxLines = maxLines,
+                softWrap = true,
+                constraints = maxWidthConstraints,
+                layoutDirection = layoutDirection,
+            )
+        return !layout.didOverflowHeight && !layout.didOverflowWidth
+    }
+
+    val n = text.length
+    var result: String? = null
+    if (n > 0) {
+        val extensionStart = extensionStartIndex(text)
+        // Try boundary-aligned cuts only, keeping the extension suffix whole.
+        // Prefer cuts that keep the most text, then the most balanced split.
+        val boundaries =
+            (0..extensionStart)
+                .filter { isEllipsisBoundary(text, it) }
+                .distinct()
+        val cuts =
+            buildList {
+                for (end in boundaries) {
+                    for (start in boundaries) {
+                        if (end > start) continue
+                        val prefix =
+                            text.substring(0, end)
+                                .replace("…", "")
+                                .trimEnd { isEllipsisSeparator(it) }
+                        val suffix =
+                            text.substring(start)
+                                .replace("…", "")
+                                .trimStart { isEllipsisSeparator(it) }
+                        if (prefix.isEmpty() && suffix.isEmpty()) continue
+                        add(Triple(end, start, prefix.length + suffix.length))
                     }
                 }
-                if (result == null && n > 0) {
-                    // No separator boundary leaves a readable part (a single very long word):
-                    // fall back to a balanced character cut, still keeping the extension whole.
-                    val extensionStart = extensionStartIndex(text)
-                    var head = (n - 1) / 2
-                    var tail = n - 1 - head
-                    var guard = 0
-                    while (head + tail > 4 && guard < n * 2 + 4) {
-                        guard++
-                        val end = minOf(head, extensionStart)
-                        val start = minOf(n - tail, extensionStart)
-                        if (end <= start) {
-                            val candidate = middleEllipsisCandidate(text, end, start)
-                            if (candidate != "…" && fits(candidate)) {
-                                result = candidate
-                                break
-                            }
-                        }
-                        if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
-                    }
-                }
-                Text(withFilenameBreaks(result ?: "…"), style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
+            }.sortedWith(
+                compareByDescending<Triple<Int, Int, Int>> { it.third }
+                    .thenBy { kotlin.math.abs(it.first - (n - it.second)) },
+            )
+        val seen = HashSet<String>()
+        for ((end, start, _) in cuts) {
+            val candidate = middleEllipsisCandidate(text, end, start)
+            if (candidate == "…" || !seen.add(candidate)) continue
+            if (fits(candidate)) {
+                result = candidate
+                break
             }
         }
     }
+    if (result == null && n > 0) {
+        // No separator boundary leaves a readable part (a single very long word):
+        // fall back to a balanced character cut, still keeping the extension whole.
+        val extensionStart = extensionStartIndex(text)
+        var head = (n - 1) / 2
+        var tail = n - 1 - head
+        var guard = 0
+        while (head + tail > 4 && guard < n * 2 + 4) {
+            guard++
+            val end = minOf(head, extensionStart)
+            val start = minOf(n - tail, extensionStart)
+            if (end <= start) {
+                val candidate = middleEllipsisCandidate(text, end, start)
+                if (candidate != "…" && fits(candidate)) {
+                    result = candidate
+                    break
+                }
+            }
+            if (head >= tail && head > 0) head-- else if (tail > 0) tail-- else break
+        }
+    }
+    return withFilenameBreaks(result ?: "…")
 }
 
 /** The download's figures in the 1DM style: "49.6 MB / 62.6 MB · 435 KB/s · 31 s". */
@@ -1147,19 +1167,17 @@ private fun DownloadRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
+                MdmMorphBox(
                     shape = badgeShape,
                     color = tileColor,
-                    contentColor = tileContent,
+                    modifier = Modifier.size(40.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Icon(
+                        painterResource(icon),
+                        contentDescription = null,
+                        tint = tileContent,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 Column(
                     modifier = Modifier.weight(1f),

@@ -2,7 +2,6 @@ package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -327,19 +326,17 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
 private fun StatBadge(@DrawableRes icon: Int, tint: Color, polygon: RoundedPolygon, alt: RoundedPolygon) {
     val colors = MaterialTheme.colorScheme
     val shape = rememberCyclingMorphShape(remember(polygon, alt) { listOf(polygon, alt) })
-    Surface(
-        modifier = Modifier.size(38.dp),
+    MdmMorphBox(
         shape = shape,
         color = colors.surfaceContainerHighest,
-        contentColor = tint,
+        modifier = Modifier.size(38.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

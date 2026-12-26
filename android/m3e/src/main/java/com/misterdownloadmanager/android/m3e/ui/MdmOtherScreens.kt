@@ -441,19 +441,17 @@ private fun QueueCard(
                         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "queueBadgeContent",
                     )
-                Surface(
-                    modifier = Modifier.size(40.dp),
+                MdmMorphBox(
                     shape = badgeShape,
                     color = badgeColor,
-                    contentColor = badgeContent,
+                    modifier = Modifier.size(40.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(R.drawable.glyph_queues_filled),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Icon(
+                        painterResource(R.drawable.glyph_queues_filled),
+                        contentDescription = null,
+                        tint = badgeContent,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
