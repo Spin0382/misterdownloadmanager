@@ -938,13 +938,12 @@ class M3eActivity : ComponentActivity() {
                 if (trashIds.value == trash) finishTrash(false)
             }
         }
+        val tabFadeIn = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val tabFadeOut = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab,
-            transitionSpec = {
-                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) togetherWith
-                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
-            },
+            transitionSpec = { fadeIn(tabFadeIn) togetherWith fadeOut(tabFadeOut) },
             label = "tab",
         ) { currentTab ->
             when (currentTab) {
