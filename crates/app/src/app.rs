@@ -13834,6 +13834,12 @@ impl App {
                 new.language_asked = true;
                 self.apply_ui_settings(new, ctx);
             }
+            // Android's app passes the commit it was built from (BuildConfig), so the engine's
+            // own compilation doesn't change with every commit (its compiled-code cache hits).
+            "set_commit" => {
+                #[cfg(target_os = "android")]
+                crate::help::set_commit(cmd.url.as_deref().unwrap_or("").trim());
+            }
             "sign_in" => {
                 let Some(&id) = cmd.ids.first() else {
                     return fail("bad-request", "no download");

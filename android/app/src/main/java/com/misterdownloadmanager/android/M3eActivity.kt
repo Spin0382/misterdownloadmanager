@@ -231,6 +231,7 @@ class M3eActivity : ComponentActivity() {
         Browser.init(this)
         Notices.clearRunning(this)
         if (!UiEngine.start(this)) Log.e("mdm", "the Compose UI's engine didn't start") else UiEngine.attached()
+        command(JSONObject().put("action", "set_commit").put("url", BuildConfig.MDM_COMMIT).toString())
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
         ) {

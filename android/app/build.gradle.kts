@@ -12,6 +12,22 @@ plugins {
 val repoRoot: File = rootProject.projectDir.parentFile
 
 /**
+ * The commit this build is from (the short hash), passed to the engine at startup so the engine's
+ * own compilation doesn't change with every commit (its compiled-code cache hits).
+ */
+val gitCommit: String =
+    runCatching {
+        ProcessBuilder("git", "rev-parse", "--short", "HEAD")
+            .directory(repoRoot)
+            .redirectErrorStream(true)
+            .start()
+            .inputStream
+            .bufferedReader()
+            .readText()
+            .trim()
+    }.getOrNull()?.takeIf { it.isNotEmpty() && it.length <= 40 } ?: "unknown"
+
+/**
  * The app's versionName: the workspace's version, Cargo.toml's first `version = ` line (its
  * `[workspace.package]` one: `0.6.0-pre.1` on main between releases, `0.6.0` for the release;
  * tools/release/version.py checks its format, and its display form is the line as it is).
@@ -138,6 +154,7 @@ android {
         targetSdk = 36
         versionCode = mdmVersionCode
         versionName = mdmVersion
+        buildConfigField("String", "MDM_COMMIT", "\"$gitCommit\"")
         ndk { abiFilters += abis }
     }
 

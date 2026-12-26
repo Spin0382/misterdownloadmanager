@@ -523,13 +523,6 @@ pub fn can_start_in_tray() -> bool {
     can_hide() && tray::available()
 }
 
-/// Sets the commit this build came from (Android's `mdm-android` crate, at startup), for Help →
-/// About and problem reports.
-#[cfg(target_os = "android")]
-pub fn set_commit(commit: &'static str) {
-    help::set_commit(commit);
-}
-
 /// The desktop program (`main.rs`).
 pub fn main() -> std::process::ExitCode {
     // Setup's check that MDM can run here (#2544): before anything of the app starts, so it
