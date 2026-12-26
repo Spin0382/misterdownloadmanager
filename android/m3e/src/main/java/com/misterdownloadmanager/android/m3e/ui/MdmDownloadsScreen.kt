@@ -1,7 +1,9 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -874,7 +876,7 @@ private fun MiddleEllipsisText(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun DownloadRow(
     item: MdmDownload,
@@ -923,112 +925,165 @@ private fun DownloadRow(
             }
         }
     val badgeShape = badgePolygon.toShape()
-    MdmCompactCard(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
-        shape = shape,
-        contentPadding =
-            if (failed) {
-                PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 8.dp)
-            } else {
-                PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 8.dp)
-            },
-    ) {
-        Surface(
-            modifier = Modifier.align(Alignment.Top).size(40.dp),
-            shape = badgeShape,
-            color = tileColors.first,
-            contentColor = tileColors.second,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+    val contentPadding =
+        if (failed) {
+            PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 8.dp)
+        } else {
+            PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 8.dp)
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 4.dp),
-        ) {
-            MiddleEllipsisText(
-                text = item.name,
-                style = MaterialTheme.typography.titleMedium,
+    Surface(
+        modifier =
+            Modifier.fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = shape,
+        color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(contentPadding)) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                maxLines = 2,
-            )
-            if (failed) {
-                val dnsError = isDnsLookupError(item.detail)
-                val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
-                Text(
-                    primary.ltrIsolated(),
-                    style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                    color = colors.error,
-                    maxLines = 2,
-                    softWrap = true,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val hasRawDetail =
-                    dnsError &&
-                        item.detail.isNotBlank() &&
-                        item.detail != primary &&
-                        item.detail != FRIENDLY_DNS_ERROR
-                if (hasRawDetail) {
-                    TextButton(
-                        onClick = { showErrorDetail = !showErrorDetail },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                    ) {
-                        Text(
-                            if (showErrorDetail) tr("Hide details") else tr("Show details"),
-                            style = MaterialTheme.typography.labelMedium,
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = badgeShape,
+                    color = tileColors.first,
+                    contentColor = tileColors.second,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    if (showErrorDetail) {
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 4.dp),
+                ) {
+                    MiddleEllipsisText(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2,
+                    )
+                    if (failed) {
+                        val dnsError = isDnsLookupError(item.detail)
+                        val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
                         Text(
-                            item.detail.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 4,
+                            primary.ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            color = colors.error,
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        val hasRawDetail =
+                            dnsError &&
+                                item.detail.isNotBlank() &&
+                                item.detail != primary &&
+                                item.detail != FRIENDLY_DNS_ERROR
+                        if (hasRawDetail) {
+                            TextButton(
+                                onClick = { showErrorDetail = !showErrorDetail },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                            ) {
+                                Text(
+                                    if (showErrorDetail) tr("Hide details") else tr("Show details"),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                            if (showErrorDetail) {
+                                Text(
+                                    item.detail.ltrIsolated(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 4,
+                                    softWrap = true,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            compactDetail(tr(item.detail)).ltrIsolated(),
+                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                            color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
+                            maxLines = 2,
                             softWrap = true,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                    if (item.status == MdmDownloadStatus.Active) {
+                        LinearWavyProgressIndicator(
+                            progress = { item.progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainerHighest,
+                        )
+                    }
                 }
-            } else {
-                Text(
-                    compactDetail(tr(item.detail)).ltrIsolated(),
-                    style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                    color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
-                    maxLines = 2,
-                    softWrap = true,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (item.status == MdmDownloadStatus.Active) {
-                LinearWavyProgressIndicator(
-                    progress = { item.progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = colors.primary,
-                    trackColor = colors.surfaceContainerHighest,
-                )
+                Column(
+                    modifier = Modifier.align(Alignment.Top),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    DownloadMoreMenu(
+                        item = item,
+                        onAction = onAction,
+                        onOpen = onOpen,
+                        onShare = onShare,
+                        onOpenFolder = onOpenFolder,
+                        onDelete = onDelete,
+                        onVerifyChecksum = onVerifyChecksum,
+                        onProperties = onProperties,
+                    )
+                    val showPrimaryAction = item.status != MdmDownloadStatus.Done
+                    if (showPrimaryAction) {
+                        IconButton(
+                            onClick = onAction,
+                            modifier = Modifier.size(48.dp),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            when (item.status) {
+                                MdmDownloadStatus.Active ->
+                                    Icon(
+                                        painterResource(R.drawable.glyph_pause),
+                                        contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                                    )
+                                MdmDownloadStatus.Queued,
+                                MdmDownloadStatus.Paused ->
+                                    Icon(
+                                        painterResource(R.drawable.glyph_play),
+                                        contentDescription = tr("Start {name}").replace("{name}", item.name),
+                                    )
+                                MdmDownloadStatus.Failed ->
+                                    Icon(
+                                        painterResource(R.drawable.glyph_retry),
+                                        contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                                    )
+                                MdmDownloadStatus.Done -> Unit
+                            }
+                        }
+                    }
+                }
             }
             if (lowSpace && hasSpaceAction) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 52.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Change folder"),
@@ -1042,7 +1097,7 @@ private fun DownloadRow(
                         TextButton(
                             onClick = { onFreeUpSpace(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Free up space"),
@@ -1051,50 +1106,6 @@ private fun DownloadRow(
                                 softWrap = false,
                             )
                         }
-                    }
-                }
-            }
-        }
-        Column(
-            modifier = Modifier.align(Alignment.Top),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            DownloadMoreMenu(
-                item = item,
-                onAction = onAction,
-                onOpen = onOpen,
-                onShare = onShare,
-                onOpenFolder = onOpenFolder,
-                onDelete = onDelete,
-                onVerifyChecksum = onVerifyChecksum,
-                onProperties = onProperties,
-            )
-            val showPrimaryAction = item.status != MdmDownloadStatus.Done
-            if (showPrimaryAction) {
-                IconButton(
-                    onClick = onAction,
-                    modifier = Modifier.size(48.dp),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    when (item.status) {
-                        MdmDownloadStatus.Active ->
-                            Icon(
-                                painterResource(R.drawable.glyph_pause),
-                                contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Queued,
-                        MdmDownloadStatus.Paused ->
-                            Icon(
-                                painterResource(R.drawable.glyph_play),
-                                contentDescription = tr("Start {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Failed ->
-                            Icon(
-                                painterResource(R.drawable.glyph_retry),
-                                contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                            )
-                        MdmDownloadStatus.Done -> Unit
                     }
                 }
             }

@@ -416,29 +416,8 @@ private fun QueueCard(
         onClick = onOpen,
         shape = shape,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        horizontalSpacing = 12.dp,
     ) {
-        Surface(
-            modifier = Modifier.size(40.dp),
-            shape =
-                if (queue.running) MaterialShapes.Cookie9Sided.toShape()
-                else MaterialShapes.Cookie12Sided.toShape(),
-            color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
-            contentColor =
-                if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(R.drawable.glyph_queues_filled),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 queueDisplayName(queue),
                 style = MaterialTheme.typography.titleMedium,
@@ -446,99 +425,127 @@ private fun QueueCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                queueLine(queue).ltrIsolated(),
-                style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            if (queue.running) {
-                QueueProgressLine(
-                    q = queue,
-                    style = MaterialTheme.typography.labelSmall.mdmTnum(),
-                )
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (queue.running) {
-                OutlinedButton(
-                    onClick = onStop,
-                    modifier = Modifier.width(actionWidth),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                    border = BorderStroke(1.dp, colors.primary),
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape =
+                        if (queue.running) MaterialShapes.Cookie9Sided.toShape()
+                        else MaterialShapes.Cookie12Sided.toShape(),
+                    color = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
+                    contentColor =
+                        if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 ) {
-                    Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_queues_filled),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-            } else {
-                Button(
-                    onClick = onStart,
-                    enabled = queue.count > 0,
-                    modifier = Modifier.width(actionWidth),
-                    colors = queueStartColors(),
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(tr("Start"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                }
-            }
-            Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        painterResource(R.drawable.glyph_more),
-                        contentDescription = tr("Queue options"),
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                    Text(
+                        queueLine(queue).ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (queue.running) {
+                        QueueProgressLine(
+                            q = queue,
+                            style = MaterialTheme.typography.labelSmall.mdmTnum(),
+                        )
+                    }
                 }
-                DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    val itemCount = if (builtin) 2 else 3
-                    DropdownMenuGroup(
-                        shapes =
-                            MenuDefaults.groupShape(0, 1).copy(
-                                shape = RoundedCornerShape(16.dp),
-                                inactiveShape = RoundedCornerShape(16.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (queue.running) {
+                        OutlinedButton(
+                            onClick = onStop,
+                            modifier = Modifier.width(actionWidth),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                            border = BorderStroke(1.dp, colors.primary),
+                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        ) {
+                            Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        Button(
+                            onClick = onStart,
+                            enabled = queue.count > 0,
+                            modifier = Modifier.width(actionWidth),
+                            colors = queueStartColors(),
+                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        ) {
+                            Text(tr("Start"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                painterResource(R.drawable.glyph_more),
+                                contentDescription = tr("Queue options"),
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
                             )
-                    ) {
-                        DropdownMenuItem(
-                            onClick = {
-                                menuOpen = false
-                                onOpen()
-                            },
-                            text = { Text(tr("Open queue")) },
-                            shape = MenuDefaults.itemShape(0, itemCount).shape,
-                        )
-                        DropdownMenuItem(
-                            onClick = {
-                                menuOpen = false
-                                if (queue.running) onStop() else onStart()
-                            },
-                            enabled = queue.running || queue.count > 0,
-                            text = { Text(tr(if (queue.running) "Stop queue" else "Start queue")) },
-                            shape = MenuDefaults.itemShape(1, itemCount).shape,
-                        )
-                        if (!builtin) {
-                            DropdownMenuItem(
-                                onClick = {
-                                    menuOpen = false
-                                    onDelete()
-                                },
-                                text = { Text(tr("Delete queue"), color = colors.error) },
-                                leadingIcon = {
-                                    Icon(
-                                        painterResource(R.drawable.glyph_trash),
-                                        contentDescription = null,
-                                        tint = colors.error,
-                                        modifier = Modifier.size(20.dp),
+                        }
+                        DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            val itemCount = if (builtin) 2 else 3
+                            DropdownMenuGroup(
+                                shapes =
+                                    MenuDefaults.groupShape(0, 1).copy(
+                                        shape = RoundedCornerShape(16.dp),
+                                        inactiveShape = RoundedCornerShape(16.dp),
                                     )
-                                },
-                                shape = MenuDefaults.itemShape(2, itemCount).shape,
-                            )
+                            ) {
+                                DropdownMenuItem(
+                                    onClick = {
+                                        menuOpen = false
+                                        onOpen()
+                                    },
+                                    text = { Text(tr("Open queue")) },
+                                    shape = MenuDefaults.itemShape(0, itemCount).shape,
+                                )
+                                DropdownMenuItem(
+                                    onClick = {
+                                        menuOpen = false
+                                        if (queue.running) onStop() else onStart()
+                                    },
+                                    enabled = queue.running || queue.count > 0,
+                                    text = { Text(tr(if (queue.running) "Stop queue" else "Start queue")) },
+                                    shape = MenuDefaults.itemShape(1, itemCount).shape,
+                                )
+                                if (!builtin) {
+                                    DropdownMenuItem(
+                                        onClick = {
+                                            menuOpen = false
+                                            onDelete()
+                                        },
+                                        text = { Text(tr("Delete queue"), color = colors.error) },
+                                        leadingIcon = {
+                                            Icon(
+                                                painterResource(R.drawable.glyph_trash),
+                                                contentDescription = null,
+                                                tint = colors.error,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        },
+                                        shape = MenuDefaults.itemShape(2, itemCount).shape,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
