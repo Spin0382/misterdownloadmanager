@@ -2238,7 +2238,7 @@ private fun SwitchRow(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             if (supporting != null) {
