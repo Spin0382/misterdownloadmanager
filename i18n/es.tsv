@@ -11079,7 +11079,7 @@
 #. the phone's browser's settings: when the lists were updated; {when} = a date and time
 #. {n} = a number (keep the braces as they are)
 #, machine
-	Updated {when}, {n} rules	Actualizado el {when}, {n} reglas
+	Updated {when}, {n} rules	Actualizado: {when}, {n} reglas
 #. text in phoneoptions.rs; text in phonesystem.rs
 #. the phone's About: the Google Play edition is updated by Google Play
 #. the phone's Updates page (Google Play's edition): where updates come from
