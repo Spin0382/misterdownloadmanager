@@ -366,7 +366,7 @@ fun MdmDownloadsScreen(
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .horizontalScroll(filterScroll),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             chipFilters.forEach { (key, name, count) ->
                                 FilterChip(

@@ -1,6 +1,8 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -628,24 +631,23 @@ private fun QueuePage(
                     QueueRow(tr("Start time"), value = at, onClick = { timeAsk = Triple(true, at, false) })
                     val order = listOf(1, 2, 3, 4, 5, 6, 0)
                     val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         order.forEachIndexed { k, day ->
                             val on = queue.days.getOrElse(day) { true }
-                            Surface(
-                                onClick = {
-                                    val arr = JSONArray()
-                                    for (i in 0..6) arr.put(if (i == day) !on else queue.days.getOrElse(i) { true })
-                                    onUpdate(JSONObject().put("schedule", JSONObject().put("days", arr)).toString())
-                                },
-                                shape = RoundedCornerShape(percent = 50),
-                                color = if (on) colors.secondaryContainer else colors.surfaceContainerHigh,
+                            Box(
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .height(36.dp)
+                                        .clip(RoundedCornerShape(percent = 50))
+                                        .background(if (on) colors.secondaryContainer else colors.surfaceContainerHigh)
+                                        .clickable {
+                                            val arr = JSONArray()
+                                            for (i in 0..6) arr.put(if (i == day) !on else queue.days.getOrElse(i) { true })
+                                            onUpdate(JSONObject().put("schedule", JSONObject().put("days", arr)).toString())
+                                        },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier.height(36.dp).padding(horizontal = 4.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-                                }
+                                Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                             }
                         }
                     }
