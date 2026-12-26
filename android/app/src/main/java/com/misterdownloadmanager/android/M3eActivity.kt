@@ -100,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R as M3eR
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
+import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -1677,6 +1678,12 @@ private fun DownloadPropertiesSheet(
     val downloaded = num("downloaded", item.downloaded)
     val speed = num("rate", item.speed)
     val left = num("time_left", 0)
+    val leftText =
+        when {
+            left >= 3600 -> tr("{n} h left").replace("{n}", (left / 3600).toString())
+            left >= 60 -> tr("{n} min left").replace("{n}", (left / 60).toString())
+            else -> tr("{n} s left").replace("{n}", left.toString())
+        }
     val name = str("name").ifEmpty { item.name }
     val statusText =
         when (item.status) {
@@ -1690,7 +1697,7 @@ private fun DownloadPropertiesSheet(
         buildList {
                 if (size > 0) add("${MdmFormats.bytes(downloaded)} / ${MdmFormats.bytes(size)}")
                 if (speed > 0) add(MdmFormats.rate(speed))
-                if (left > 0) add(formatLeft(left))
+                if (left > 0) add(leftText)
             }
             .joinToString(" · ")
     val moreRows = ArrayList<Pair<String, String>>()
@@ -1845,7 +1852,7 @@ private fun DownloadPropertiesSheet(
                         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                     ) {
                         Icon(
-                            painterResource(if (item.status == MdmDownloadStatus.Active) R.drawable.glyph_pause else R.drawable.glyph_play),
+                            painterResource(if (item.status == MdmDownloadStatus.Active) M3eR.drawable.glyph_pause else M3eR.drawable.glyph_play),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -1859,7 +1866,7 @@ private fun DownloadPropertiesSheet(
                         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                     ) {
-                        Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(M3eR.drawable.glyph_folder), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(tr("Move/Rename"))
                     }
@@ -1869,7 +1876,7 @@ private fun DownloadPropertiesSheet(
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
-                    Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(M3eR.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Verify checksum"))
                 }
@@ -1888,7 +1895,7 @@ private fun DownloadPropertiesSheet(
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
-                    Icon(painterResource(R.drawable.glyph_sliders), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(M3eR.drawable.glyph_sliders), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Edit"))
                 }
@@ -1939,7 +1946,7 @@ private fun DownloadPropertiesSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.glyph_info),
+                        painterResource(M3eR.drawable.glyph_info),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
@@ -1951,7 +1958,7 @@ private fun DownloadPropertiesSheet(
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
-                        painterResource(R.drawable.glyph_chevron),
+                        painterResource(M3eR.drawable.glyph_chevron),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = moreRotation },
@@ -2406,7 +2413,7 @@ private fun AddLinkDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.glyph_folder),
+                        painterResource(M3eR.drawable.glyph_folder),
                         contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(20.dp),
@@ -2429,7 +2436,7 @@ private fun AddLinkDialog(
                         )
                     }
                     Icon(
-                        painterResource(R.drawable.glyph_chevron),
+                        painterResource(M3eR.drawable.glyph_chevron),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -2489,7 +2496,7 @@ private fun AddLinkDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.glyph_sliders),
+                        painterResource(M3eR.drawable.glyph_sliders),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
@@ -2501,7 +2508,7 @@ private fun AddLinkDialog(
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
-                        painterResource(R.drawable.glyph_chevron),
+                        painterResource(M3eR.drawable.glyph_chevron),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = chevronRotation },
@@ -2578,7 +2585,7 @@ private fun AddLinkDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
-                                painterResource(R.drawable.glyph_globe),
+                                painterResource(M3eR.drawable.glyph_globe),
                                 contentDescription = null,
                                 tint = if (pageFiles) colors.primary else colors.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
@@ -2590,7 +2597,7 @@ private fun AddLinkDialog(
                             )
                             if (pageFiles) {
                                 Icon(
-                                    painterResource(R.drawable.glyph_check),
+                                    painterResource(M3eR.drawable.glyph_check),
                                     contentDescription = null,
                                     tint = colors.primary,
                                     modifier = Modifier.size(18.dp),
