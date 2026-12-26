@@ -1313,6 +1313,7 @@ private fun AboutPage(
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val tellFriend = tr("Tell a friend")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -1359,7 +1360,7 @@ private fun AboutPage(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, "https://github.com/anefzaoui/misterdownloadmanager")
                             }
-                        runCatching { context.startActivity(Intent.createChooser(share, tr("Tell a friend"))) }
+                        runCatching { context.startActivity(Intent.createChooser(share, tellFriend)) }
                     }
                 3 -> AboutRow(tr("Home page"), R.drawable.glyph_globe, shape) { onOpenUrl("https://misterdownloadmanager.com/") }
                 4 -> AboutRow(tr("Source code"), R.drawable.glyph_open, shape) { onOpenUrl("https://github.com/anefzaoui/misterdownloadmanager") }

@@ -795,12 +795,13 @@ class M3eActivity : ComponentActivity() {
             if (left.isNotEmpty()) pendingLinks.value = left.drop(1)
         }
 
+        val noLinkMessage = tr("The clipboard does not hold a valid download link.")
         fun addFromClipboard() {
             val cm = getSystemService(ClipboardManager::class.java)
             val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@M3eActivity)?.toString().orEmpty()
             val link = linkFromText(text)
             if (link == null) {
-                Toast.makeText(this@M3eActivity, tr("The clipboard does not hold a valid download link."), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@M3eActivity, noLinkMessage, Toast.LENGTH_SHORT).show()
             } else {
                 openAdd(link)
             }
