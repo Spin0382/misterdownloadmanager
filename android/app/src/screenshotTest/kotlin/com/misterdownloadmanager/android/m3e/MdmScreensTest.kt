@@ -15,7 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.android.tools.screenshot.PreviewTest
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
+import com.misterdownloadmanager.android.m3e.ui.LocalMdmStrings
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -461,18 +462,8 @@ private const val SPANISH_PREVIEW_TSV =
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {
-    val before = remember { Triple(MdmStrings.map, MdmStrings.rtl, MdmStrings.locale) }
-    if (MdmStrings.map["Settings"] != "Ajustes" || MdmStrings.locale.language != "es") {
-        MdmStrings.load(SPANISH_PREVIEW_TSV, false, "es")
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            MdmStrings.map = before.first
-            MdmStrings.rtl = before.second
-            MdmStrings.locale = before.third
-        }
-    }
-    content()
+    val state = remember { MdmStrings.parse(SPANISH_PREVIEW_TSV, false, "es") }
+    CompositionLocalProvider(LocalMdmStrings provides state) { content() }
 }
 
 @PreviewTest
@@ -804,6 +795,7 @@ private val GLYPH_GALLERY =
         "clock" to R.drawable.glyph_clock,
         "clock_filled" to R.drawable.glyph_clock_filled,
         "close" to R.drawable.glyph_close,
+        "copy" to R.drawable.glyph_copy,
         "download" to R.drawable.glyph_download,
         "download_filled" to R.drawable.glyph_download_filled,
         "folder" to R.drawable.glyph_folder,
@@ -813,6 +805,7 @@ private val GLYPH_GALLERY =
         "info" to R.drawable.glyph_info,
         "more" to R.drawable.glyph_more,
         "open" to R.drawable.glyph_open,
+        "paste" to R.drawable.glyph_paste,
         "pause" to R.drawable.glyph_pause,
         "play" to R.drawable.glyph_play,
         "queues" to R.drawable.glyph_queues,
@@ -855,16 +848,16 @@ private val GLYPH_GALLERY =
 private fun GlyphGallery() {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxSize().background(colors.surface).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxSize().background(colors.surface).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GLYPH_GALLERY.chunked(5).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { (name, res) ->
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Surface(
                             modifier = Modifier.size(44.dp),
@@ -882,7 +875,7 @@ private fun GlyphGallery() {
                         }
                         Text(
                             name.removePrefix("settings_"),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 10.sp),
                             color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1003,7 +996,7 @@ fun SettingsHelpersPreview() {
 @Preview(name = "Settings About", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun SettingsAboutPreview() {
-    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About) }
+    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About, versionName = "0.6.0") }
 }
 
 @PreviewTest
@@ -1028,6 +1021,40 @@ fun QueuePagePreview() {
                         progress = 0.62f,
                         speed = 4_400_000L,
                         stateLine = "Downloading 2 files",
+                    )
+                ),
+            initialOpenQueue = "Main download queue",
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Queue page schedule", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuePageSchedulePreview() {
+    MdmTheme(dark = true) {
+        MdmQueuesScreen(
+            queues =
+                listOf(
+                    MdmQueue(
+                        "Main download queue",
+                        running = false,
+                        count = 3,
+                        items =
+                            listOf(
+                                "sintel-4k.mp4",
+                                "ubuntu-24.04.2-desktop-amd64.iso",
+                                "debian-12.5.0-amd64-netinst.iso",
+                            ),
+                        builtin = true,
+                        sync = true,
+                        startAt = "23:00",
+                        stopAt = "07:30",
+                        days = listOf(true, true, true, true, true, false, false),
+                        startOnStartup = true,
+                        retries = 3,
+                        exitWhenDone = true,
+                        itemStates = listOf("Downloading", "Waiting", "Waiting"),
                     )
                 ),
             initialOpenQueue = "Main download queue",

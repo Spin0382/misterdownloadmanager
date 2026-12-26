@@ -320,21 +320,12 @@ fun MdmDownloadsScreen(
                 null
             },
     ) { inner ->
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(inner)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-        ) {
-            Column(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 560.dp)
-                        .align(Alignment.CenterHorizontally),
+        if (items.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Spacer(Modifier.height(4.dp))
-                if (items.isEmpty()) {
+                Box(modifier = Modifier.widthIn(max = 560.dp)) {
                     MdmEmptyState(
                         icon = R.drawable.glyph_download_filled,
                         title = tr("No downloads yet"),
@@ -342,7 +333,23 @@ fun MdmDownloadsScreen(
                         buttonLabel = tr("Add link"),
                         onButtonClick = onAddLink,
                     )
-                } else {
+                }
+            }
+        } else {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(inner)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .widthIn(max = 560.dp)
+                            .align(Alignment.CenterHorizontally),
+                ) {
+                    Spacer(Modifier.height(4.dp))
                     if (!selecting && searchOpen) {
                         MdmSearchPill(
                             query = query,

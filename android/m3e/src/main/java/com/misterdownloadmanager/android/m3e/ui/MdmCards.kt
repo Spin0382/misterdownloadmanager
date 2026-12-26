@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -186,4 +188,51 @@ internal fun MdmEmptyState(
             }
         }
     }
+}
+
+/** The shared switch look: primary track with a check thumb when on, outlined pill when off. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun MdmSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        colors =
+            SwitchDefaults.colors(
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
+                checkedBorderColor = colors.primary,
+                checkedIconColor = colors.primary,
+                uncheckedThumbColor = colors.outline,
+                uncheckedTrackColor = colors.surfaceContainerHighest,
+                uncheckedBorderColor = colors.outline,
+                uncheckedIconColor = colors.onSurfaceVariant,
+                disabledCheckedThumbColor = colors.onSurface.copy(alpha = 0.5f),
+                disabledCheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
+                disabledUncheckedThumbColor = colors.onSurface.copy(alpha = 0.4f),
+                disabledUncheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
+                disabledUncheckedBorderColor = colors.onSurface.copy(alpha = 0.2f),
+            ),
+        thumbContent =
+            if (checked) {
+                {
+                    Icon(
+                        painterResource(R.drawable.glyph_check),
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            } else {
+                null
+            },
+    )
 }

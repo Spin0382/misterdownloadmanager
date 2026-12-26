@@ -67,6 +67,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.misterdownloadmanager.android.m3e.R as M3eR
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
@@ -873,7 +874,7 @@ class M3eActivity : ComponentActivity() {
                         {
                             MdmNoticeBar(
                                 text = "You're offline. Downloads wait, and go on by themselves when you're connected again.",
-                                icon = R.drawable.glyph_globe,
+                                icon = M3eR.drawable.glyph_globe,
                             )
                         }
                     }
@@ -882,7 +883,7 @@ class M3eActivity : ComponentActivity() {
                         {
                             MdmNoticeBar(
                                 text = "Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.",
-                                icon = R.drawable.glyph_warn,
+                                icon = M3eR.drawable.glyph_warn,
                                 action = "Allow",
                                 onAction = { Opener.open(this@M3eActivity, "notifications", "") },
                                 onDismiss = { noticeDismissed.value = true },
@@ -1636,7 +1637,7 @@ private fun DownloadPropertiesSheet(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
+                    Icon(painterResource(M3eR.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
                 }
             }
             Column(
@@ -1949,7 +1950,7 @@ private fun AddLinkDialog(
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        painterResource(R.drawable.glyph_close),
+                        painterResource(M3eR.drawable.glyph_close),
                         contentDescription = "Close",
                         tint = colors.onSurfaceVariant,
                     )
@@ -2022,7 +2023,7 @@ private fun AddLinkDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(painterResource(R.drawable.glyph_download), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(M3eR.drawable.glyph_download), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                     Text(
                         dir.ifBlank { tr("Default folder") },
                         style = MaterialTheme.typography.bodyMedium,
@@ -2290,7 +2291,7 @@ private fun TorrentSheet(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
+                    Icon(painterResource(M3eR.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
                 }
             }
             if (json == null) {
@@ -2384,7 +2385,7 @@ private fun TorrentSheet(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (on) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(16.dp))
+                                    if (on) Icon(painterResource(M3eR.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         "${f.optString("path")} · ${MdmFormats.bytes(f.optLong("size"))} · ${MdmFormats.percent(f.optLong("done"), f.optLong("size"))}",
@@ -2774,7 +2775,7 @@ private fun VideoDownloadDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Download video"), style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) {
-                    Icon(painterResource(R.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
+                    Icon(painterResource(M3eR.drawable.glyph_close), contentDescription = "Close", tint = colors.onSurfaceVariant)
                 }
             }
             val a = answer
@@ -2825,7 +2826,7 @@ private fun VideoDownloadDialog(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(label + size, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            if (selected) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                            if (selected) Icon(painterResource(M3eR.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -3180,7 +3181,7 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (on) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(16.dp))
+                                    if (on) Icon(painterResource(M3eR.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(u, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                                 }

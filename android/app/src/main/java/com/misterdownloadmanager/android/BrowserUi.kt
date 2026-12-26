@@ -187,18 +187,18 @@ class Tokens(val context: Context) {
  */
 class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawable() {
     enum class Kind(val res: Int) {
-        BACK(R.drawable.glyph_back), FORWARD(R.drawable.glyph_forward), RELOAD(R.drawable.glyph_reload),
-        STOP(R.drawable.glyph_close), HOME(R.drawable.glyph_home), TABS(R.drawable.glyph_tabs),
+        BACK(R.drawable.browser_glyph_back), FORWARD(R.drawable.glyph_forward), RELOAD(R.drawable.glyph_reload),
+        STOP(R.drawable.browser_glyph_close), HOME(R.drawable.browser_glyph_home), TABS(R.drawable.glyph_tabs),
         MENU(R.drawable.glyph_menu), LOCK(R.drawable.glyph_lock), UNLOCKED(R.drawable.glyph_unlocked),
-        SHIELD(R.drawable.glyph_shield), SHIELD_OFF(R.drawable.glyph_shield_off), CLOSE(R.drawable.glyph_close),
-        ADD(R.drawable.glyph_add), SHARE(R.drawable.glyph_share), FIND(R.drawable.glyph_search),
-        DESKTOP(R.drawable.glyph_desktop), EXTERNAL(R.drawable.glyph_external), DOWNLOAD(R.drawable.glyph_download),
-        HISTORY(R.drawable.glyph_history), SETTINGS(R.drawable.glyph_settings), VIDEO(R.drawable.glyph_video),
+        SHIELD(R.drawable.glyph_shield), SHIELD_OFF(R.drawable.glyph_shield_off), CLOSE(R.drawable.browser_glyph_close),
+        ADD(R.drawable.browser_glyph_add), SHARE(R.drawable.browser_glyph_share), FIND(R.drawable.browser_glyph_search),
+        DESKTOP(R.drawable.glyph_desktop), EXTERNAL(R.drawable.glyph_external), DOWNLOAD(R.drawable.browser_glyph_download),
+        HISTORY(R.drawable.glyph_history), SETTINGS(R.drawable.glyph_settings), VIDEO(R.drawable.browser_glyph_video),
         PRIVATE(R.drawable.glyph_private), GRID(R.drawable.glyph_grid), LIST(R.drawable.glyph_list),
         COPY(R.drawable.glyph_copy), UP(R.drawable.glyph_up), DOWN(R.drawable.glyph_down),
-        MDM(R.drawable.glyph_download), SEARCH(R.drawable.glyph_search), WARN(R.drawable.glyph_warn),
-        GLOBE(R.drawable.glyph_globe), QUEUES(R.drawable.glyph_queues), SLIDERS(R.drawable.glyph_sliders),
-        CHECK(R.drawable.glyph_check),
+        MDM(R.drawable.browser_glyph_download), SEARCH(R.drawable.browser_glyph_search), WARN(R.drawable.browser_glyph_warn),
+        GLOBE(R.drawable.browser_glyph_globe), QUEUES(R.drawable.browser_glyph_queues), SLIDERS(R.drawable.browser_glyph_sliders),
+        CHECK(R.drawable.browser_glyph_check),
     }
 
     /** The icon's own drawable, in `color`. */

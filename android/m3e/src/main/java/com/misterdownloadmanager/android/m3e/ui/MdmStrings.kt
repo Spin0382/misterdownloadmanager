@@ -1,9 +1,20 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+
+/** One parsed language catalog: its strings, whether it reads right to left, and its locale. */
+data class MdmStringsState(
+    val map: Map<String, String>,
+    val rtl: Boolean,
+    val locale: java.util.Locale,
+)
+
+/** Overrides the engine's catalog for previews and tests without touching the global state. */
+val LocalMdmStrings = compositionLocalOf<MdmStringsState?> { null }
 
 /** The engine's current language catalog, for the Compose screens' texts. */
 object MdmStrings {
@@ -11,9 +22,9 @@ object MdmStrings {
     var rtl by mutableStateOf(false)
     var locale: java.util.Locale = java.util.Locale.getDefault()
 
-    fun load(tsv: String, rtlNow: Boolean, lang: String = "") {
+    fun parse(tsv: String, rtlNow: Boolean, lang: String = ""): MdmStringsState {
         val code = lang.trim()
-        locale =
+        val parsedLocale =
             if (code.isEmpty()) {
                 java.util.Locale.getDefault()
             } else {
@@ -48,10 +59,19 @@ object MdmStrings {
                 next[source] = text
             }
         }
-        map = next
-        rtl = rtlNow
+        return MdmStringsState(next, rtlNow, parsedLocale)
+    }
+
+    fun load(tsv: String, rtlNow: Boolean, lang: String = "") {
+        val state = parse(tsv, rtlNow, lang)
+        map = state.map
+        rtl = state.rtl
+        locale = state.locale
     }
 }
 
 @Composable
-fun tr(source: String): String = MdmStrings.map[source] ?: source
+fun tr(source: String): String {
+    val local = LocalMdmStrings.current
+    return (local?.map ?: MdmStrings.map)[source] ?: source
+}

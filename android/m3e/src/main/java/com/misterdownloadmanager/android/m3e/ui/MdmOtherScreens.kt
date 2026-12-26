@@ -33,8 +33,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -116,8 +114,10 @@ private fun queueDisplayName(q: MdmQueue): String =
     if (q.builtin || q.name == "Main download queue" || q.name == "Synchronization queue") tr(q.name)
     else q.name
 
+@Composable
 private fun queueSpeedText(bytesPerSecond: Long): String {
     if (bytesPerSecond <= 0L) return "0 B/s"
+    val locale = LocalMdmStrings.current?.locale ?: MdmStrings.locale
     val units = listOf("B/s", "KB/s", "MB/s", "GB/s")
     var value = bytesPerSecond.toDouble()
     var index = 0
@@ -125,8 +125,8 @@ private fun queueSpeedText(bytesPerSecond: Long): String {
         value /= 1024.0
         index++
     }
-    return if (index == 0) String.format(MdmStrings.locale, "%d %s", bytesPerSecond, units[0])
-    else String.format(MdmStrings.locale, "%.1f %s", value, units[index])
+    return if (index == 0) String.format(locale, "%d %s", bytesPerSecond, units[0])
+    else String.format(locale, "%.1f %s", value, units[index])
 }
 
 @Composable
@@ -224,22 +224,12 @@ fun MdmQueuesScreen(
             notice = notice,
         ) { inner ->
             if (queues.isEmpty()) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .padding(inner)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp)
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .widthIn(max = 560.dp)
-                                .align(Alignment.CenterHorizontally),
-                    ) {
-                        Spacer(Modifier.height(4.dp))
+                    Box(modifier = Modifier.widthIn(max = 560.dp)) {
                         EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
-                        Spacer(Modifier.height(MdmFabClearance + 24.dp))
                     }
                 }
             } else {
@@ -638,7 +628,7 @@ private fun QueuePage(
                     QueueRow(tr("Start time"), value = at, onClick = { timeAsk = Triple(true, at, false) })
                     val order = listOf(1, 2, 3, 4, 5, 6, 0)
                     val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         order.forEachIndexed { k, day ->
                             val on = queue.days.getOrElse(day) { true }
                             Surface(
@@ -650,7 +640,12 @@ private fun QueuePage(
                                 shape = RoundedCornerShape(percent = 50),
                                 color = if (on) colors.secondaryContainer else colors.surfaceContainerHigh,
                             ) {
-                                Text(labels[k], style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                                Box(
+                                    modifier = Modifier.height(36.dp).padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }
@@ -703,8 +698,8 @@ private fun QueuePage(
                         val state = queue.itemStates.getOrNull(index).orEmpty()
                         MdmCompactCard(shape = shape, onClick = { if (id != null) removeAsk = id to name }) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(name, style = MaterialTheme.typography.bodyLarge)
-                                if (state.isNotBlank()) Text(state, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (state.isNotBlank()) Text(state, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Icon(painterResource(R.drawable.glyph_close), contentDescription = tr("Remove from queue"), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
@@ -844,14 +839,9 @@ private fun QueueRow(title: String, value: String? = null, danger: Boolean = fal
 
 @Composable
 private fun QueueSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val colors = MaterialTheme.colorScheme
     MdmCompactCard(onClick = { onChange(!checked) }) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(checkedThumbColor = colors.onPrimary, checkedTrackColor = colors.primary),
-        )
+        MdmSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

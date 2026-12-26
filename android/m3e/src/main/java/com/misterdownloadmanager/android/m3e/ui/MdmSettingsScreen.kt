@@ -37,8 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
@@ -390,6 +388,7 @@ fun MdmSettingsScreen(
     onAccountReset: () -> Unit = {},
     onOpenBrowserSettings: () -> Unit = {},
     onPickFolder: ((String, (String?) -> Unit) -> Unit)? = null,
+    versionName: String? = null,
     notice: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -413,8 +412,8 @@ fun MdmSettingsScreen(
                 if (!text.isNullOrBlank()) pendingImport = text
             }
         }
-    val versionName =
-        remember {
+    val resolvedVersionName =
+        versionName ?: remember {
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
                 .getOrNull() ?: "—"
         }
@@ -775,7 +774,7 @@ fun MdmSettingsScreen(
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             }
                             when (index) {
-                                0 -> InfoRow(label = tr("Version"), value = versionName, shape = shape)
+                                0 -> InfoRow(label = tr("Version"), value = resolvedVersionName, shape = shape)
                                 1 -> InfoRow(label = tr("License"), value = "GPL-3.0", shape = shape)
                                 2 -> MdmCompactCard(onClick = { helpOpen = true }, shape = shape) {
                                     Icon(painterResource(R.drawable.glyph_info), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
@@ -790,7 +789,7 @@ fun MdmSettingsScreen(
                                     Text(tr("Home page"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 5 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager") }, shape = shape) {
-                                    Icon(painterResource(R.drawable.glyph_share), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                    Icon(painterResource(R.drawable.glyph_open), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                                     Text(tr("Source code"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 6 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/blob/main/ATTRIBUTION.md") }, shape = shape) {
@@ -798,7 +797,7 @@ fun MdmSettingsScreen(
                                     Text(tr("Licenses and credits"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 7 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/blob/main/SECURITY.md") }, shape = shape) {
-                                    Icon(painterResource(R.drawable.glyph_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                    Icon(painterResource(R.drawable.glyph_open), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                                     Text(tr("Privacy policy"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 8 -> MdmCompactCard(onClick = { open("https://github.com/anefzaoui/misterdownloadmanager/issues/new?template=bug.yml") }, shape = shape) {
@@ -828,7 +827,7 @@ fun MdmSettingsScreen(
                                     val text = settings?.toString(2).orEmpty()
                                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("settings", text))
                                 }, shape = shape) {
-                                    Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                    Icon(painterResource(R.drawable.glyph_copy), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                                     Text(tr("Copy settings as text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                                 2 -> MdmCompactCard(onClick = { importSettings.launch(arrayOf("application/json", "text/plain", "*/*")) }, shape = shape) {
@@ -839,7 +838,7 @@ fun MdmSettingsScreen(
                                     val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                                     if (!text.isNullOrBlank()) pendingImport = text
                                 }, shape = shape) {
-                                    Icon(painterResource(R.drawable.glyph_share), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                    Icon(painterResource(R.drawable.glyph_paste), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                                     Text(tr("Paste settings from text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 }
                             }
@@ -1048,7 +1047,7 @@ private fun NumberSetting(
                     focusedPlaceholderColor = colors.onSurfaceVariant,
                     unfocusedPlaceholderColor = colors.onSurfaceVariant,
                 ),
-            modifier = Modifier.width(84.dp),
+            modifier = Modifier.width(72.dp),
         )
         TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
     }
@@ -1134,47 +1133,55 @@ private fun TextSetting(
     MdmCompactCard(shape = shape) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge)
-            if (error != null) {
-                Text(
-                    error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.error,
-                    maxLines = 3,
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge)
+                if (error != null) {
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.error,
+                        maxLines = 3,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                    visualTransformation =
+                        if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
+                    shape = RoundedCornerShape(10.dp),
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedContainerColor = colors.surfaceContainerHigh,
+                            unfocusedContainerColor = colors.surfaceContainerHigh,
+                            disabledContainerColor = colors.surfaceContainerHigh,
+                            errorContainerColor = colors.surfaceContainerHigh,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            errorIndicatorColor = Color.Transparent,
+                            cursorColor = colors.primary,
+                            focusedTextColor = colors.onSurface,
+                            unfocusedTextColor = colors.onSurface,
+                            disabledTextColor = colors.onSurfaceVariant,
+                            errorTextColor = colors.onSurface,
+                        ),
+                    modifier = Modifier.weight(1f),
                 )
+                TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
             }
         }
-        TextField(
-            value = text,
-            onValueChange = { text = it },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-            visualTransformation =
-                if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
-            shape = RoundedCornerShape(10.dp),
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = colors.surfaceContainerHigh,
-                    unfocusedContainerColor = colors.surfaceContainerHigh,
-                    disabledContainerColor = colors.surfaceContainerHigh,
-                    errorContainerColor = colors.surfaceContainerHigh,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                    errorIndicatorColor = Color.Transparent,
-                    cursorColor = colors.primary,
-                    focusedTextColor = colors.onSurface,
-                    unfocusedTextColor = colors.onSurface,
-                    disabledTextColor = colors.onSurfaceVariant,
-                    errorTextColor = colors.onSurface,
-                ),
-            modifier = Modifier.width(120.dp),
-        )
-        TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
     }
 }
 
@@ -1322,7 +1329,7 @@ private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String
                     val sub = listOf(user, state).filter { it.isNotBlank() }.joinToString(" · ")
                     if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                Switch(
+                MdmSwitch(
                     checked = enabled,
                     onCheckedChange = { on ->
                         val next = JSONArray()
@@ -1332,7 +1339,6 @@ private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String
                         }
                         save(next)
                     },
-                    colors = SwitchDefaults.colors(checkedThumbColor = colors.onPrimary, checkedTrackColor = colors.primary),
                 )
                 IconButton(
                     onClick = {
@@ -1340,7 +1346,7 @@ private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String
                         for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
                         save(next)
                     },
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove account"), tint = colors.error, modifier = Modifier.size(18.dp))
                 }
@@ -1380,7 +1386,7 @@ private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, Strin
                         for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
                         onSettingChange("site_rules", next.toString())
                     },
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete rule"), tint = colors.error, modifier = Modifier.size(18.dp))
                 }
@@ -1498,7 +1504,7 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
                     Text((if (port > 0) "$host:$port" else host).ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
                     if (problem.isNotBlank()) Text(problem, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                IconButton(onClick = { removing = index }, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = { removing = index }, modifier = Modifier.size(40.dp)) {
                     Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove certificate"), tint = colors.error, modifier = Modifier.size(18.dp))
                 }
             }
@@ -1680,40 +1686,7 @@ private fun SwitchRow(
                 )
             }
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            colors =
-                SwitchDefaults.colors(
-                    checkedThumbColor = colors.onPrimary,
-                    checkedTrackColor = colors.primary,
-                    checkedBorderColor = colors.primary,
-                    checkedIconColor = colors.primary,
-                    uncheckedThumbColor = colors.outline,
-                    uncheckedTrackColor = colors.surfaceContainerHighest,
-                    uncheckedBorderColor = colors.outline,
-                    uncheckedIconColor = colors.onSurfaceVariant,
-                    disabledCheckedThumbColor = colors.onSurface.copy(alpha = 0.5f),
-                    disabledCheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
-                    disabledUncheckedThumbColor = colors.onSurface.copy(alpha = 0.4f),
-                    disabledUncheckedTrackColor = colors.onSurface.copy(alpha = 0.12f),
-                    disabledUncheckedBorderColor = colors.onSurface.copy(alpha = 0.2f),
-                ),
-            thumbContent =
-                if (checked) {
-                    {
-                        Icon(
-                            painterResource(R.drawable.glyph_check),
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else {
-                    null
-                },
-        )
+        MdmSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
