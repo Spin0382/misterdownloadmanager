@@ -102,7 +102,7 @@ jobs:
       # reference PNGs the artifact carries. The suite lives in :app (linked R.jar for
       # ComposeView); skipCargo keeps it to Kotlin and Layoutlib.
       - name: Render M3E screenshots
-        run: gradle -p android :app:updateFullDebugScreenshotTestDefaultTestSuite -Pmdm.skipCargo=true -Pmdm.abis=x86_64 --console=plain --no-daemon
+        run: gradle -p android :app:updateFullDebugScreenshotTestDefaultTestSuite -Pmdm.skipCargo=true -Pmdm.abis=x86_64 --build-cache --console=plain --no-daemon
 
       - name: Screenshots
         run: |
@@ -143,10 +143,43 @@ jobs:
       - name: Rust
         run: rustup show active-toolchain || rustup toolchain install
 
+      # Cargo's downloads: read from main's cache (android.yml's apk job saves it).
+      - id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: android-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: android-cargo-
+
+      # The compiled-code cache (.github/actions/sccache): main's R2 bucket when its secrets are
+      # here, else a local disk cache this branch saves with actions/cache.
+      - id: sccache-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sccache
+          key: m3e-sccache-${{ runner.os }}-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: m3e-sccache-${{ runner.os }}-${{ github.job }}-
+
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: android-host/
+          disk-cache-dir: ~/.cache/sccache
+
       - name: Bridge tests
         run: |
           cargo test -p mdm-app --features android-core --lib -- android:: edition::
           cargo test -p mdm-app --features android-core --lib add_checksum_tests
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        run: '"$RUSTC_WRAPPER" --show-stats'
 
   # Manual runs also leave an installable debug APK for a real phone (armeabi-v7a): the full
   # edition with its Rust engine and helper programs, built with the quick android-dev profile.
@@ -173,15 +206,36 @@ jobs:
           gradle-version: ${{ env.GRADLE_VERSION }}
           cache-read-only: false
 
+      - id: android-sdk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/platforms/android-37.1
+            /usr/local/lib/android/sdk/build-tools/36.0.0
+          key: android-sdk-ndk-28.2.13676358-platform-37.1-buildtools-36.0.0
+
+      - id: cargo-ndk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-4.1.2-${{ runner.os }}
+
       - name: SDK, NDK and Rust
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION" > /dev/null
+          missing=()
+          [ -d "$ANDROID_HOME/platforms/android-37.1" ] || missing+=("platforms;android-37.1")
+          [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || missing+=("build-tools;36.0.0")
+          [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ] || missing+=("ndk;$NDK_VERSION")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            yes | "$sdkmanager" --licenses > /dev/null
+            "$sdkmanager" --install "${missing[@]}" > /dev/null
+          fi
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           rustup show active-toolchain || rustup toolchain install
           rustup target add armv7-linux-androideabi
-          cargo install cargo-ndk --version 4.1.2 --locked
+          [ -x "$HOME/.cargo/bin/cargo-ndk" ] || cargo install cargo-ndk --version 4.1.2 --locked
 
       - name: Linux packages
         timeout-minutes: 20
@@ -193,12 +247,43 @@ jobs:
         with:
           abis: armeabi-v7a
 
+      - id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: android-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: android-cargo-
+
+      - id: sccache-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sccache
+          key: m3e-sccache-${{ runner.os }}-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: m3e-sccache-${{ runner.os }}-${{ github.job }}-
+
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: m3e-apk/
+          disk-cache-dir: ~/.cache/sccache
+
       - name: Build debug APK
         run: >-
           gradle -p android assembleFullDebug
           -Pmdm.abis=armeabi-v7a
           -Pmdm.cargoProfile=android-dev
+          --build-cache
           --console=plain --no-daemon
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        run: '"$RUSTC_WRAPPER" --show-stats'
 
       - name: Verify APK
         run: |
@@ -239,15 +324,36 @@ jobs:
           gradle-version: ${{ env.GRADLE_VERSION }}
           cache-read-only: false
 
+      - id: android-sdk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/platforms/android-37.1
+            /usr/local/lib/android/sdk/build-tools/36.0.0
+          key: android-sdk-ndk-28.2.13676358-platform-37.1-buildtools-36.0.0
+
+      - id: cargo-ndk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-4.1.2-${{ runner.os }}
+
       - name: SDK, NDK and Rust
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION" > /dev/null
+          missing=()
+          [ -d "$ANDROID_HOME/platforms/android-37.1" ] || missing+=("platforms;android-37.1")
+          [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || missing+=("build-tools;36.0.0")
+          [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ] || missing+=("ndk;$NDK_VERSION")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            yes | "$sdkmanager" --licenses > /dev/null
+            "$sdkmanager" --install "${missing[@]}" > /dev/null
+          fi
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-linux-android armv7-linux-androideabi
-          cargo install cargo-ndk --version 4.1.2 --locked
+          [ -x "$HOME/.cargo/bin/cargo-ndk" ] || cargo install cargo-ndk --version 4.1.2 --locked
 
       - name: Linux packages
         timeout-minutes: 20
@@ -287,13 +393,53 @@ jobs:
           PY
           echo "MDM_ANDROID_KEYSTORE_PROPS=$dir/keystore.properties" >> "$GITHUB_ENV"
 
+      - id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: android-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: android-cargo-
+
+      - id: sccache-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sccache
+          key: m3e-sccache-${{ runner.os }}-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: m3e-sccache-${{ runner.os }}-${{ github.job }}-
+
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: m3e-apk/
+          disk-cache-dir: ~/.cache/sccache
+
       - name: Build signed release APK
         run: >-
           gradle -p android assembleFullRelease
           -Pmdm.abis=arm64-v8a,armeabi-v7a
           -Pmdm.cargoProfile=android-ci
           -Pmdm.requireSigning=true
+          --build-cache
           --console=plain --no-daemon
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        run: '"$RUSTC_WRAPPER" --show-stats'
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: android-cargo-${{ hashFiles('Cargo.lock') }}
 
       - name: Verify APK
         run: |

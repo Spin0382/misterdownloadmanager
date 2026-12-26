@@ -6,7 +6,9 @@ description: >-
   every other run (pull requests, other branches) gets a read-only key and reads it
   (SCCACHE_S3_RW_MODE=READ_ONLY), so build-time code outside main can't change what is cached. Without the four inputs (a fork's pull request, Dependabot's, or before the
   maintainer has set the repository's secrets) it does nothing and the job builds as before; a
-  failed download or server start is a warning and the same. Never used by a job whose output is
+  failed download or server start is a warning and the same. A caller that passes disk-cache-dir
+  gets a local disk cache in that folder instead when the four inputs are absent (a fork's own
+  runs, which save it with actions/cache). Never used by a job whose output is
   shipped: release.yml and android-release.yml build without it. The credentials stay in this
   step and the sccache server it starts: they are never written to the job's environment.
   Linux and Windows (x64, ARM64) and macOS (ARM64, x64) runners.
@@ -30,6 +32,13 @@ inputs:
   prefix:
     description: "the folder in the bucket for this job's objects (one per job kind, so each can be emptied alone)"
     required: true
+  disk-cache-dir:
+    description: >-
+      When the four bucket inputs are absent, keep sccache's cache in this folder (a local disk
+      cache the caller saves with actions/cache) instead of building without a cache. Empty: no
+      cache. ~/ is expanded.
+    required: false
+    default: ""
 outputs:
   enabled:
     description: "true when RUSTC_WRAPPER is sccache for the rest of the job"
@@ -45,14 +54,22 @@ runs:
         R2_SECRET: ${{ inputs.secret-access-key }}
         R2_BUCKET: ${{ inputs.bucket }}
         PREFIX: ${{ inputs.prefix }}
+        DISK_CACHE_DIR: ${{ inputs.disk-cache-dir }}
         EVENT: ${{ github.event_name }}
         REF: ${{ github.ref }}
       run: |
         set -euo pipefail
         echo "enabled=false" >> "$GITHUB_OUTPUT"
+        use_disk=0
         if [ -z "$R2_ACCOUNT" ] || [ -z "$R2_KEY_ID" ] || [ -z "$R2_SECRET" ] || [ -z "$R2_BUCKET" ]; then
-          echo "No compiled-code cache here (its secrets aren't available to this run): building without it."
-          exit 0
+          if [ -z "$DISK_CACHE_DIR" ]; then
+            echo "No compiled-code cache here (its secrets aren't available to this run): building without it."
+            exit 0
+          fi
+          use_disk=1
+          case "$DISK_CACHE_DIR" in
+            "~/"*) DISK_CACHE_DIR="$HOME/${DISK_CACHE_DIR#\~/}" ;;
+          esac
         fi
         version=0.20.1
         # SHA256 of each archive as mozilla/sccache's v0.20.1 release publishes it (the release's
@@ -112,23 +129,34 @@ runs:
         wrapper="$bin"
         if [ "$RUNNER_OS" = Windows ]; then wrapper=$(cygpath -w "$bin"); fi
         "$bin" --version
-        # The server keeps the bucket's settings and credentials; the compiles cargo starts only
-        # talk to it. Pull requests read, never write.
-        mode=READ_ONLY
-        # Main's own runs only: any other branch or a pull request reads (and holds a read-only key).
-        if [ "$REF" = refs/heads/main ]; then
-          case "$EVENT" in push|schedule|workflow_dispatch) mode=READ_WRITE ;; esac
+        if [ "$use_disk" = 1 ]; then
+          mkdir -p "$DISK_CACHE_DIR"
+          if ! env SCCACHE_DIR="$DISK_CACHE_DIR" SCCACHE_CACHE_SIZE="${SCCACHE_CACHE_SIZE:-3G}" \
+              SCCACHE_IDLE_TIMEOUT=0 "$bin" --start-server; then
+            echo "::warning::sccache's server didn't start: building without the compiled-code cache"
+            exit 0
+          fi
+          "$bin" --show-stats | grep -iE '^cache location|^use direct|^version' || true
+          echo "The compiled-code cache: local disk at $DISK_CACHE_DIR"
+        else
+          # The server keeps the bucket's settings and credentials; the compiles cargo starts only
+          # talk to it. Pull requests read, never write.
+          mode=READ_ONLY
+          # Main's own runs only: any other branch or a pull request reads (and holds a read-only key).
+          if [ "$REF" = refs/heads/main ]; then
+            case "$EVENT" in push|schedule|workflow_dispatch) mode=READ_WRITE ;; esac
+          fi
+          if ! env SCCACHE_BUCKET="$R2_BUCKET" SCCACHE_REGION=auto \
+              SCCACHE_ENDPOINT="https://$R2_ACCOUNT.r2.cloudflarestorage.com" \
+              SCCACHE_S3_KEY_PREFIX="$PREFIX" SCCACHE_S3_RW_MODE="$mode" \
+              AWS_ACCESS_KEY_ID="$R2_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET" \
+              SCCACHE_IDLE_TIMEOUT=0 "$bin" --start-server; then
+            echo "::warning::sccache's server didn't start: building without the compiled-code cache"
+            exit 0
+          fi
+          "$bin" --show-stats | grep -iE '^cache location|^use direct|^version' || true
+          echo "The compiled-code cache: $mode"
         fi
-        if ! env SCCACHE_BUCKET="$R2_BUCKET" SCCACHE_REGION=auto \
-            SCCACHE_ENDPOINT="https://$R2_ACCOUNT.r2.cloudflarestorage.com" \
-            SCCACHE_S3_KEY_PREFIX="$PREFIX" SCCACHE_S3_RW_MODE="$mode" \
-            AWS_ACCESS_KEY_ID="$R2_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET" \
-            SCCACHE_IDLE_TIMEOUT=0 "$bin" --start-server; then
-          echo "::warning::sccache's server didn't start: building without the compiled-code cache"
-          exit 0
-        fi
-        "$bin" --show-stats | grep -iE '^cache location|^use direct|^version' || true
-        echo "The compiled-code cache: $mode"
         {
           echo "RUSTC_WRAPPER=$wrapper"
           # sccache can't cache incremental compiles (the debug profile's default).
