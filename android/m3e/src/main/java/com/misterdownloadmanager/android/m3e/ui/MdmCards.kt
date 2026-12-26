@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.misterdownloadmanager.android.m3e.R
 
 /** Clearance under scrollable content so the round FAB never covers the last card. */
 internal val MdmFabClearance = 152.dp
