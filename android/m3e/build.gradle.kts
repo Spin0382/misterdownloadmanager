@@ -17,6 +17,7 @@ val fetchGoogleSansFlex by tasks.registering {
     description = "Fetches Google Sans Flex into the generated font resources"
     val outputDir = layout.buildDirectory.dir("generated/fontRes/font")
     outputs.dir(outputDir)
+    outputs.cacheIf { true }
     doLast {
         val file = outputDir.get().file("google_sans_flex.ttf").asFile
         fun sha256(bytes: ByteArray): String =
@@ -25,9 +26,24 @@ val fetchGoogleSansFlex by tasks.registering {
                 .joinToString("") { "%02x".format(it) }
         if (file.isFile && sha256(file.readBytes()) == googleSansFlexSha256) return@doLast
         file.parentFile.mkdirs()
-        URI(googleSansFlexUrl).toURL().openStream().use { input ->
-            file.outputStream().use { output -> input.copyTo(output) }
+        // raw.githubusercontent.com answers 503 now and then: a few tries, a short wait apart.
+        var failure: Exception? = null
+        for (attempt in 1..5) {
+            try {
+                URI(googleSansFlexUrl).toURL().openConnection().apply {
+                    connectTimeout = 30_000
+                    readTimeout = 60_000
+                }.getInputStream().use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                failure = null
+                break
+            } catch (e: Exception) {
+                failure = e
+                if (attempt < 5) Thread.sleep(2_000L * attempt)
+            }
         }
+        if (failure != null) throw failure
         val got = sha256(file.readBytes())
         check(got == googleSansFlexSha256) {
             "google_sans_flex.ttf: SHA-256 $got, not the pinned $googleSansFlexSha256"
