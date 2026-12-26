@@ -641,7 +641,7 @@ private fun QueuePage(
                                 color = if (on) colors.secondaryContainer else colors.surfaceContainerHigh,
                             ) {
                                 Box(
-                                    modifier = Modifier.height(36.dp).padding(horizontal = 8.dp),
+                                    modifier = Modifier.height(36.dp).padding(horizontal = 4.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)

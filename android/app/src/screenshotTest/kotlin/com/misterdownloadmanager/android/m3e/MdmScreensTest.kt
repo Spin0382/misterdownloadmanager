@@ -848,11 +848,11 @@ private val GLYPH_GALLERY =
 private fun GlyphGallery() {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxSize().background(colors.surface).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxSize().background(colors.surface).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         GLYPH_GALLERY.chunked(5).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 row.forEach { (name, res) ->
                     Column(
                         modifier = Modifier.weight(1f),

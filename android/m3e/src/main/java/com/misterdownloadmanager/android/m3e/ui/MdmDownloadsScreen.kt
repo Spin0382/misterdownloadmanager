@@ -360,13 +360,13 @@ fun MdmDownloadsScreen(
                         Spacer(Modifier.height(10.dp))
                     }
                     val colors = MaterialTheme.colorScheme
+                    val filterScroll = rememberScrollState()
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(end = 32.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    .horizontalScroll(filterScroll),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             chipFilters.forEach { (key, name, count) ->
                                 FilterChip(
@@ -402,19 +402,21 @@ fun MdmDownloadsScreen(
                                 )
                             }
                         }
-                        Box(
-                            modifier =
-                                Modifier.align(Alignment.CenterEnd)
-                                    .width(36.dp)
-                                    .height(44.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            0f to Color.Transparent,
-                                            0.55f to colors.surface.copy(alpha = 0.85f),
-                                            1f to colors.surface,
+                        if (filterScroll.canScrollForward) {
+                            Box(
+                                modifier =
+                                    Modifier.align(Alignment.CenterEnd)
+                                        .width(36.dp)
+                                        .height(44.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                0f to Color.Transparent,
+                                                0.55f to colors.surface.copy(alpha = 0.85f),
+                                                1f to colors.surface,
+                                            )
                                         )
-                                    )
-                        )
+                            )
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     if (shown.isEmpty()) {
