@@ -2593,13 +2593,24 @@ private fun ChoiceSetting(
     var open by remember { mutableStateOf(false) }
     val label = spec.options.firstOrNull { it.first == current }?.second ?: current.toString()
     MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
-        Text(
-            tr(spec.label),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (label.length > 16) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    tr(spec.label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                )
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        } else {
+            Text(
+                tr(spec.label),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
     if (open) {
@@ -2644,14 +2655,26 @@ private fun TextChoiceSetting(
     val current = settings?.optString(spec.key, fallback).orEmpty().ifEmpty { fallback }
     var open by remember { mutableStateOf(false) }
     val label = spec.options.firstOrNull { it.first == current }?.second ?: current
+    val display = tr(label)
     MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
-        Text(
-            tr(spec.label),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(tr(label), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (display.length > 16) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    tr(spec.label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                )
+                Text(display, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        } else {
+            Text(
+                tr(spec.label),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(display, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
     if (open) {
