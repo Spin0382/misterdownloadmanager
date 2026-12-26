@@ -470,12 +470,25 @@ jobs:
           unzip -l "$universal" | grep -q "lib/armeabi-v7a/libmdm.so"
           unzip -l "$universal" | grep -q "lib/armeabi-v7a/libffmpeg.so"
 
+      # One artifact per APK: a phone only downloads the one it installs (the universal one is
+      # twice the size of a per-ABI one).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m3e-release-apk
-          path: |
-            android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
-            android/app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
-            android/app/build/outputs/apk/full/release/app-full-universal-release.apk
+          name: m3e-release-apk-armeabi-v7a
+          path: android/app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m3e-release-apk-arm64-v8a
+          path: android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m3e-release-apk-universal
+          path: android/app/build/outputs/apk/full/release/app-full-universal-release.apk
           if-no-files-found: error
           retention-days: 14
