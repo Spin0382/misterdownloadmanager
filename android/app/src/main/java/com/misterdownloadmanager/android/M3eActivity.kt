@@ -1704,10 +1704,10 @@ private fun DownloadPropertiesSheet(
     fun addMore(label: String, value: String) {
         if (value.isNotBlank()) moreRows.add(label to value)
     }
-    addMore(tr("Kind"), item.kind ?: "File")
+    addMore(tr("Type"), item.kind ?: "File")
     addMore(tr("Average speed"), str("average_speed"))
     addMore(tr("Time taken"), str("time_taken"))
-    addMore(tr("Referer"), str("referer"))
+    addMore(tr("Referer:"), str("referer"))
     addMore(tr("User-Agent"), str("user_agent"))
     addMore(tr("Proxy"), if (has("proxy") && str("proxy") == "") tr("Direct") else str("proxy"))
     val conns = if (j != null && j.has("connections") && !j.isNull("connections")) j.optInt("connections").toString() else ""
@@ -1726,7 +1726,7 @@ private fun DownloadPropertiesSheet(
     )
     addMore(tr("Login"), str("login"))
     addMore(tr("Description"), str("description"))
-    addMore(tr("Page"), str("page"))
+    addMore(tr("Source page"), str("page"))
     addMore(tr("Move refused"), str("move_refused"))
     j?.optJSONArray("headers")?.let { h ->
         val lines = ArrayList<String>()
@@ -1887,7 +1887,7 @@ private fun DownloadPropertiesSheet(
                 ) {
                     Icon(painterResource(R.drawable.glyph_link), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(tr("New address"))
+                    Text(tr("Refresh the address"))
                 }
                 OutlinedButton(
                     onClick = { editOpen = true },
@@ -1925,7 +1925,7 @@ private fun DownloadPropertiesSheet(
                             else MdmFormats.bytes(downloaded),
                     )
                     PropGridRow(
-                        tr("Category") to str("category").ifEmpty { item.category },
+                        tr("Category") to tr(str("category").ifEmpty { item.category }),
                         tr("Added") to str("added").ifEmpty { item.added },
                     )
                     PropRow(tr("Save to"), str("path").ifEmpty { item.path })
@@ -2067,7 +2067,7 @@ private fun DownloadPropertiesSheet(
         var newUrl by remember(item.id) { mutableStateOf(str("url").ifEmpty { item.url }) }
         AlertDialog(
             onDismissRequest = { refreshOpen = false },
-            title = { Text(tr("New address")) },
+            title = { Text(tr("Refresh the address")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("The download continues from the new address; its size and checks must match.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2134,7 +2134,7 @@ private fun PropertiesEditDialog(
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Edit request")) },
+        title = { Text(tr("Edit")) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -2146,7 +2146,7 @@ private fun PropertiesEditDialog(
                 TextField(proxy, { proxy = it }, singleLine = true, enabled = !directProxy, placeholder = { Text("Proxy (empty: global)") }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { directProxy = !directProxy }) {
                     Text(
-                        if (directProxy) tr("Direct (no proxy): on") else tr("Direct (no proxy)"),
+                        tr("No proxy"),
                         color = if (directProxy) colors.primary else colors.onSurfaceVariant,
                     )
                 }
@@ -2462,7 +2462,7 @@ private fun AddLinkDialog(
                             contentColor = if (category == null) colors.onSecondaryContainer else colors.onSurfaceVariant,
                         ) {
                             Text(
-                                tr("By type"),
+                                tr("By kind"),
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
@@ -3150,7 +3150,7 @@ private fun TorrentShareDialog(initial: JSONObject?, onDismiss: () -> Unit, onSa
                 TextField(ratio, { ratio = it }, singleLine = true, placeholder = { Text("Share ratio (e.g. 1.50)") }, modifier = Modifier.fillMaxWidth())
                 TextField(minutes, { minutes = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Minutes sharing") }, modifier = Modifier.fillMaxWidth())
                 TextField(idle, { idle = it.filter(Char::isDigit) }, singleLine = true, placeholder = { Text("Minutes idle") }, modifier = Modifier.fillMaxWidth())
-                Text(tr("When a limit is reached"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(tr("When a limit is reached:"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -3715,10 +3715,10 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
         )
     val features =
         listOf(
-            Triple(M3eR.drawable.glyph_share, "Share a link to it", "From any app, Share a link and choose Mister Download Manager."),
-            Triple(R.drawable.glyph_link, "Copy a link, tap Add link", "The address you copied is filled in for you."),
-            Triple(M3eR.drawable.glyph_globe, "Browse with the built-in browser", "Its downloads and videos come straight here, with ads blocked."),
-            Triple(M3eR.drawable.glyph_queues, "Plan with queues", "Download later, a few at a time, on a schedule."),
+            Triple(M3eR.drawable.glyph_share, tr("Share a link to it"), tr("From any app, Share a link and choose Mister Download Manager.")),
+            Triple(R.drawable.glyph_link, tr("Copy a link, tap Add link"), tr("The address you copied is filled in for you.")),
+            Triple(M3eR.drawable.glyph_globe, tr("Browse with the built-in browser"), tr("Its downloads and videos come straight here, with ads blocked.")),
+            Triple(M3eR.drawable.glyph_queues, tr("Plan with queues"), tr("Download later, a few at a time, on a schedule.")),
         )
     Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
         Column(
@@ -3825,10 +3825,11 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
                     Button(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                     ) {
-                        Text(tr("Get started"), style = MaterialTheme.typography.labelLargeEmphasized)
+                        Text(tr("Get started"), style = MaterialTheme.typography.labelLargeEmphasized, color = colors.onPrimary)
                         Spacer(Modifier.width(8.dp))
                         Icon(painterResource(M3eR.drawable.glyph_chevron), contentDescription = null, modifier = Modifier.size(18.dp))
                     }

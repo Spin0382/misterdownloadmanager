@@ -12805,8 +12805,8 @@ impl App {
                     "rate": item.rate().round() as u64,
                     "downloaded": item.downloaded,
                     "size": item.size,
-                    "added": item.added,
-                    "finished": item.finished,
+                    "added": item.added.as_deref().map(model::date_text),
+                    "finished": item.finished.as_deref().map(model::date_text),
                 })
                 .to_string()
             }

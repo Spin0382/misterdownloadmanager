@@ -340,7 +340,7 @@ internal fun MdmEmptyState(
             shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
         ) {
-            Text(buttonLabel, style = MaterialTheme.typography.labelLargeEmphasized)
+            Text(buttonLabel, style = MaterialTheme.typography.labelLargeEmphasized, color = colors.onPrimary)
         }
         if (secondaryButtonLabel != null && onSecondaryButtonClick != null) {
             OutlinedButton(
@@ -350,7 +350,7 @@ internal fun MdmEmptyState(
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
             ) {
-                Text(secondaryButtonLabel, style = MaterialTheme.typography.labelLargeEmphasized)
+                Text(secondaryButtonLabel, style = MaterialTheme.typography.labelLargeEmphasized, color = colors.primary)
             }
         }
     }
