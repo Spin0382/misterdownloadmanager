@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,15 +52,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
@@ -377,124 +373,6 @@ private fun queueStartColors(): ButtonColors {
     )
 }
 
-private fun isEllipsisSeparator(c: Char): Boolean =
-    c == '-' || c == '_' || c == '.' || c.isWhitespace() || c == '/' || c == '\\'
-
-private fun isEllipsisBoundary(text: String, index: Int): Boolean =
-    index <= 0 ||
-        index >= text.length ||
-        isEllipsisSeparator(text[index - 1]) ||
-        isEllipsisSeparator(text[index])
-
-private fun middleEllipsisCandidate(text: String, prefixEnd: Int, suffixStart: Int): String {
-    val end = prefixEnd.coerceIn(0, text.length)
-    val start = suffixStart.coerceIn(end, text.length)
-    val prefix =
-        text.substring(0, end)
-            .replace("…", "")
-            .trimEnd { isEllipsisSeparator(it) }
-    val suffix =
-        text.substring(start)
-            .replace("…", "")
-            .trimStart { isEllipsisSeparator(it) }
-    return "$prefix…$suffix"
-}
-
-/** Middle-ellipsis text that keeps its visual label tidy and exposes the full text to a11y. */
-@Composable
-private fun MiddleEllipsisText(
-    text: String,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    maxLines: Int = 2,
-) {
-    val measurer = rememberTextMeasurer()
-    val layoutDirection = LocalLayoutDirection.current
-    val density = LocalDensity.current
-    BoxWithConstraints(
-        modifier = modifier.clearAndSetSemantics { contentDescription = text },
-    ) {
-        val maxWidth = constraints.maxWidth
-        if (maxWidth == Constraints.Infinity) {
-            Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-        } else {
-            val maxWidthConstraints = Constraints(maxWidth = maxWidth)
-            val full =
-                measurer.measure(
-                    text = text,
-                    style = style,
-                    maxLines = maxLines,
-                    softWrap = true,
-                    constraints = maxWidthConstraints,
-                    layoutDirection = layoutDirection,
-                )
-            if (!full.didOverflowHeight && !full.didOverflowWidth) {
-                Text(text, style = style, color = color, maxLines = maxLines)
-            } else {
-                val displayed =
-                    remember(text, style, maxLines, maxWidth, layoutDirection, density) {
-                        fun fits(candidate: String): Boolean {
-                            val layout =
-                                measurer.measure(
-                                    text = candidate,
-                                    style = style,
-                                    maxLines = maxLines,
-                                    softWrap = true,
-                                    constraints = maxWidthConstraints,
-                                    layoutDirection = layoutDirection,
-                                )
-                            return !layout.didOverflowHeight && !layout.didOverflowWidth
-                        }
-
-                        val n = text.length
-                        if (n == 0) {
-                            "…"
-                        } else {
-                            val boundaries = BooleanArray(n + 1) { index ->
-                                index == 0 || index == n || isEllipsisBoundary(text, index)
-                            }
-                            // Keep as much of the original name as fits, preferring cuts at word
-                            // or separator boundaries instead of dropping a whole middle word.
-                            var result: String? = null
-                            var total = n - 1
-                            while (total >= 1 && result == null) {
-                                var best: String? = null
-                                var bestScore = -1
-                                var bestBalance = Int.MAX_VALUE
-                                var bestLength = -1
-                                for (head in 0..total) {
-                                    val tail = total - head
-                                    val suffixStart = n - tail
-                                    val score =
-                                        (if (boundaries[head]) 2 else 0) +
-                                            (if (boundaries[suffixStart]) 2 else 0)
-                                    val candidate = middleEllipsisCandidate(text, head, suffixStart)
-                                    if (candidate == "…" || !fits(candidate)) continue
-                                    val balance = if (head >= tail) head - tail else tail - head
-                                    val length = candidate.length
-                                    if (score > bestScore ||
-                                        (score == bestScore && balance < bestBalance) ||
-                                        (score == bestScore && balance == bestBalance && length > bestLength)
-                                    ) {
-                                        best = candidate
-                                        bestScore = score
-                                        bestBalance = balance
-                                        bestLength = length
-                                    }
-                                }
-                                if (best != null) result = best
-                                total--
-                            }
-                            result ?: "…"
-                        }
-                    }
-                Text(displayed, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip)
-            }
-        }
-    }
-}
-
 @Composable
 private fun queueActionWidth(): Dp {
     val density = LocalDensity.current
@@ -561,11 +439,12 @@ private fun QueueCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            MiddleEllipsisText(
-                text = queueDisplayName(queue),
+            Text(
+                queueDisplayName(queue),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth(),
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
             Text(
                 queueLine(queue).ltrIsolated(),

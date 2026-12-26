@@ -983,7 +983,7 @@ private fun TonalCheckButton(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(40.dp),
+        modifier = Modifier.size(44.dp),
         shape = CircleShape,
         color = colors.secondaryContainer,
         contentColor = colors.onSecondaryContainer,
@@ -992,7 +992,7 @@ private fun TonalCheckButton(onClick: () -> Unit) {
             Icon(
                 painterResource(R.drawable.glyph_check),
                 contentDescription = tr("Save"),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -1101,7 +1101,7 @@ private fun StepperButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(36.dp),
+        modifier = Modifier.size(44.dp),
         shape = CircleShape,
         color = if (enabled) colors.secondaryContainer else colors.surfaceContainerHigh,
         contentColor =
@@ -1112,7 +1112,7 @@ private fun StepperButton(
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
         }

@@ -227,7 +227,7 @@ fun MdmDownloadsScreen(
                                 if (searchOpen) query = ""
                                 searchOpen = !searchOpen
                             },
-                            modifier = Modifier.size(46.dp),
+                            modifier = Modifier.size(48.dp),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -236,14 +236,14 @@ fun MdmDownloadsScreen(
                                 Icon(
                                     painterResource(R.drawable.glyph_search),
                                     contentDescription = if (searchOpen) tr("Close search") else tr("Search downloads"),
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         }
                         Box {
                             Surface(
                                 onClick = { sortOpen = true },
-                                modifier = Modifier.size(46.dp),
+                                modifier = Modifier.size(48.dp),
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -252,7 +252,7 @@ fun MdmDownloadsScreen(
                                     Icon(
                                         painterResource(R.drawable.glyph_sort),
                                         contentDescription = tr("Sort downloads"),
-                                        modifier = Modifier.size(22.dp),
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 }
                             }
@@ -984,7 +984,7 @@ private fun DownloadRow(
                     ) {
                         Text(
                             if (showErrorDetail) tr("Hide details") else tr("Show details"),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
                     if (showErrorDetail) {
@@ -1021,14 +1021,14 @@ private fun DownloadRow(
             if (lowSpace && hasSpaceAction) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     if (onChangeFolder != null) {
                         TextButton(
                             onClick = { onChangeFolder(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Change folder"),
@@ -1042,7 +1042,7 @@ private fun DownloadRow(
                         TextButton(
                             onClick = { onFreeUpSpace(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 tr("Free up space"),

@@ -37,6 +37,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmQueuesScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmSettingsSection
 import com.misterdownloadmanager.android.m3e.ui.MdmStrings
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val BREAKPOINT_MOBILE_WIDTH = 360
@@ -907,4 +908,101 @@ fun GlyphsLightPreview() {
 @Composable
 fun GlyphsDarkPreview() {
     MdmTheme(dark = true) { GlyphGallery() }
+}
+
+@PreviewTest
+@Preview(name = "Settings Connection", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsConnectionPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Connection,
+            settings =
+                JSONObject()
+                    .put("max_connections", 8)
+                    .put("dns_mode", 2)
+                    .put("dns_provider", "cloudflare"),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Torrents", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsTorrentsPreview() {
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Torrents,
+            settings =
+                JSONObject()
+                    .put("torrent_keep_sharing", true)
+                    .put("torrent_dht", true)
+                    .put("torrent_upload_kb", 200),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Archives", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsArchivesPreview() {
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(
+            startSection = MdmSettingsSection.Archives,
+            settings = JSONObject().put("extract_auto", true).put("test_archives_gb", 1),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Language", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsLanguagePreview() {
+    val languages =
+        JSONObject()
+            .put("current", "es")
+            .put("system", "es-ES")
+            .put(
+                "languages",
+                JSONArray()
+                    .put(JSONObject().put("code", "es").put("native", "Español").put("english", "Spanish"))
+                    .put(JSONObject().put("code", "en").put("native", "English").put("english", "English"))
+                    .put(JSONObject().put("code", "de").put("native", "Deutsch").put("english", "German"))
+                    .put(JSONObject().put("code", "ar").put("native", "العربية").put("english", "Arabic")),
+            )
+    MdmTheme(dark = false) {
+        MdmSettingsScreen(startSection = MdmSettingsSection.Language, languages = languages)
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings Helpers", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsHelpersPreview() {
+    val helpers =
+        JSONObject()
+            .put("dir", "/data/user/0/com.misterdownloadmanager.android.debug/files/helpers")
+            .put(
+                "tools",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("id", "yt-dlp")
+                            .put("installed", true)
+                            .put("version", "2026.12.01")
+                            .put("can_install", true),
+                    )
+                    .put(JSONObject().put("id", "ffmpeg").put("installed", false).put("can_install", true))
+                    .put(JSONObject().put("id", "gallery-dl").put("installed", false).put("can_install", false)),
+            )
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(startSection = MdmSettingsSection.Helpers, helpers = helpers)
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings About", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsAboutPreview() {
+    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About) }
 }

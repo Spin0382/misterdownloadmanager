@@ -485,7 +485,7 @@ fun MdmSearchPill(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.height(46.dp),
+        modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(percent = 50),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
@@ -507,7 +507,7 @@ fun MdmSearchPill(
                         painterResource(R.drawable.glyph_search),
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
