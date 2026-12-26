@@ -1704,14 +1704,16 @@ private fun DownloadPropertiesSheet(
     fun addMore(label: String, value: String) {
         if (value.isNotBlank()) moreRows.add(label to value)
     }
-    addMore(tr("Type"), item.kind ?: "File")
+    val ext = item.name.substringAfterLast('.', "").uppercase(Locale.ROOT)
+    val typeText = if (ext.isNotEmpty()) tr("{ext} File").replace("{ext}", ext) else tr("File")
+    addMore(tr("Type"), typeText)
     addMore(tr("Average speed"), str("average_speed"))
     addMore(tr("Time taken"), str("time_taken"))
     addMore(tr("Referer:"), str("referer"))
     addMore(tr("User-Agent"), str("user_agent"))
-    addMore(tr("Proxy"), if (has("proxy") && str("proxy") == "") tr("Direct") else str("proxy"))
+    addMore(tr("Proxy"), if (has("proxy") && str("proxy") == "") tr("No proxy") else str("proxy"))
     val conns = if (j != null && j.has("connections") && !j.isNull("connections")) j.optInt("connections").toString() else ""
-    addMore(tr("Connections"), conns.ifEmpty { num("max_connections", 0).takeIf { it > 0 }?.let { "$it (default)" }.orEmpty() })
+    addMore(tr("Connections"), conns.ifEmpty { num("max_connections", 0).takeIf { it > 0 }?.let { "$it (${tr("Default")})" }.orEmpty() })
     addMore(tr("Service"), str("service"))
     if (str("service").isNotBlank()) addMore(tr("Route"), if (j?.optBoolean("direct") == true) tr("Direct") else tr("Through account"))
     addMore(tr("Resumable"), if (has("resumable")) if (j?.optBoolean("resumable") == true) tr("Yes") else tr("No") else "")

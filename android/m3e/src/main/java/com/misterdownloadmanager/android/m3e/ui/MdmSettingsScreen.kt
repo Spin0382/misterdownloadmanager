@@ -23,6 +23,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -2119,7 +2120,7 @@ private fun ThemeSelectorRow(
         ) {
             Text(tr("Theme"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MdmThemeMode.entries.forEach { option ->
@@ -2134,7 +2135,7 @@ private fun ThemeSelectorRow(
                         )
                     Surface(
                         onClick = { onModeChange(option) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         shape = RoundedCornerShape(16.dp),
                         color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
                         border =
@@ -2154,7 +2155,7 @@ private fun ThemeSelectorRow(
                                 style = MaterialTheme.typography.labelMediumEmphasized,
                                 color = if (selected) colors.primary else colors.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
-                                maxLines = 2,
+                                maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -2591,7 +2592,7 @@ private fun ChoiceSetting(
     val colors = MaterialTheme.colorScheme
     val current = settings?.optInt(spec.key, spec.options.firstOrNull()?.first ?: 0)
     var open by remember { mutableStateOf(false) }
-    val label = spec.options.firstOrNull { it.first == current }?.second ?: current.toString()
+    val label = tr(spec.options.firstOrNull { it.first == current }?.second ?: current.toString())
     MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
         if (label.length > 16) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2629,7 +2630,7 @@ private fun ChoiceSetting(
                             color = if (value == current) colors.secondaryContainer else colors.surfaceContainerHigh,
                         ) {
                             Text(
-                                name,
+                                tr(name),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                             )
