@@ -110,6 +110,25 @@ fn catalogs() {
             encoded.push((stem, lines.join("\n")));
         }
     }
+    // The packed catalogs are the same for every target and every build of the same catalogs:
+    // kept under the target folder, keyed by a hash of what goes into them, so the other ABIs
+    // and the next CI run copy them instead of packing them again (quality 11 is slow).
+    let mut hash = Fnv::new();
+    hash.write(include_bytes!("build.rs"));
+    hash.write(keys.join("\n").as_bytes());
+    for (code, text) in &encoded {
+        hash.write(code.as_bytes());
+        hash.write(text.as_bytes());
+    }
+    let cache = catalog_cache().join(format!("{:016x}", hash.finish()));
+    let packed = ["catalogs.br", "catalogs.rs", "catalog_keys.rs"];
+    if packed.iter().all(|f| cache.join(f).is_file()) {
+        for f in packed {
+            std::fs::copy(cache.join(f), out_dir.join(f)).expect("copying the packed catalogs");
+        }
+        languages(&root);
+        return;
+    }
     // Quality 11 is slow (some 20 s for all of them on one core): the languages are packed side
     // by side, on as many threads as Cargo gives this build (`NUM_JOBS`). A catalog is under
     // 1 MB, its stream's window 1 MB.
@@ -170,7 +189,48 @@ fn catalogs() {
         format!("&[\n{}\n]\n", rows.join("\n")),
     )
     .unwrap();
+    // Saved for the other targets and builds (a temp folder renamed into place, so a reader
+    // never sees half of it).
+    let tmp = cache.with_extension(format!("tmp-{}", std::process::id()));
+    if std::fs::create_dir_all(&tmp).is_ok() {
+        let saved = packed
+            .iter()
+            .all(|f| std::fs::copy(out_dir.join(f), tmp.join(f)).is_ok());
+        if !saved || std::fs::rename(&tmp, &cache).is_err() {
+            let _ = std::fs::remove_dir_all(&tmp);
+        }
+    }
     languages(&root);
+}
+
+/// Where the packed catalogs are kept between builds: the repository's `target/catalog-cache`,
+/// the same for every target and every build folder (CI caches it once for all its jobs).
+fn catalog_cache() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/catalog-cache")
+}
+
+/// A 64-bit FNV-1a hash, for the packed catalogs' cache key.
+struct Fnv(u64);
+
+impl Fnv {
+    fn new() -> Self {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        let mut chunks = bytes.chunks_exact(8);
+        for chunk in &mut chunks {
+            let word = u64::from_le_bytes(chunk.try_into().unwrap());
+            self.0 = (self.0 ^ word).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        for &byte in chunks.remainder() {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
 }
 
 /// `i18n/languages.tsv` (D-019) as `(code, English name, own name, flag SVG)` rows, the flags

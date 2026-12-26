@@ -136,9 +136,11 @@ jobs:
         timeout-minutes: 20
         run: |
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
-            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
+          pkgs="libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev"
+          if ! sudo apt-get install -y $pkgs; then
+            sudo apt-get update
+            sudo apt-get install -y $pkgs
+          fi
 
       - name: Rust
         run: rustup show active-toolchain || rustup toolchain install
@@ -152,6 +154,14 @@ jobs:
             ~/.cargo/git
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
+
+      # The packed translation catalogs (crates/app/build.rs): the same for every target, so
+      # the other jobs and the next run copy them instead of packing them again.
+      - id: catalog-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/catalog-cache
+          key: m3e-catalog-cache-${{ hashFiles('i18n/**', 'crates/app/build.rs') }}
 
       # The compiled-code cache (.github/actions/sccache): main's R2 bucket when its secrets are
       # here, else a local disk cache this branch saves with actions/cache.
@@ -240,8 +250,10 @@ jobs:
       - name: Linux packages
         timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake libclang-dev
+          if ! sudo apt-get install -y --no-install-recommends cmake libclang-dev; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cmake libclang-dev
+          fi
 
       - uses: ./.github/actions/ffmpeg-android
         with:
@@ -255,6 +267,14 @@ jobs:
             ~/.cargo/git
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
+
+      # The packed translation catalogs (crates/app/build.rs): the same for every target, so
+      # the other jobs and the next run copy them instead of packing them again.
+      - id: catalog-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/catalog-cache
+          key: m3e-catalog-cache-${{ hashFiles('i18n/**', 'crates/app/build.rs') }}
 
       - id: sccache-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -358,8 +378,10 @@ jobs:
       - name: Linux packages
         timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake libclang-dev
+          if ! sudo apt-get install -y --no-install-recommends cmake libclang-dev; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cmake libclang-dev
+          fi
 
       - uses: ./.github/actions/ffmpeg-android
         with:
@@ -401,6 +423,14 @@ jobs:
             ~/.cargo/git
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
+
+      # The packed translation catalogs (crates/app/build.rs): the same for every target, so
+      # the other jobs and the next run copy them instead of packing them again.
+      - id: catalog-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/catalog-cache
+          key: m3e-catalog-cache-${{ hashFiles('i18n/**', 'crates/app/build.rs') }}
 
       - id: sccache-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
