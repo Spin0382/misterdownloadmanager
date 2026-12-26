@@ -1739,9 +1739,19 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
         TextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text(tr("Find")) },
+            placeholder = { Text(tr("Find"), color = colors.onSurfaceVariant) },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = colors.surfaceContainerHigh,
+                    unfocusedContainerColor = colors.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = colors.primary,
+                    focusedTextColor = colors.onSurface,
+                    unfocusedTextColor = colors.onSurface,
+                ),
             modifier = Modifier.fillMaxWidth(),
         )
         if (needle.isEmpty()) {

@@ -1074,10 +1074,10 @@ private fun DownloadRow(
                 }
             }
             if (lowSpace && hasSpaceAction) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(start = 52.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     if (onChangeFolder != null) {
                         TextButton(
