@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
@@ -367,6 +368,7 @@ private fun sectionMatches(section: MdmSettingsSection, query: String): Boolean 
 fun MdmSettingsScreen(
     onTab: (MdmTab) -> Unit = {},
     startSection: MdmSettingsSection? = null,
+    initialSearchOpen: Boolean = false,
     amoled: Boolean = false,
     onAmoledChange: (Boolean) -> Unit = {},
     themeMode: MdmThemeMode = MdmThemeMode.System,
@@ -418,6 +420,7 @@ fun MdmSettingsScreen(
                 .getOrNull() ?: "—"
         }
     var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(initialSearchOpen) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -425,14 +428,33 @@ fun MdmSettingsScreen(
     val section = sectionName?.let { name -> MdmSettingsSection.entries.firstOrNull { it.name == name } }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = section != null) { sectionName = null }
-    BackHandler(enabled = section == null && query.isNotEmpty()) { query = "" }
+    BackHandler(enabled = section == null && searchOpen) { searchOpen = false; query = "" }
 
     if (section == null) {
         MdmShell(
             tab = MdmTab.Settings,
             onTab = onTab,
             notice = notice,
-            topBarSearch = { MdmSearchPill(query, { query = it }, tr("Search")) },
+            topBarAction = {
+                Surface(
+                    onClick = {
+                        if (searchOpen) query = ""
+                        searchOpen = !searchOpen
+                    },
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurfaceVariant,
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(R.drawable.glyph_search),
+                            contentDescription = if (searchOpen) tr("Close search") else tr("Search settings"),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            },
         ) { inner ->
             Column(
                 modifier =
@@ -449,6 +471,15 @@ fun MdmSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Spacer(Modifier.height(4.dp))
+                    if (searchOpen) {
+                        MdmSearchPill(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = tr("Search settings"),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
                     val groups =
                         settingsGroups
                             .map { group ->
@@ -474,7 +505,7 @@ fun MdmSettingsScreen(
                                 )
                                 MdmGroupedColumn(count = visibleSections.size) { index, shape ->
                                     val item = visibleSections[index]
-                                    MdmCompactCard(onClick = { sectionName = item.name; query = "" }, shape = shape) {
+                                    MdmCompactCard(onClick = { sectionName = item.name; query = ""; searchOpen = false }, shape = shape) {
                                         Surface(
                                             modifier = Modifier.size(36.dp),
                                             shape = MaterialShapes.Cookie12Sided.toShape(),
@@ -978,26 +1009,6 @@ private fun SettingsSubheading(title: String) {
 }
 
 @Composable
-private fun TonalCheckButton(onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.size(44.dp),
-        shape = CircleShape,
-        color = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.glyph_check),
-                contentDescription = tr("Save"),
-                modifier = Modifier.size(22.dp),
-            )
-        }
-    }
-}
-
-@Composable
 private fun NumberSetting(
     spec: SettingSpec.Number,
     settings: JSONObject?,
@@ -1010,8 +1021,19 @@ private fun NumberSetting(
     }
     val current = settings?.opt(spec.key)?.toString() ?: ""
     var text by remember(spec.key, current) { mutableStateOf(current) }
+    var saved by remember(spec.key, current) { mutableStateOf(current) }
+    var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    fun commit() {
+        if (text != saved) {
+            saved = text
+            onSettingChange(spec.key, text)
+        }
+    }
+    LaunchedEffect(focused) {
+        if (!focused) commit()
+    }
     MdmCompactCard(shape = shape) {
         Text(tr(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         TextField(
@@ -1027,7 +1049,7 @@ private fun NumberSetting(
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
+            keyboardActions = KeyboardActions(onDone = { commit(); focus.clearFocus() }),
             shape = RoundedCornerShape(10.dp),
             colors =
                 TextFieldDefaults.colors(
@@ -1047,9 +1069,8 @@ private fun NumberSetting(
                     focusedPlaceholderColor = colors.onSurfaceVariant,
                     unfocusedPlaceholderColor = colors.onSurfaceVariant,
                 ),
-            modifier = Modifier.width(72.dp),
+            modifier = Modifier.width(96.dp).onFocusChanged { focused = it.isFocused },
         )
-        TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
     }
 }
 
@@ -1128,8 +1149,19 @@ private fun TextSetting(
 ) {
     val current = settings?.optString(spec.key, "") ?: ""
     var text by remember(spec.key, current) { mutableStateOf(current) }
+    var saved by remember(spec.key, current) { mutableStateOf(current) }
+    var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    fun commit() {
+        if (text != saved) {
+            saved = text
+            onSettingChange(spec.key, text)
+        }
+    }
+    LaunchedEffect(focused) {
+        if (!focused) commit()
+    }
     MdmCompactCard(shape = shape) {
         Column(
             modifier = Modifier.weight(1f),
@@ -1146,41 +1178,34 @@ private fun TextSetting(
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                    visualTransformation =
-                        if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onSettingChange(spec.key, text); focus.clearFocus() }),
-                    shape = RoundedCornerShape(10.dp),
-                    colors =
-                        TextFieldDefaults.colors(
-                            focusedContainerColor = colors.surfaceContainerHigh,
-                            unfocusedContainerColor = colors.surfaceContainerHigh,
-                            disabledContainerColor = colors.surfaceContainerHigh,
-                            errorContainerColor = colors.surfaceContainerHigh,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent,
-                            errorIndicatorColor = Color.Transparent,
-                            cursorColor = colors.primary,
-                            focusedTextColor = colors.onSurface,
-                            unfocusedTextColor = colors.onSurface,
-                            disabledTextColor = colors.onSurfaceVariant,
-                            errorTextColor = colors.onSurface,
-                        ),
-                    modifier = Modifier.weight(1f),
-                )
-                TonalCheckButton(onClick = { onSettingChange(spec.key, text); focus.clearFocus() })
-            }
+            TextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                visualTransformation =
+                    if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit(); focus.clearFocus() }),
+                shape = RoundedCornerShape(10.dp),
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceContainerHigh,
+                        unfocusedContainerColor = colors.surfaceContainerHigh,
+                        disabledContainerColor = colors.surfaceContainerHigh,
+                        errorContainerColor = colors.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        errorIndicatorColor = Color.Transparent,
+                        cursorColor = colors.primary,
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        disabledTextColor = colors.onSurfaceVariant,
+                        errorTextColor = colors.onSurface,
+                    ),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            )
         }
     }
 }

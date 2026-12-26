@@ -193,7 +193,7 @@ class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawabl
         SHIELD(R.drawable.glyph_shield), SHIELD_OFF(R.drawable.glyph_shield_off), CLOSE(R.drawable.browser_glyph_close),
         ADD(R.drawable.browser_glyph_add), SHARE(R.drawable.browser_glyph_share), FIND(R.drawable.browser_glyph_search),
         DESKTOP(R.drawable.glyph_desktop), EXTERNAL(R.drawable.glyph_external), DOWNLOAD(R.drawable.browser_glyph_download),
-        HISTORY(R.drawable.glyph_history), SETTINGS(R.drawable.glyph_settings), VIDEO(R.drawable.browser_glyph_video),
+        HISTORY(R.drawable.glyph_history), SETTINGS(R.drawable.browser_glyph_settings), VIDEO(R.drawable.browser_glyph_video),
         PRIVATE(R.drawable.glyph_private), GRID(R.drawable.glyph_grid), LIST(R.drawable.glyph_list),
         COPY(R.drawable.glyph_copy), UP(R.drawable.glyph_up), DOWN(R.drawable.glyph_down),
         MDM(R.drawable.browser_glyph_download), SEARCH(R.drawable.browser_glyph_search), WARN(R.drawable.browser_glyph_warn),

@@ -77,6 +77,12 @@ private fun sampleDownloads(): List<MdmDownload> =
     )
 
 
+private fun longDownloads(): List<MdmDownload> =
+    (1..10).map { i ->
+        val base = sampleDownloads()[(i - 1) % 4]
+        base.copy(id = i, name = "${i}. ${base.name}")
+    }
+
 private const val SPANISH_PREVIEW_TSV =
     "\tHome\tInicio\n" +
     "\tDownloads\tDescargas\n" +
@@ -823,6 +829,7 @@ private val GLYPH_GALLERY =
         "warn" to R.drawable.glyph_warn,
         "warn_filled" to R.drawable.glyph_warn_filled,
         "wifi" to R.drawable.glyph_wifi,
+        "settings" to R.drawable.glyph_settings,
         "settings_about" to R.drawable.glyph_settings_about,
         "settings_accounts" to R.drawable.glyph_settings_accounts,
         "settings_appearance" to R.drawable.glyph_settings_appearance,
@@ -849,7 +856,7 @@ private fun GlyphGallery() {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxSize().background(colors.surface).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         GLYPH_GALLERY.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1220,4 +1227,24 @@ fun SettingsCertsPreview() {
 @Composable
 fun SettingsTransferPreview() {
     MdmTheme(dark = true) { MdmSettingsScreen(startSection = MdmSettingsSection.Transfer) }
+}
+
+@PreviewTest
+@Preview(name = "Settings search", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsSearchPreview() {
+    MdmTheme(dark = false) { MdmSettingsScreen(initialSearchOpen = true) }
+}
+
+@PreviewTest
+@Preview(name = "Downloads long list", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun DownloadsLongPreview() {
+    MdmTheme(dark = false) {
+        MdmDownloadsScreen(
+            items = longDownloads(),
+            onChangeFolder = {},
+            onFreeUpSpace = {},
+        )
+    }
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -986,9 +987,9 @@ private fun DownloadRow(
                         )
                         val showPrimaryAction = item.status != MdmDownloadStatus.Done
                         if (showPrimaryAction) {
-                            IconButton(
+                            FilledTonalIconButton(
                                 onClick = onAction,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(40.dp),
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
                                 when (item.status) {
@@ -996,17 +997,20 @@ private fun DownloadRow(
                                         Icon(
                                             painterResource(R.drawable.glyph_pause),
                                             contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     MdmDownloadStatus.Queued,
                                     MdmDownloadStatus.Paused ->
                                         Icon(
                                             painterResource(R.drawable.glyph_play),
                                             contentDescription = tr("Start {name}").replace("{name}", item.name),
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     MdmDownloadStatus.Failed ->
                                         Icon(
                                             painterResource(R.drawable.glyph_retry),
                                             contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     MdmDownloadStatus.Done -> Unit
                                 }
@@ -1208,7 +1212,7 @@ private fun DownloadMoreMenu(
                             )
                     }
                     add(
-                        Triple(R.drawable.glyph_sliders, tr("Properties")) {
+                        Triple(R.drawable.glyph_info, tr("Properties")) {
                             menuOpen = false
                             onProperties()
                         },
