@@ -34,7 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -179,7 +181,10 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
             }
             LinearWavyProgressIndicator(
                 progress = { state.progress },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier.fillMaxWidth().semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(state.progress, 0f..1f)
+                    },
                 color = colors.primary,
                 trackColor = colors.surfaceContainerHighest,
             )

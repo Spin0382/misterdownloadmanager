@@ -36,19 +36,29 @@ private fun TextStyle.voice(
         fontWeight = FontWeight(weight),
     )
 
-private fun TextStyle.sans(): TextStyle =
-    voice(R.font.google_sans_flex, fontWeight?.weight ?: 400)
+/** Title voice: rounded Google Sans Flex (ROND 100), as the Expressive type scale asks. */
+private fun TextStyle.title(): TextStyle =
+    voice(R.font.google_sans_flex, fontWeight?.weight ?: 400, FontVariation.Setting("ROND", 100f))
 
-/** Display and headline voice: bold optical weight with a slight negative tracking. */
+/** Body voice: Google Sans Flex with a soft ROND 70, never below 70. */
+private fun TextStyle.body(): TextStyle =
+    voice(R.font.google_sans_flex, fontWeight?.weight ?: 400, FontVariation.Setting("ROND", 70f))
+
+/** Label voice: Google Sans Flex with ROND 90 for buttons, chips and tabs. */
+private fun TextStyle.label(): TextStyle =
+    voice(R.font.google_sans_flex, fontWeight?.weight ?: 400, FontVariation.Setting("ROND", 90f))
+
+/** Display and headline voice: bold rounded optical weight with a slight negative tracking. */
 private fun TextStyle.expressive(weight: Int): TextStyle =
-    voice(R.font.google_sans_flex, weight).copy(letterSpacing = (-0.02f).em)
+    voice(R.font.google_sans_flex, weight, FontVariation.Setting("ROND", 100f))
+        .copy(letterSpacing = (-0.02f).em)
 
 /**
  * A tabular figure voice for the big numbers (speed, counts): weight and width set per use, so
  * changing figures stay on one line.
  */
 fun TextStyle.mdmNumeral(weight: Int, width: Float = 50f): TextStyle =
-    voice(R.font.google_sans_flex, weight, FontVariation.width(width))
+    voice(R.font.google_sans_flex, weight, FontVariation.width(width), FontVariation.Setting("ROND", 100f))
         .copy(fontFeatureSettings = "tnum")
 
 /** Tabular figures for every changing number (speeds, ETAs, sizes, free space, counts). */
@@ -56,7 +66,7 @@ fun TextStyle.mdmTnum(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /** A slightly condensed label voice for tight slots such as the five-item bottom bar. */
 fun TextStyle.mdmNarrow(weight: Int = 500, width: Float = 85f): TextStyle =
-    voice(R.font.google_sans_flex, weight, FontVariation.width(width))
+    voice(R.font.google_sans_flex, weight, FontVariation.width(width), FontVariation.Setting("ROND", 90f))
 
 private val base = Typography()
 
@@ -73,14 +83,14 @@ val MdmTypography: Typography =
         headlineMedium = base.headlineMedium.expressive(700),
         headlineSmall = base.headlineSmall.expressive(700),
         titleLarge = base.titleLarge.expressive(700),
-        titleMedium = base.titleMedium.sans(),
-        titleSmall = base.titleSmall.sans(),
-        bodyLarge = base.bodyLarge.sans(),
-        bodyMedium = base.bodyMedium.sans(),
-        bodySmall = base.bodySmall.sans(),
-        labelLarge = base.labelLarge.sans(),
-        labelMedium = base.labelMedium.sans(),
-        labelSmall = base.labelSmall.sans(),
+        titleMedium = base.titleMedium.title(),
+        titleSmall = base.titleSmall.title(),
+        bodyLarge = base.bodyLarge.body(),
+        bodyMedium = base.bodyMedium.body(),
+        bodySmall = base.bodySmall.body(),
+        labelLarge = base.labelLarge.label(),
+        labelMedium = base.labelMedium.label(),
+        labelSmall = base.labelSmall.label(),
         displayLargeEmphasized = base.displayLargeEmphasized.expressive(800),
         displayMediumEmphasized = base.displayMediumEmphasized.expressive(800),
         displaySmallEmphasized = base.displaySmallEmphasized.expressive(800),
@@ -89,11 +99,11 @@ val MdmTypography: Typography =
         headlineSmallEmphasized = base.headlineSmallEmphasized.expressive(700),
         titleLargeEmphasized = base.titleLargeEmphasized.expressive(700),
         titleMediumEmphasized = base.titleMediumEmphasized.expressive(700),
-        titleSmallEmphasized = base.titleSmallEmphasized.sans(),
-        bodyLargeEmphasized = base.bodyLargeEmphasized.sans(),
-        bodyMediumEmphasized = base.bodyMediumEmphasized.sans(),
-        bodySmallEmphasized = base.bodySmallEmphasized.sans(),
-        labelLargeEmphasized = base.labelLargeEmphasized.sans(),
-        labelMediumEmphasized = base.labelMediumEmphasized.sans(),
-        labelSmallEmphasized = base.labelSmallEmphasized.sans(),
+        titleSmallEmphasized = base.titleSmallEmphasized.title(),
+        bodyLargeEmphasized = base.bodyLargeEmphasized.body(),
+        bodyMediumEmphasized = base.bodyMediumEmphasized.body(),
+        bodySmallEmphasized = base.bodySmallEmphasized.body(),
+        labelLargeEmphasized = base.labelLargeEmphasized.label(),
+        labelMediumEmphasized = base.labelMediumEmphasized.label(),
+        labelSmallEmphasized = base.labelSmallEmphasized.label(),
     )

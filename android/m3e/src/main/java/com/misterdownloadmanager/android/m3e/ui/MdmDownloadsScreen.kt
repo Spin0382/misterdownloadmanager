@@ -62,8 +62,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -1074,7 +1077,10 @@ private fun DownloadRow(
                     if (item.status == MdmDownloadStatus.Active) {
                         LinearWavyProgressIndicator(
                             progress = { item.progress },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier =
+                                Modifier.fillMaxWidth().semantics {
+                                    progressBarRangeInfo = ProgressBarRangeInfo(item.progress, 0f..1f)
+                                },
                             color = colors.primary,
                             trackColor = colors.surfaceContainerHighest,
                         )

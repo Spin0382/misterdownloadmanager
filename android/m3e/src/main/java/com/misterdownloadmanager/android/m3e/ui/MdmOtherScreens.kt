@@ -637,9 +637,8 @@ private fun QueuePage(
                             Box(
                                 modifier =
                                     Modifier.weight(1f)
-                                        .height(36.dp)
+                                        .height(48.dp)
                                         .clip(RoundedCornerShape(percent = 50))
-                                        .background(if (on) colors.secondaryContainer else colors.surfaceContainerHigh)
                                         .clickable {
                                             val arr = JSONArray()
                                             for (i in 0..6) arr.put(if (i == day) !on else queue.days.getOrElse(i) { true })
@@ -647,7 +646,16 @@ private fun QueuePage(
                                         },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                                Box(
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .height(36.dp)
+                                            .clip(RoundedCornerShape(percent = 50))
+                                            .background(if (on) colors.secondaryContainer else colors.surfaceContainerHigh),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }
