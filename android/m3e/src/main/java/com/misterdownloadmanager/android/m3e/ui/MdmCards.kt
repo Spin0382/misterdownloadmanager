@@ -1,3 +1,5 @@
+package com.misterdownloadmanager.android.m3e.ui
+
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
