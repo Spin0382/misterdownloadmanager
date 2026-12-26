@@ -6,6 +6,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -312,7 +315,7 @@ private fun MdmNavRail(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(percent = 50),
                         color = container,
                         contentColor = content,
                     ) {
@@ -361,8 +364,8 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
 }
 
 /**
- * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step with a hairline,
- * and a bright selected pill holding the filled icon while the other destinations stay outline.
+ * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step and a bright
+ * selected pill holding the filled icon while the other destinations stay outline.
  */
 @Composable
 fun MdmFloatingNavBar(
@@ -373,13 +376,15 @@ fun MdmFloatingNavBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MdmTab.entries.forEach { item ->
@@ -405,6 +410,8 @@ private fun MdmFloatingNavItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val container by
         animateColorAsState(
             targetValue = if (selected) colors.primary else Color.Transparent,
@@ -423,29 +430,47 @@ private fun MdmFloatingNavItem(
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "navItemIconScale",
         )
-    Surface(
-        modifier = modifier.padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(percent = 50),
-        color = container,
-        contentColor = content,
+    val pressScale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.96f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "navItemPressScale",
+        )
+    Box(
+        modifier =
+            modifier
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .selectable(
+                    selected = selected,
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    role = Role.Tab,
+                )
+                .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                    .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 2.dp),
+            shape = RoundedCornerShape(percent = 50),
+            color = container,
+            contentColor = content,
         ) {
-            Icon(
-                painterResource(if (selected) item.selectedIcon else item.icon),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    },
-            )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(if (selected) item.selectedIcon else item.icon),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        },
+                )
+            }
         }
     }
 }
