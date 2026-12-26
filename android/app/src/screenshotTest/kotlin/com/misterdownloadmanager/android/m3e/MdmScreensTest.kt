@@ -810,7 +810,6 @@ private val GLYPH_GALLERY =
         "globe" to R.drawable.glyph_globe,
         "globe_filled" to R.drawable.glyph_globe_filled,
         "home" to R.drawable.glyph_home,
-        "home_filled" to R.drawable.glyph_home_filled,
         "info" to R.drawable.glyph_info,
         "more" to R.drawable.glyph_more,
         "open" to R.drawable.glyph_open,

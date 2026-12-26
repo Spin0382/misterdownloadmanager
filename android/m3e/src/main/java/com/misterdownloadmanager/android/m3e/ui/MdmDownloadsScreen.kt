@@ -962,12 +962,55 @@ private fun DownloadRow(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 4.dp),
                 ) {
-                    MiddleEllipsisText(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 2,
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MiddleEllipsisText(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                        )
+                        val showPrimaryAction = item.status != MdmDownloadStatus.Done
+                        if (showPrimaryAction) {
+                            IconButton(
+                                onClick = onAction,
+                                modifier = Modifier.size(48.dp),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                when (item.status) {
+                                    MdmDownloadStatus.Active ->
+                                        Icon(
+                                            painterResource(R.drawable.glyph_pause),
+                                            contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                                        )
+                                    MdmDownloadStatus.Queued,
+                                    MdmDownloadStatus.Paused ->
+                                        Icon(
+                                            painterResource(R.drawable.glyph_play),
+                                            contentDescription = tr("Start {name}").replace("{name}", item.name),
+                                        )
+                                    MdmDownloadStatus.Failed ->
+                                        Icon(
+                                            painterResource(R.drawable.glyph_retry),
+                                            contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                                        )
+                                    MdmDownloadStatus.Done -> Unit
+                                }
+                            }
+                        }
+                        DownloadMoreMenu(
+                            item = item,
+                            onAction = onAction,
+                            onOpen = onOpen,
+                            onShare = onShare,
+                            onOpenFolder = onOpenFolder,
+                            onDelete = onDelete,
+                            onVerifyChecksum = onVerifyChecksum,
+                            onProperties = onProperties,
+                        )
+                    }
                     if (failed) {
                         val dnsError = isDnsLookupError(item.detail)
                         val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
@@ -1026,50 +1069,6 @@ private fun DownloadRow(
                             color = colors.primary,
                             trackColor = colors.surfaceContainerHighest,
                         )
-                    }
-                }
-                Column(
-                    modifier = Modifier.align(Alignment.Top),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    DownloadMoreMenu(
-                        item = item,
-                        onAction = onAction,
-                        onOpen = onOpen,
-                        onShare = onShare,
-                        onOpenFolder = onOpenFolder,
-                        onDelete = onDelete,
-                        onVerifyChecksum = onVerifyChecksum,
-                        onProperties = onProperties,
-                    )
-                    val showPrimaryAction = item.status != MdmDownloadStatus.Done
-                    if (showPrimaryAction) {
-                        IconButton(
-                            onClick = onAction,
-                            modifier = Modifier.size(48.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            when (item.status) {
-                                MdmDownloadStatus.Active ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_pause),
-                                        contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Queued,
-                                MdmDownloadStatus.Paused ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_play),
-                                        contentDescription = tr("Start {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Failed ->
-                                    Icon(
-                                        painterResource(R.drawable.glyph_retry),
-                                        contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                                    )
-                                MdmDownloadStatus.Done -> Unit
-                            }
-                        }
                     }
                 }
             }

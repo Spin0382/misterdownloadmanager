@@ -60,27 +60,12 @@ import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
 
 /** MDM's five destinations, all equal in the floating navigation bar. */
-enum class MdmTab(
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
-    @DrawableRes val selectedIcon: Int,
-    val source: String,
-) {
-    Home(R.string.nav_home, R.drawable.glyph_home, R.drawable.glyph_home_filled, "Home"),
-    Downloads(
-        R.string.nav_downloads,
-        R.drawable.glyph_download,
-        R.drawable.glyph_download_filled,
-        "Downloads",
-    ),
-    Browser(R.string.nav_browser, R.drawable.glyph_globe, R.drawable.glyph_globe_filled, "Browser"),
-    Queues(R.string.nav_queues, R.drawable.glyph_queues, R.drawable.glyph_queues_filled, "Queues"),
-    Settings(
-        R.string.nav_settings,
-        R.drawable.glyph_sliders,
-        R.drawable.glyph_sliders_filled,
-        "Settings",
-    ),
+enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val source: String) {
+    Home(R.string.nav_home, R.drawable.glyph_home, "Home"),
+    Downloads(R.string.nav_downloads, R.drawable.glyph_download, "Downloads"),
+    Browser(R.string.nav_browser, R.drawable.glyph_globe, "Browser"),
+    Queues(R.string.nav_queues, R.drawable.glyph_queues, "Queues"),
+    Settings(R.string.nav_settings, R.drawable.glyph_sliders, "Settings"),
 }
 
 /**
@@ -320,7 +305,7 @@ private fun MdmNavRail(
                         contentColor = content,
                     ) {
                         Icon(
-                            painterResource(if (on) item.selectedIcon else item.icon),
+                            painterResource(item.icon),
                             contentDescription = null,
                             modifier = Modifier
                                 .padding(8.dp)
@@ -365,7 +350,7 @@ private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
 
 /**
  * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step and a bright
- * selected pill holding the filled icon while the other destinations stay outline.
+ * selected pill that tints the active destination while the other icons stay quiet.
  */
 @Composable
 fun MdmFloatingNavBar(
@@ -461,7 +446,7 @@ private fun MdmFloatingNavItem(
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
-                    painterResource(if (selected) item.selectedIcon else item.icon),
+                    painterResource(item.icon),
                     contentDescription = null,
                     modifier = Modifier
                         .size(24.dp)
