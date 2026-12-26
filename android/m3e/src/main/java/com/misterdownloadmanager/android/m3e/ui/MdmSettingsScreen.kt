@@ -386,18 +386,28 @@ private val sectionKeywords: Map<MdmSettingsSection, List<String>> =
         MdmSettingsSection.About to listOf("version", "license", "updates", "about", "help"),
     )
 
-private fun sectionMatches(section: MdmSettingsSection, query: String): Boolean {
-    val q = query.trim()
-    if (q.isEmpty()) return true
-    if (section.title.contains(q, ignoreCase = true)) return true
-    if (tr(section.title).contains(q, ignoreCase = true)) return true
-    if (sectionKeywords[section].orEmpty().any { it.contains(q, ignoreCase = true) }) return true
-    return sectionSpecs[section].orEmpty().any {
-        it.label.contains(q, ignoreCase = true) ||
-            tr(it.label).contains(q, ignoreCase = true) ||
-            it.key.contains(q, ignoreCase = true)
+@Composable
+private fun settingsSummary(
+    item: MdmSettingsSection,
+    generalFolder: String,
+    maxConnections: Int,
+    themeMode: MdmThemeMode,
+    versionName: String,
+): String =
+    when (item) {
+        MdmSettingsSection.Downloads -> generalFolder.ifBlank { "Download/MisterDownloadManager" }
+        MdmSettingsSection.Connection -> tr("{n} connections per download").replace("{n}", maxConnections.toString())
+        MdmSettingsSection.Appearance ->
+            tr(
+                when (themeMode) {
+                    MdmThemeMode.System -> "Follow the phone"
+                    MdmThemeMode.Light -> "Light"
+                    MdmThemeMode.Dark -> "Dark"
+                }
+            )
+        MdmSettingsSection.About -> tr("Version {version}").replace("{version}", versionName)
+        else -> ""
     }
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -470,22 +480,6 @@ fun MdmSettingsScreen(
             .firstOrNull { it.optString("key") == "General" }
             ?.optString("folder")
             .orEmpty()
-    fun summaryFor(item: MdmSettingsSection): String =
-        when (item) {
-            MdmSettingsSection.Downloads -> generalFolder.ifBlank { "Download/MisterDownloadManager" }
-            MdmSettingsSection.Connection ->
-                tr("{n} connections per download").replace("{n}", (settings?.optInt("max_connections", 8) ?: 8).toString())
-            MdmSettingsSection.Appearance ->
-                tr(
-                    when (themeMode) {
-                        MdmThemeMode.System -> "Follow the phone"
-                        MdmThemeMode.Light -> "Light"
-                        MdmThemeMode.Dark -> "Dark"
-                    }
-                )
-            MdmSettingsSection.About -> tr("Version {version}").replace("{version}", resolvedVersionName)
-            else -> ""
-        }
 
     if (section == null) {
         MdmShell(
@@ -547,7 +541,19 @@ fun MdmSettingsScreen(
                             Spacer(Modifier.height(10.dp))
                         }
                     }
-                    val visible = rootSections.filter { sectionMatches(it, query) }
+                    val q = query.trim()
+                    val visible =
+                        rootSections.filter { section ->
+                            q.isEmpty() ||
+                                section.title.contains(q, ignoreCase = true) ||
+                                tr(section.title).contains(q, ignoreCase = true) ||
+                                sectionKeywords[section].orEmpty().any { it.contains(q, ignoreCase = true) } ||
+                                sectionSpecs[section].orEmpty().any {
+                                    it.label.contains(q, ignoreCase = true) ||
+                                        tr(it.label).contains(q, ignoreCase = true) ||
+                                        it.key.contains(q, ignoreCase = true)
+                                }
+                        }
                     if (visible.isEmpty()) {
                         Text(
                             tr("No matches"),
@@ -558,7 +564,14 @@ fun MdmSettingsScreen(
                     } else {
                         MdmGroupedColumn(count = visible.size) { index, shape ->
                             val item = visible[index]
-                            val summary = summaryFor(item)
+                            val summary =
+                                settingsSummary(
+                                    item = item,
+                                    generalFolder = generalFolder,
+                                    maxConnections = settings?.optInt("max_connections", 8) ?: 8,
+                                    themeMode = themeMode,
+                                    versionName = resolvedVersionName,
+                                )
                             MdmCompactCard(
                                 onClick = {
                                     sectionName = item.name

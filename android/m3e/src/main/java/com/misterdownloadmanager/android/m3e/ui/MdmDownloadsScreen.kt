@@ -1030,6 +1030,7 @@ private fun MiddleEllipsisText(
 }
 
 /** The download's figures in the 1DM style: "49.6 MB / 62.6 MB · 435 KB/s · 31 s". */
+@Composable
 private fun downloadInfoLine(item: MdmDownload): String {
     val parts = ArrayList<String>()
     val size = item.size
