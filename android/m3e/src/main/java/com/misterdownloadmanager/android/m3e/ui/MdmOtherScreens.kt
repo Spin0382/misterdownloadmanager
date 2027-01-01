@@ -599,13 +599,13 @@ private fun QueueBadge(running: Boolean, size: Int, iconSize: Int) {
         )
     val container by
         animateColorAsState(
-            targetValue = if (running) colors.primaryContainer else colors.secondaryContainer,
+            targetValue = if (running) colors.primary else colors.secondaryContainer,
             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "queueBadge",
         )
     val content by
         animateColorAsState(
-            targetValue = if (running) colors.onPrimaryContainer else colors.onSecondaryContainer,
+            targetValue = if (running) colors.onPrimary else colors.onSecondaryContainer,
             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "queueBadgeContent",
         )
