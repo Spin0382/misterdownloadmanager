@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.tools.screenshot.PreviewTest
+import com.misterdownloadmanager.android.WelcomeScreen
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.ui.LocalMdmStrings
@@ -1760,4 +1761,18 @@ fun DownloadsLongPreview() {
             onFreeUpSpace = {},
         )
     }
+}
+
+@PreviewTest
+@Preview(name = "Welcome light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun WelcomeLightPreview() {
+    MdmTheme(dark = false) { WelcomeScreen(onDone = {}, onLanguage = {}) }
+}
+
+@PreviewTest
+@Preview(name = "Welcome dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun WelcomeDarkPreview() {
+    MdmTheme(dark = true) { WelcomeScreen(onDone = {}, onLanguage = {}) }
 }
