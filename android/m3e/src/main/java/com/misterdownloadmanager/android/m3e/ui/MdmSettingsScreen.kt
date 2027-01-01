@@ -809,7 +809,12 @@ fun MdmSettingsScreen(
                 searchPlaceholder = tr("Find"),
                 searchLabel = tr("Search:"),
             ) { inner ->
-                Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .mdmShapeBackdrop(MdmBackdropVariant.Settings)
+                            .padding(inner)
+                ) {
                     Column(
                         modifier =
                             Modifier.fillMaxSize()
@@ -998,7 +1003,12 @@ fun MdmSettingsScreen(
                         alpha = 1f - progress * 0.35f
                     },
             ) { inner ->
-                Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .mdmShapeBackdrop(MdmBackdropVariant.SettingsSection)
+                            .padding(inner)
+                ) {
                     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { containerCoords[path] = it }) {
                         Column(
                             modifier =

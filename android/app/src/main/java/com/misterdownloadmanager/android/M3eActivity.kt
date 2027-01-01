@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawOutline
@@ -127,6 +128,7 @@ import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import com.misterdownloadmanager.android.m3e.ui.LocalMdmPersistentNav
 import com.misterdownloadmanager.android.m3e.ui.MdmBackGuard
+import com.misterdownloadmanager.android.m3e.ui.MdmBackdropVariant
 import com.misterdownloadmanager.android.m3e.ui.MdmDialog
 import com.misterdownloadmanager.android.m3e.ui.MdmEaseIn
 import com.misterdownloadmanager.android.m3e.ui.MdmEaseOut
@@ -149,6 +151,7 @@ import com.misterdownloadmanager.android.m3e.ui.tr
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import com.misterdownloadmanager.android.m3e.ui.MdmTextButton
 import com.misterdownloadmanager.android.m3e.ui.mdmPressBounce
+import com.misterdownloadmanager.android.m3e.ui.mdmShapeBackdrop
 import com.misterdownloadmanager.android.m3e.ui.rememberCyclingMorphShape
 import com.misterdownloadmanager.android.m3e.ui.mdmFileTypeIcon
 import com.misterdownloadmanager.android.m3e.ui.mdmGroupedShape
@@ -5097,13 +5100,15 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
+fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val languageInteraction = remember { MutableInteractionSource() }
     val startInteraction = remember { MutableInteractionSource() }
-    var step by remember { mutableStateOf(0) }
+    val inspect = LocalInspectionMode.current
+    var step by remember { mutableStateOf(if (inspect) 3 else 0) }
     LaunchedEffect(Unit) {
+        if (inspect) return@LaunchedEffect
         for (i in 1..3) {
             delay(90)
             step = i
@@ -5129,7 +5134,11 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
         )
     Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 28.dp, bottom = 24.dp),
+            modifier =
+                Modifier.fillMaxSize()
+                    .mdmShapeBackdrop(MdmBackdropVariant.Welcome)
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 28.dp, bottom = 24.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),

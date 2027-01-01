@@ -1,5 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import android.animation.ValueAnimator
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -41,6 +42,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -72,16 +74,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.VisualTransformation
@@ -90,8 +98,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.MutableCubic
 import androidx.graphics.shapes.RoundedPolygon
 import com.misterdownloadmanager.android.m3e.R
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
 
 /** Clearance under scrollable content so the round FAB never covers the last card. */
 internal val MdmFabClearance = 152.dp
@@ -374,72 +387,501 @@ fun MdmMorphBox(
     )
 }
 
+/** Which screen composition [mdmShapeBackdrop] draws: same shape family, a pose per screen. */
+enum class MdmBackdropVariant {
+    Home,
+    Downloads,
+    Empty,
+    Queues,
+    QueuePage,
+    Settings,
+    SettingsSection,
+    Welcome,
+}
+
 /**
- * Soft Material shapes floating behind a screen's content: a large cookie at the top end, a clover
- * at the bottom start and a small primaryContainer cookie at the end. Paths are cached in
- * [drawWithCache] and use only theme roles ([MaterialTheme.colorScheme.surfaceContainerLow] and
- * [MaterialTheme.colorScheme.primaryContainer]), so nothing recomposes per frame and screens add
- * no raw colors.
+ * Expressive Material shapes floating behind a screen's content, composed per [variant]: large
+ * organic shapes partly off the window in layered theme tones (`surfaceContainer` to
+ * `surfaceContainerLow` for depth, `surfaceContainerHigh` fading to `surfaceContainerLow` for a
+ * closer glow, and one contained `primaryContainer` to `secondaryContainer` accent that keeps
+ * flowing between Material shapes). Everything is drawn in the draw phase with cached paths and
+ * brushes; the shapes turn and drift slowly, mirror in RTL and hold still when the system turns
+ * animations off, so nothing recomposes or allocates per frame and screens add no raw colors.
  *
  * Apply [mdmShapeBackdrop] before padding or scrolling on the root container (or wrap it with
- * [MdmShapeBackdrop]); keep dialogs and bottom sheets on their own surfaces.
+ * [MdmShapeBackdrop]) so the shapes stay pinned to the window; keep dialogs and bottom sheets on
+ * their own surfaces.
  */
 @Composable
 fun MdmShapeBackdrop(
     modifier: Modifier = Modifier,
+    variant: MdmBackdropVariant = MdmBackdropVariant.Home,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier.mdmShapeBackdrop(), content = content)
+    Box(modifier = modifier.mdmShapeBackdrop(variant), content = content)
 }
 
 /**
- * Draws the soft [MdmShapeBackdrop] shapes behind this modifier's content. Apply it before
- * padding or scrolling so the shapes stay pinned to the viewport.
+ * Draws the [variant]'s [MdmShapeBackdrop] layers behind this modifier's content. Apply it before
+ * padding or scrolling so the shapes stay pinned to the window instead of scrolling with content.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Modifier.mdmShapeBackdrop(): Modifier {
+fun Modifier.mdmShapeBackdrop(variant: MdmBackdropVariant = MdmBackdropVariant.Home): Modifier {
     val colors = MaterialTheme.colorScheme
-    val top = MaterialShapes.Cookie12Sided.toPath()
-    val bottom = MaterialShapes.Clover4Leaf.toPath()
-    val accent = MaterialShapes.Cookie9Sided.toPath()
-    val low = colors.surfaceContainerLow
-    val accentColor = colors.primaryContainer
+    val layers = remember(variant) { backdropLayers(variant) }
+    val unitPaths = layers.map { layer -> layer.shapes.map { it.toPath() } }
+    val morphs =
+        remember(variant, layers) {
+            layers.map { layer ->
+                if (layer.shapes.size > 1) {
+                    Array(layer.shapes.size) { index ->
+                        Morph(layer.shapes[index], layer.shapes[(index + 1) % layer.shapes.size])
+                    }
+                } else {
+                    null
+                }
+            }
+        }
+    val clock = rememberBackdropClock()
     return drawWithCache {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) {
             onDrawBehind {}
         } else {
-            val topSize = 260.dp.toPx()
-            val bottomSize = 232.dp.toPx()
-            val accentSize = 88.dp.toPx()
-            val topBlob = backdropPath(top, w - topSize * 0.58f, -topSize * 0.32f, topSize, topSize)
-            val bottomBlob = backdropPath(bottom, -bottomSize * 0.36f, h - bottomSize * 0.58f, bottomSize, bottomSize)
-            val accentBlob = backdropPath(accent, w - accentSize * 0.55f, h * 0.42f, accentSize, accentSize)
+            val shapes =
+                Array(layers.size) { index ->
+                    val layer = layers[index]
+                    val sizePx = layer.sizeDp.dp.toPx()
+                    val layerMorphs = morphs[index]
+                    val path = Path()
+                    if (layerMorphs == null) {
+                        path.addPath(unitPaths[index][0])
+                        val matrix = Matrix()
+                        matrix.translate(-sizePx / 2f, -sizePx / 2f)
+                        matrix.scale(sizePx, sizePx)
+                        path.transform(matrix)
+                    }
+                    val center = layer.center.color(colors)
+                    val edge = layer.edge.color(colors)
+                    val brush: Brush =
+                        if (layer.center == layer.edge) {
+                            SolidColor(center)
+                        } else {
+                            Brush.radialGradient(
+                                colors = listOf(center, edge),
+                                center = Offset.Zero,
+                                radius = sizePx * 0.55f,
+                            )
+                        }
+                    BackdropShape(
+                        path = path,
+                        morphs = layerMorphs,
+                        brush = brush,
+                        x = layer.x * w,
+                        y = layer.y * h,
+                        sizePx = sizePx,
+                        matrix = Matrix(),
+                        cubic = MutableCubic(),
+                        rotation = layer.rotation,
+                        spin = if (layer.spinSeconds != 0f) 360f / layer.spinSeconds else 0f,
+                        driftPx = layer.driftDp.dp.toPx(),
+                        driftRate = if (layer.driftSeconds != 0f) (2.0 * PI / layer.driftSeconds).toFloat() else 0f,
+                        phase = layer.phase,
+                        morphCycleSeconds =
+                            if (layerMorphs != null) layer.shapes.size * layer.morphStepMillis / 1000f else 0f,
+                    )
+                }
             onDrawBehind {
-                drawPath(topBlob, low)
-                drawPath(bottomBlob, low)
-                drawPath(accentBlob, accentColor)
+                val seconds = clock()
+                if (layoutDirection == LayoutDirection.Rtl) {
+                    scale(scaleX = -1f, scaleY = 1f, pivot = Offset(w / 2f, h / 2f)) {
+                        drawBackdropShapes(shapes, seconds)
+                    }
+                } else {
+                    drawBackdropShapes(shapes, seconds)
+                }
             }
         }
     }
 }
 
-private fun backdropPath(
-    unitPath: Path,
-    left: Float,
-    top: Float,
-    width: Float,
-    height: Float,
-): Path {
-    val matrix = Matrix()
-    matrix.translate(left, top)
-    matrix.scale(width, height)
-    val path = Path()
-    path.addPath(unitPath)
-    path.transform(matrix)
-    return path
+private enum class BackdropTone { Low, Container, High, Primary, Secondary }
+
+private fun BackdropTone.color(colors: ColorScheme): Color =
+    when (this) {
+        BackdropTone.Low -> colors.surfaceContainerLow
+        BackdropTone.Container -> colors.surfaceContainer
+        BackdropTone.High -> colors.surfaceContainerHigh
+        BackdropTone.Primary -> colors.primaryContainer
+        BackdropTone.Secondary -> colors.secondaryContainer
+    }
+
+private class BackdropLayer(
+    val shapes: List<RoundedPolygon>,
+    val x: Float,
+    val y: Float,
+    val sizeDp: Float,
+    val center: BackdropTone,
+    val edge: BackdropTone,
+    val rotation: Float,
+    val spinSeconds: Float,
+    val driftDp: Float,
+    val driftSeconds: Float,
+    val phase: Float,
+    val morphStepMillis: Int,
+)
+
+private class BackdropShape(
+    val path: Path,
+    val morphs: Array<Morph>?,
+    val brush: Brush,
+    val x: Float,
+    val y: Float,
+    val sizePx: Float,
+    val matrix: Matrix,
+    val cubic: MutableCubic,
+    val rotation: Float,
+    val spin: Float,
+    val driftPx: Float,
+    val driftRate: Float,
+    val phase: Float,
+    val morphCycleSeconds: Float,
+)
+
+/** A soft glow layer: [center] to [edge] radial tones, turning and drifting slowly. */
+private fun glow(
+    shape: RoundedPolygon,
+    x: Float,
+    y: Float,
+    sizeDp: Float,
+    center: BackdropTone,
+    edge: BackdropTone = center,
+    rotation: Float = 0f,
+    spinSeconds: Float = 0f,
+    driftDp: Float = 0f,
+    driftSeconds: Float = 0f,
+    phase: Float = 0f,
+): BackdropLayer =
+    BackdropLayer(
+        shapes = listOf(shape),
+        x = x,
+        y = y,
+        sizeDp = sizeDp,
+        center = center,
+        edge = edge,
+        rotation = rotation,
+        spinSeconds = spinSeconds,
+        driftDp = driftDp,
+        driftSeconds = driftSeconds,
+        phase = phase,
+        morphStepMillis = 0,
+    )
+
+/** The brand-green accent: flows from one Material shape to the next with no stop at each one. */
+private fun morph(
+    shapes: List<RoundedPolygon>,
+    x: Float,
+    y: Float,
+    sizeDp: Float,
+    rotation: Float = 0f,
+    spinSeconds: Float = 0f,
+    driftDp: Float = 0f,
+    driftSeconds: Float = 0f,
+    phase: Float = 0f,
+): BackdropLayer =
+    BackdropLayer(
+        shapes = shapes,
+        x = x,
+        y = y,
+        sizeDp = sizeDp,
+        center = BackdropTone.Primary,
+        edge = BackdropTone.Secondary,
+        rotation = rotation,
+        spinSeconds = spinSeconds,
+        driftDp = driftDp,
+        driftSeconds = driftSeconds,
+        phase = phase,
+        morphStepMillis = MdmBackdropMorphStepMillis,
+    )
+
+/** Long enough for the eye to read it as ambient life, never as a playing animation. */
+private const val MdmBackdropClockSeconds = 840f
+
+private const val MdmBackdropMorphStepMillis = 14_000
+
+/**
+ * Positions are fractions of the window (x from the start edge, mirrored in RTL), so the shapes
+ * live in the window rather than in the 560dp content column. Spin, drift and morph periods divide
+ * [MdmBackdropClockSeconds] so the loop restarts seamlessly.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
+    when (variant) {
+        MdmBackdropVariant.Home ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie12Sided, x = 1.02f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = 18f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.6f,
+                ),
+                glow(
+                    MaterialShapes.Clover4Leaf, x = -0.06f, y = 0.92f, sizeDp = 320f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = -12f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.7f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Cookie12Sided, MaterialShapes.Clover4Leaf, MaterialShapes.SoftBurst),
+                    x = 1.00f, y = 0.96f, sizeDp = 340f,
+                    rotation = 8f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.3f,
+                ),
+                glow(
+                    MaterialShapes.Cookie9Sided, x = -0.03f, y = 0.87f, sizeDp = 84f,
+                    center = BackdropTone.Secondary,
+                    rotation = 15f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 2.1f,
+                ),
+            )
+        MdmBackdropVariant.Downloads ->
+            listOf(
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 0.02f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = -18f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.5f,
+                ),
+                glow(
+                    MaterialShapes.Cookie12Sided, x = 1.04f, y = 0.92f, sizeDp = 300f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = 30f, spinSeconds = 210f, driftDp = 10f, driftSeconds = 84f, phase = 2.4f,
+                ),
+                morph(
+                    listOf(MaterialShapes.SoftBurst, MaterialShapes.Clover4Leaf, MaterialShapes.Cookie9Sided),
+                    x = -0.02f, y = 0.96f, sizeDp = 330f,
+                    rotation = -14f, spinSeconds = -280f, driftDp = 6f, driftSeconds = 105f, phase = 1.1f,
+                ),
+                glow(
+                    MaterialShapes.Sunny, x = 1.03f, y = 0.50f, sizeDp = 88f,
+                    center = BackdropTone.Secondary,
+                    rotation = 12f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 84f, phase = 0.9f,
+                ),
+            )
+        MdmBackdropVariant.Empty ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie12Sided, x = 0.02f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = -12f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.5f,
+                ),
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 1.04f, y = 0.25f, sizeDp = 260f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = 24f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.8f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie12Sided, MaterialShapes.Clover4Leaf),
+                    x = 0.98f, y = 0.97f, sizeDp = 340f,
+                    rotation = 8f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.4f,
+                ),
+                glow(
+                    MaterialShapes.Clover4Leaf, x = -0.04f, y = 0.92f, sizeDp = 280f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = -18f, spinSeconds = 210f, driftDp = 10f, driftSeconds = 84f, phase = 2.6f,
+                ),
+                glow(
+                    MaterialShapes.Sunny, x = -0.02f, y = 0.52f, sizeDp = 88f,
+                    center = BackdropTone.Secondary,
+                    rotation = 10f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 1.2f,
+                ),
+            )
+        MdmBackdropVariant.Queues ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie9Sided, x = -0.04f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = 10f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.2f,
+                ),
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 1.05f, y = 0.25f, sizeDp = 260f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = -24f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.4f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Clover4Leaf, MaterialShapes.Cookie12Sided, MaterialShapes.Cookie9Sided),
+                    x = 1.00f, y = 0.96f, sizeDp = 320f,
+                    rotation = -8f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.7f,
+                ),
+                glow(
+                    MaterialShapes.Cookie6Sided, x = -0.02f, y = 0.75f, sizeDp = 84f,
+                    center = BackdropTone.Secondary,
+                    rotation = 18f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 1.9f,
+                ),
+            )
+        MdmBackdropVariant.QueuePage ->
+            listOf(
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 1.06f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = 20f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.8f,
+                ),
+                glow(
+                    MaterialShapes.Cookie12Sided, x = -0.06f, y = 0.34f, sizeDp = 240f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = -15f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 2.0f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Cookie12Sided, MaterialShapes.Cookie9Sided, MaterialShapes.SoftBurst),
+                    x = 0.98f, y = 0.98f, sizeDp = 300f,
+                    rotation = 12f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.2f,
+                ),
+                glow(
+                    MaterialShapes.Cookie9Sided, x = -0.03f, y = 0.16f, sizeDp = 80f,
+                    center = BackdropTone.Secondary,
+                    rotation = -10f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 84f, phase = 1.5f,
+                ),
+            )
+        MdmBackdropVariant.Settings ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie12Sided, x = -0.06f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = -16f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.3f,
+                ),
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 1.06f, y = 0.56f, sizeDp = 240f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = 22f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.2f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Cookie9Sided, MaterialShapes.SoftBurst, MaterialShapes.Clover4Leaf),
+                    x = 1.00f, y = 0.98f, sizeDp = 320f,
+                    rotation = -10f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.6f,
+                ),
+                glow(
+                    MaterialShapes.Cookie6Sided, x = -0.03f, y = 0.86f, sizeDp = 84f,
+                    center = BackdropTone.Secondary,
+                    rotation = 16f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.2f,
+                ),
+            )
+        MdmBackdropVariant.SettingsSection ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie9Sided, x = 1.06f, y = 0.26f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = 14f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.9f,
+                ),
+                glow(
+                    MaterialShapes.Clover4Leaf, x = -0.05f, y = 0.42f, sizeDp = 250f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = -16f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 2.3f,
+                ),
+                morph(
+                    listOf(MaterialShapes.SoftBurst, MaterialShapes.Cookie12Sided, MaterialShapes.Cookie9Sided),
+                    x = -0.02f, y = 0.97f, sizeDp = 320f,
+                    rotation = 10f, spinSeconds = -280f, driftDp = 6f, driftSeconds = 105f, phase = 1.0f,
+                ),
+                glow(
+                    MaterialShapes.Sunny, x = 1.03f, y = 0.72f, sizeDp = 80f,
+                    center = BackdropTone.Secondary,
+                    rotation = 14f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.0f,
+                ),
+            )
+        MdmBackdropVariant.Welcome ->
+            listOf(
+                glow(
+                    MaterialShapes.Cookie12Sided, x = -0.02f, y = 0.10f, sizeDp = 280f,
+                    center = BackdropTone.Container, edge = BackdropTone.Low,
+                    rotation = -10f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.6f,
+                ),
+                glow(
+                    MaterialShapes.Clover8Leaf, x = 1.04f, y = 0.94f, sizeDp = 300f,
+                    center = BackdropTone.High, edge = BackdropTone.Low,
+                    rotation = 20f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.9f,
+                ),
+                morph(
+                    listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Cookie12Sided),
+                    x = -0.04f, y = 1.03f, sizeDp = 280f,
+                    rotation = 6f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.3f,
+                ),
+                glow(
+                    MaterialShapes.Sunny, x = 1.03f, y = 0.36f, sizeDp = 84f,
+                    center = BackdropTone.Secondary,
+                    rotation = 14f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.0f,
+                ),
+            )
+    }
+
+@Composable
+private fun rememberBackdropClock(): () -> Float {
+    val inspection = LocalInspectionMode.current
+    val animate =
+        remember(inspection) {
+            !inspection && runCatching { ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
+        }
+    if (!animate) return remember { { 0f } }
+    val transition = rememberInfiniteTransition(label = "backdropClock")
+    val clock =
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = MdmBackdropClockSeconds,
+            animationSpec =
+                infiniteRepeatable(
+                    animation =
+                        tween(
+                            durationMillis = (MdmBackdropClockSeconds * 1000f).toInt(),
+                            easing = LinearEasing,
+                        ),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "backdropSeconds",
+        )
+    return remember(clock) { { clock.value } }
+}
+
+private fun DrawScope.drawBackdropShapes(shapes: Array<BackdropShape>, seconds: Float) {
+    shapes.forEach { item ->
+        val morphs = item.morphs
+        if (morphs != null) {
+            val count = morphs.size
+            val cycle = seconds / item.morphCycleSeconds
+            val cyclePhase = cycle - floor(cycle)
+            val step = cyclePhase * count
+            val stepIndex = step.toInt().coerceIn(0, count - 1)
+            val local = (step - stepIndex).coerceIn(0f, 1f)
+            val progress = MdmMorphEase.transform(local)
+            val path = item.path
+            path.rewind()
+            var first = true
+            morphs[stepIndex].forEachCubic(progress, item.cubic) { cubic ->
+                if (first) {
+                    path.moveTo(cubic.anchor0X, cubic.anchor0Y)
+                    first = false
+                }
+                path.cubicTo(
+                    cubic.control0X,
+                    cubic.control0Y,
+                    cubic.control1X,
+                    cubic.control1Y,
+                    cubic.anchor1X,
+                    cubic.anchor1Y,
+                )
+            }
+            path.close()
+            val matrix = item.matrix
+            matrix.reset()
+            matrix.translate(-item.sizePx / 2f, -item.sizePx / 2f)
+            matrix.scale(item.sizePx, item.sizePx)
+            path.transform(matrix)
+        }
+        val drift = item.phase + seconds * item.driftRate
+        val cx = item.x + sin(drift) * item.driftPx
+        val cy = item.y + cos(drift) * item.driftPx * 0.7f
+        val degrees = item.rotation + seconds * item.spin
+        translate(left = cx, top = cy) {
+            rotate(degrees = degrees, pivot = Offset.Zero) {
+                drawPath(item.path, item.brush)
+            }
+        }
+    }
 }
 
 private class MdmShapeTarget(var value: RoundedPolygon)
