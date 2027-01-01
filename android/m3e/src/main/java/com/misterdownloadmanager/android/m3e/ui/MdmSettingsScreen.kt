@@ -538,6 +538,10 @@ private class SettingsJumpTracker {
         highlightKey = key
         highlightTick++
     }
+
+    fun clear(key: String) {
+        if (highlightKey == key) highlightKey = null
+    }
 }
 
 private class SettingsPageScope(
@@ -3356,6 +3360,9 @@ private fun SettingCard(
         if (active) {
             pulse.snapTo(1f)
             pulse.animateTo(0f, tween(durationMillis = 1200, easing = FastOutSlowInEasing))
+            if (rowKey != null) {
+                scope?.tracker?.clear(rowKey)
+            }
         } else if (pulse.value > 0f) {
             pulse.animateTo(0f, tween(durationMillis = 160, easing = StrongEaseOut))
         }
