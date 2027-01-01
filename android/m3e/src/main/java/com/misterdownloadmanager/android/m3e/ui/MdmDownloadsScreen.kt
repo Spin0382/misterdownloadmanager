@@ -1,11 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -241,6 +236,7 @@ fun MdmDownloadsScreen(
         onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
         onAddTorrent = if (items.isEmpty() || selecting) null else onAddTorrent,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
+        handleBack = selecting,
         screenTitle =
             if (selecting) {
                 if (picked.size == 1) tr("1 selected")
@@ -248,7 +244,16 @@ fun MdmDownloadsScreen(
             } else {
                 null
             },
-        topBarAction =
+        searchOpen = searchOpen,
+        onSearchOpenChange = {
+            searchOpen = it
+            if (!it) moreOpen = false
+        },
+        searchQuery = query,
+        onSearchQueryChange = { query = it },
+        searchPlaceholder = tr("Search"),
+        searchLabel = tr("Search downloads"),
+        searchMenu =
             if (!selecting && items.isNotEmpty()) {
                 {
                     val batchAction = onBatchDownload
@@ -256,45 +261,20 @@ fun MdmDownloadsScreen(
                     val moreCount =
                         (if (batchAction != null) 1 else 0) +
                             (if (grabberAction != null) 1 else 0)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            onClick = {
-                                if (searchOpen) query = ""
-                                searchOpen = !searchOpen
-                            },
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (moreCount > 0) {
+                        Box {
+                            IconButton(
+                                onClick = { moreOpen = true },
+                                modifier = Modifier.size(48.dp),
+                            ) {
                                 Icon(
-                                    painterResource(R.drawable.glyph_search),
-                                    contentDescription = if (searchOpen) tr("Close search") else tr("Search downloads"),
+                                    painterResource(R.drawable.glyph_more),
+                                    contentDescription = tr("More options"),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
-                        }
-                        Box {
-                            Surface(
-                                onClick = { sortOpen = true },
-                                modifier = Modifier.size(48.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ) {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painterResource(R.drawable.glyph_sort),
-                                        contentDescription = tr("Sort downloads"),
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
-                            }
-                            DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                            DropdownMenuPopup(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                                 DropdownMenuGroup(
                                     shapes =
                                         MenuDefaults.groupShape(0, 1).copy(
@@ -302,89 +282,94 @@ fun MdmDownloadsScreen(
                                             inactiveShape = RoundedCornerShape(16.dp),
                                         )
                                 ) {
-                                    MdmSortOptions.forEachIndexed { i, (key, label) ->
-                                        val chosen = sort == key
+                                    if (batchAction != null) {
                                         DropdownMenuItem(
-                                            onClick = { sort = key; sortOpen = false },
-                                            text = { Text(tr(label)) },
+                                            onClick = { moreOpen = false; batchAction() },
+                                            text = { Text(tr("Batch download")) },
                                             leadingIcon = {
-                                                Box(
+                                                Icon(
+                                                    painterResource(R.drawable.glyph_download),
+                                                    contentDescription = null,
                                                     modifier = Modifier.size(20.dp),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    if (chosen) {
-                                                        Icon(
-                                                            painterResource(R.drawable.glyph_check),
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(18.dp),
-                                                        )
-                                                    }
-                                                }
+                                                )
                                             },
-                                            shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
+                                            shape = MenuDefaults.itemShape(0, moreCount).shape,
+                                        )
+                                    }
+                                    if (grabberAction != null) {
+                                        DropdownMenuItem(
+                                            onClick = { moreOpen = false; grabberAction() },
+                                            text = { Text(tr("Link grabber")) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    painterResource(R.drawable.glyph_globe),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
+                                            shape =
+                                                MenuDefaults.itemShape(
+                                                    if (batchAction != null) 1 else 0,
+                                                    moreCount,
+                                                ).shape,
                                         )
                                     }
                                 }
                             }
                         }
-                        if (moreCount > 0) {
-                            Box {
-                                Surface(
-                                    onClick = { moreOpen = true },
-                                    modifier = Modifier.size(48.dp),
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ) {
-                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painterResource(R.drawable.glyph_more),
-                                            contentDescription = tr("More options"),
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                }
-                                DropdownMenuPopup(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                                    DropdownMenuGroup(
-                                        shapes =
-                                            MenuDefaults.groupShape(0, 1).copy(
-                                                shape = RoundedCornerShape(16.dp),
-                                                inactiveShape = RoundedCornerShape(16.dp),
-                                            )
-                                    ) {
-                                        if (batchAction != null) {
-                                            DropdownMenuItem(
-                                                onClick = { moreOpen = false; batchAction() },
-                                                text = { Text(tr("Batch download")) },
-                                                leadingIcon = {
+                    }
+                }
+            } else {
+                null
+            },
+        topBarAction =
+            if (!selecting && items.isNotEmpty()) {
+                {
+                    Box {
+                        Surface(
+                            onClick = { sortOpen = true },
+                            modifier = Modifier.size(48.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_sort),
+                                    contentDescription = tr("Sort downloads"),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        DropdownMenuPopup(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                            DropdownMenuGroup(
+                                shapes =
+                                    MenuDefaults.groupShape(0, 1).copy(
+                                        shape = RoundedCornerShape(16.dp),
+                                        inactiveShape = RoundedCornerShape(16.dp),
+                                    )
+                            ) {
+                                MdmSortOptions.forEachIndexed { i, (key, label) ->
+                                    val chosen = sort == key
+                                    DropdownMenuItem(
+                                        onClick = { sort = key; sortOpen = false },
+                                        text = { Text(tr(label)) },
+                                        leadingIcon = {
+                                            Box(
+                                                modifier = Modifier.size(20.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (chosen) {
                                                     Icon(
-                                                        painterResource(R.drawable.glyph_download),
+                                                        painterResource(R.drawable.glyph_check),
                                                         contentDescription = null,
-                                                        modifier = Modifier.size(20.dp),
+                                                        modifier = Modifier.size(18.dp),
                                                     )
-                                                },
-                                                shape = MenuDefaults.itemShape(0, moreCount).shape,
-                                            )
-                                        }
-                                        if (grabberAction != null) {
-                                            DropdownMenuItem(
-                                                onClick = { moreOpen = false; grabberAction() },
-                                                text = { Text(tr("Link grabber")) },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        painterResource(R.drawable.glyph_globe),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(20.dp),
-                                                    )
-                                                },
-                                                shape =
-                                                    MenuDefaults.itemShape(
-                                                        if (batchAction != null) 1 else 0,
-                                                        moreCount,
-                                                    ).shape,
-                                            )
-                                        }
-                                    }
+                                                }
+                                            }
+                                        },
+                                        shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
+                                    )
                                 }
                             }
                         }
@@ -451,25 +436,6 @@ fun MdmDownloadsScreen(
                             .align(Alignment.CenterHorizontally),
                 ) {
                     Spacer(Modifier.height(4.dp))
-                    AnimatedVisibility(
-                        visible = !selecting && searchOpen,
-                        enter =
-                            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                        exit =
-                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
-                    ) {
-                        Column {
-                            MdmSearchPill(
-                                query = query,
-                                onQueryChange = { query = it },
-                                placeholder = tr("Search"),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(10.dp))
-                        }
-                    }
                     val colors = MaterialTheme.colorScheme
                     val filterScroll = rememberScrollState()
                     Box(modifier = Modifier.fillMaxWidth()) {

@@ -528,26 +528,12 @@ fun MdmSettingsScreen(
                 tab = MdmTab.Settings,
                 onTab = onTab,
                 notice = notice,
-                topBarAction = {
-                    Surface(
-                        onClick = {
-                            if (searchOpen) query = ""
-                            searchOpen = !searchOpen
-                        },
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        color = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurfaceVariant,
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                painterResource(R.drawable.glyph_search),
-                                contentDescription = if (searchOpen) tr("Close") else tr("Search:"),
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                    }
-                },
+                searchOpen = searchOpen,
+                onSearchOpenChange = { searchOpen = it },
+                searchQuery = query,
+                onSearchQueryChange = { query = it },
+                searchPlaceholder = tr("Find"),
+                searchLabel = tr("Search:"),
             ) { inner ->
                 Column(
                     modifier =
@@ -564,25 +550,6 @@ fun MdmSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Spacer(Modifier.height(4.dp))
-                        AnimatedVisibility(
-                            visible = searchOpen,
-                            enter =
-                                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                            exit =
-                                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                                    shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
-                        ) {
-                            Column {
-                                MdmSearchPill(
-                                    query = query,
-                                    onQueryChange = { query = it },
-                                    placeholder = tr("Find"),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                Spacer(Modifier.height(10.dp))
-                            }
-                        }
                         val q = query.trim()
                         val visible =
                             rootSections.filter { section ->
