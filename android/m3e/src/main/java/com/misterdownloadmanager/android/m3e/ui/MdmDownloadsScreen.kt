@@ -179,8 +179,8 @@ internal fun Modifier.mdmPressBounce(
 @Composable
 internal fun Modifier.mdmBackdrop(): Modifier {
     val color = MaterialTheme.colorScheme.surfaceContainerLow
-    val topShape = remember { MaterialShapes.Cookie12Sided.toShape() }
-    val bottomShape = remember { MaterialShapes.Clover4Leaf.toShape() }
+    val topShape = MaterialShapes.Cookie12Sided.toShape()
+    val bottomShape = MaterialShapes.Clover4Leaf.toShape()
     return drawBehind {
         val topSize = Size(260.dp.toPx(), 260.dp.toPx())
         val bottomSize = Size(232.dp.toPx(), 232.dp.toPx())
