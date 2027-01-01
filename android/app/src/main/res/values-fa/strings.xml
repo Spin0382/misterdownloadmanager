@@ -46,4 +46,35 @@
     <string name="startup_stage_ready">آماده</string>
     <!-- machine -->
     <string name="startup_stage_unknown">مرحله ناشناخته</string>
+    <!-- machine -->
+    <string name="notif_downloading">در حال بارگیری</string>
+    <string name="notif_stop_all">توقف همه</string>
+    <!-- machine -->
+    <string name="notif_exit">خروج</string>
+    <!-- machine -->
+    <string name="notif_pause">مکث</string>
+    <!-- machine -->
+    <string name="notif_stop">توقف</string>
+    <!-- machine -->
+    <string name="browser_tabs">برگه‌ها</string>
+    <!-- machine -->
+    <string name="browser_private">خصوصی</string>
+    <!-- machine -->
+    <string name="browser_list">فهرست</string>
+    <!-- machine -->
+    <string name="browser_grid">شبکه</string>
+    <!-- machine -->
+    <string name="browser_close_all">بستن همه</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">بستن برگه‌های خصوصی</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">برگه‌ای وجود ندارد</string>
+    <!-- machine -->
+    <string name="browser_new_tab">برگه جدید</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">برگه خصوصی جدید</string>
+    <!-- machine -->
+    <string name="browser_close_tab">بستن برگه</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d مورد مسدود</string>
 </resources>

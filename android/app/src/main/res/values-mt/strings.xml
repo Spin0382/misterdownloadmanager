@@ -49,4 +49,36 @@
     <string name="startup_stage_ready">lest</string>
     <!-- machine -->
     <string name="startup_stage_unknown">stadju mhux magħruf</string>
+    <!-- machine -->
+    <string name="notif_downloading">Qed jitniżżel</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Waqqaf Kollha</string>
+    <!-- machine -->
+    <string name="notif_exit">Agħlaq</string>
+    <!-- machine -->
+    <string name="notif_pause">Pawża</string>
+    <!-- machine -->
+    <string name="notif_stop">Waqqaf</string>
+    <!-- machine -->
+    <string name="browser_tabs">Tabs</string>
+    <!-- machine -->
+    <string name="browser_private">Privat</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Grilja</string>
+    <!-- machine -->
+    <string name="browser_close_all">Agħlaq kollox</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Agħlaq it-tabs privati</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">L-ebda tabs</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Tab ġdida</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Tab privata ġdida</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Agħlaq it-tab</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d imblukkat</string>
 </resources>

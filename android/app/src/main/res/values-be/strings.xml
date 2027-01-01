@@ -48,4 +48,36 @@
         <item quantity="many">Рухавік праграмы не адлюстраваў першы кадр на працягу %1$s секунд (спыніўся на: %2$s).</item>
         <item quantity="other">Рухавік праграмы не адлюстраваў першы кадр на працягу %1$s секунды (спыніўся на: %2$s).</item>
     </plurals>
+    <!-- machine -->
+    <string name="notif_downloading">Загружаецца</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Спыніць усё</string>
+    <!-- machine -->
+    <string name="notif_exit">Выйсці</string>
+    <!-- machine -->
+    <string name="notif_pause">Прыпыніць</string>
+    <!-- machine -->
+    <string name="notif_stop">Спыніць</string>
+    <!-- machine -->
+    <string name="browser_tabs">Укладкі</string>
+    <!-- machine -->
+    <string name="browser_private">Прыватныя</string>
+    <!-- machine -->
+    <string name="browser_list">Спіс</string>
+    <!-- machine -->
+    <string name="browser_grid">Сетка</string>
+    <!-- machine -->
+    <string name="browser_close_all">Закрыць усе</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Закрыць прыватныя ўкладкі</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Няма ўкладак</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Новая ўкладка</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Стварыць прыватную ўкладку</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Закрыць укладку</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d заблакавана</string>
 </resources>

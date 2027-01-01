@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">дайын</string>
     <!-- machine -->
     <string name="startup_stage_unknown">белгісіз кезең</string>
+    <!-- machine -->
+    <string name="notif_downloading">Жүктелуде</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Барлығын тоқтату</string>
+    <!-- machine -->
+    <string name="notif_exit">Шығу</string>
+    <!-- machine -->
+    <string name="notif_pause">Кідірту</string>
+    <!-- machine -->
+    <string name="notif_stop">Тоқтату</string>
+    <!-- machine -->
+    <string name="browser_tabs">Қойындылар</string>
+    <!-- machine -->
+    <string name="browser_private">Жеке</string>
+    <!-- machine -->
+    <string name="browser_list">Тізім</string>
+    <!-- machine -->
+    <string name="browser_grid">Тор</string>
+    <!-- machine -->
+    <string name="browser_close_all">Барлығын жабу</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Жеке қойындыларды жабу</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Қойындылар жоқ</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Жаңа қойынды</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Жаңа жеке қойынды</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Қойындыны жабу</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d бұғатталды</string>
 </resources>

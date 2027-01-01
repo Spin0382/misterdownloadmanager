@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">prêt</string>
     <!-- machine -->
     <string name="startup_stage_unknown">étape inconnue</string>
+    <!-- machine -->
+    <string name="notif_downloading">Téléchargement</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Tout arrêter</string>
+    <!-- machine -->
+    <string name="notif_exit">Quitter</string>
+    <!-- machine -->
+    <string name="notif_pause">Suspendre</string>
+    <!-- machine -->
+    <string name="notif_stop">Arrêter</string>
+    <!-- machine -->
+    <string name="browser_tabs">Onglets</string>
+    <!-- machine -->
+    <string name="browser_private">Privée</string>
+    <!-- machine -->
+    <string name="browser_list">Liste</string>
+    <!-- machine -->
+    <string name="browser_grid">Grille</string>
+    <!-- machine -->
+    <string name="browser_close_all">Tout fermer</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Fermer les onglets privés</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Aucun onglet</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nouvel onglet</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nouvel onglet privé</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Fermer l’onglet</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqué</string>
 </resources>

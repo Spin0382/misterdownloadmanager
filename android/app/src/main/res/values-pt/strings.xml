@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">pronto</string>
     <!-- machine -->
     <string name="startup_stage_unknown">uma fase desconhecida</string>
+    <!-- machine -->
+    <string name="notif_downloading">A transferir</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Parar tudo</string>
+    <!-- machine -->
+    <string name="notif_exit">Sair</string>
+    <!-- machine -->
+    <string name="notif_pause">Interromper</string>
+    <!-- machine -->
+    <string name="notif_stop">Parar</string>
+    <!-- machine -->
+    <string name="browser_tabs">Separadores</string>
+    <!-- machine -->
+    <string name="browser_private">Privado</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Grelha</string>
+    <!-- machine -->
+    <string name="browser_close_all">Fechar tudo</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Fechar separadores privados</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Nenhum separador</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Novo separador</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Novo separador privado</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Fechar separador</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqueados</string>
 </resources>

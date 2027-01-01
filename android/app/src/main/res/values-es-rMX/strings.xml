@@ -46,4 +46,42 @@
     <string name="startup_stage_ready">listo</string>
     <!-- machine -->
     <string name="startup_stage_unknown">una etapa desconocida</string>
+    <!-- machine -->
+    <string name="notif_inactive">Inactivo</string>
+    <!-- machine -->
+    <string name="notif_downloading">Descargando</string>
+    <!-- machine -->
+    <string name="notif_start_all">Iniciar todo</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Detener todo</string>
+    <!-- machine -->
+    <string name="notif_exit">Salir</string>
+    <!-- machine -->
+    <string name="notif_pause">Pausar</string>
+    <!-- machine -->
+    <string name="notif_stop">Detener</string>
+    <!-- machine -->
+    <string name="open_folder_with">Abrir carpeta con</string>
+    <!-- machine -->
+    <string name="browser_tabs">Pestañas</string>
+    <!-- machine -->
+    <string name="browser_private">Privado</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Cuadrícula</string>
+    <!-- machine -->
+    <string name="browser_close_all">Cerrar todo</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Cerrar pestañas privadas</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">No hay pestañas</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nueva pestaña</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nueva pestaña privada</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Cerrar pestaña</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqueados</string>
 </resources>

@@ -49,4 +49,36 @@
     <string name="startup_stage_ready">réidh</string>
     <!-- machine -->
     <string name="startup_stage_unknown">céim anaithnid</string>
+    <!-- machine -->
+    <string name="notif_downloading">Ag íoslódáil</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Stop uile</string>
+    <!-- machine -->
+    <string name="notif_exit">Scoir</string>
+    <!-- machine -->
+    <string name="notif_pause">Cuir ar sos</string>
+    <!-- machine -->
+    <string name="notif_stop">Stop</string>
+    <!-- machine -->
+    <string name="browser_tabs">Cluaisíní</string>
+    <!-- machine -->
+    <string name="browser_private">Príobháideach</string>
+    <!-- machine -->
+    <string name="browser_list">Liosta</string>
+    <!-- machine -->
+    <string name="browser_grid">Greille</string>
+    <!-- machine -->
+    <string name="browser_close_all">Dún gach ceann</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Dún cluaisíní príobháideacha</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Gan aon chluaisíní</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Cluaisín nua</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Cluaisín príobháideach nua</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Dún an cluaisín</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d blocáilte</string>
 </resources>

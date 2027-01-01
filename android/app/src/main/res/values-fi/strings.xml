@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">valmis</string>
     <!-- machine -->
     <string name="startup_stage_unknown">tuntematon vaihe</string>
+    <!-- machine -->
+    <string name="notif_downloading">Ladataan</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Pysäytä kaikki</string>
+    <!-- machine -->
+    <string name="notif_exit">Lopeta</string>
+    <!-- machine -->
+    <string name="notif_pause">Keskeytä</string>
+    <!-- machine -->
+    <string name="notif_stop">Pysäytä</string>
+    <!-- machine -->
+    <string name="browser_tabs">Välilehdet</string>
+    <!-- machine -->
+    <string name="browser_private">Yksityinen</string>
+    <!-- machine -->
+    <string name="browser_list">Luettelo</string>
+    <!-- machine -->
+    <string name="browser_grid">Ruudukko</string>
+    <!-- machine -->
+    <string name="browser_close_all">Sulje kaikki</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Sulje yksityiset välilehdet</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Ei välilehtiä</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Uusi välilehti</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Uusi yksityinen välilehti</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Sulje välilehti</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d estettyä</string>
 </resources>

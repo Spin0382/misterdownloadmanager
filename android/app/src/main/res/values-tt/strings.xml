@@ -45,4 +45,36 @@
     <string name="startup_stage_ready">әзер</string>
     <!-- machine -->
     <string name="startup_stage_unknown">билгесез этап</string>
+    <!-- machine -->
+    <string name="notif_downloading">Йөкләнә</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Барысын туктату</string>
+    <!-- machine -->
+    <string name="notif_exit">Чыгу</string>
+    <!-- machine -->
+    <string name="notif_pause">Пауза</string>
+    <!-- machine -->
+    <string name="notif_stop">Туктату</string>
+    <!-- machine -->
+    <string name="browser_tabs">Кыстыргычлар</string>
+    <!-- machine -->
+    <string name="browser_private">Шәхси</string>
+    <!-- machine -->
+    <string name="browser_list">Исемлек</string>
+    <!-- machine -->
+    <string name="browser_grid">Челтәр</string>
+    <!-- machine -->
+    <string name="browser_close_all">Барысын ябу</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Шәхси вкладкаларны ябу</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Кыстыргычлар юк</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Яңа кыстыргыч</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Яңа шәхси кыстыргыч</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Кыстыргычны ябу</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d блокланган</string>
 </resources>

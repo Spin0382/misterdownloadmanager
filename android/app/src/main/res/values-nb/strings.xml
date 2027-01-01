@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">klar</string>
     <!-- machine -->
     <string name="startup_stage_unknown">et ukjent trinn</string>
+    <!-- machine -->
+    <string name="notif_downloading">Laster ned</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Stopp alle</string>
+    <!-- machine -->
+    <string name="notif_exit">Avslutt</string>
+    <!-- machine -->
+    <string name="notif_pause">Pause</string>
+    <!-- machine -->
+    <string name="notif_stop">Stopp</string>
+    <!-- machine -->
+    <string name="browser_tabs">Faner</string>
+    <!-- machine -->
+    <string name="browser_private">Privat</string>
+    <!-- machine -->
+    <string name="browser_list">Liste</string>
+    <!-- machine -->
+    <string name="browser_grid">Rutenett</string>
+    <!-- machine -->
+    <string name="browser_close_all">Lukk alle</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Lukk private faner</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Ingen faner</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Ny fane</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Ny privat fane</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Lukk fane</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d blokkert</string>
 </resources>

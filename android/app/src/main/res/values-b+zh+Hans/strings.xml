@@ -45,4 +45,35 @@
     <string name="startup_stage_ready">就绪</string>
     <!-- machine -->
     <string name="startup_stage_unknown">未知阶段</string>
+    <!-- machine -->
+    <string name="notif_downloading">正在下载</string>
+    <string name="notif_stop_all">全部停止</string>
+    <!-- machine -->
+    <string name="notif_exit">退出</string>
+    <!-- machine -->
+    <string name="notif_pause">暂停</string>
+    <!-- machine -->
+    <string name="notif_stop">停止</string>
+    <!-- machine -->
+    <string name="browser_tabs">标签页</string>
+    <!-- machine -->
+    <string name="browser_private">隐私</string>
+    <!-- machine -->
+    <string name="browser_list">列表</string>
+    <!-- machine -->
+    <string name="browser_grid">网格</string>
+    <!-- machine -->
+    <string name="browser_close_all">全部关闭</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">关闭无痕标签页</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">无标签页</string>
+    <!-- machine -->
+    <string name="browser_new_tab">新建标签页</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">新建无痕标签页</string>
+    <!-- machine -->
+    <string name="browser_close_tab">关闭标签页</string>
+    <!-- machine -->
+    <string name="browser_blocked">已阻止 %1$d 个</string>
 </resources>

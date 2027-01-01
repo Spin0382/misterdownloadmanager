@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">pronto</string>
     <!-- machine -->
     <string name="startup_stage_unknown">um estágio desconhecido</string>
+    <!-- machine -->
+    <string name="notif_downloading">Baixando</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Parar Tudo</string>
+    <!-- machine -->
+    <string name="notif_exit">Sair</string>
+    <!-- machine -->
+    <string name="notif_pause">Pausar</string>
+    <!-- machine -->
+    <string name="notif_stop">Parar</string>
+    <!-- machine -->
+    <string name="browser_tabs">Guias</string>
+    <!-- machine -->
+    <string name="browser_private">Privado</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Grade</string>
+    <!-- machine -->
+    <string name="browser_close_all">Fechar tudo</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Fechar abas privadas</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Nenhuma guia</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nova guia</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nova guia privada</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Fechar guia</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqueados</string>
 </resources>

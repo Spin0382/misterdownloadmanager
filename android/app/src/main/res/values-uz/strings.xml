@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">tayyor</string>
     <!-- machine -->
     <string name="startup_stage_unknown">nomaʼlum bosqich</string>
+    <!-- machine -->
+    <string name="notif_downloading">Yuklab olinmoqda</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Hammasini toʻxtatish</string>
+    <!-- machine -->
+    <string name="notif_exit">Chiqish</string>
+    <!-- machine -->
+    <string name="notif_pause">Pauza</string>
+    <!-- machine -->
+    <string name="notif_stop">Toʻxtatish</string>
+    <!-- machine -->
+    <string name="browser_tabs">Yorliqlar</string>
+    <!-- machine -->
+    <string name="browser_private">Maxfiy</string>
+    <!-- machine -->
+    <string name="browser_list">Ro‘yxat</string>
+    <!-- machine -->
+    <string name="browser_grid">Jadval</string>
+    <!-- machine -->
+    <string name="browser_close_all">Hammasini yopish</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Maxfiy yorliqlarni yopish</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Yorliqlar yo‘q</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Yangi yorliq</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Yangi maxfiy yorliq</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Yorliqni yopish</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d ta bloklandi</string>
 </resources>

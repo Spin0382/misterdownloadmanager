@@ -48,4 +48,36 @@
     <string name="startup_stage_ready">pripravljeno</string>
     <!-- machine -->
     <string name="startup_stage_unknown">neznana faza</string>
+    <!-- machine -->
+    <string name="notif_downloading">Prenašanje</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Ustavi vse</string>
+    <!-- machine -->
+    <string name="notif_exit">Izhod</string>
+    <!-- machine -->
+    <string name="notif_pause">Začasno ustavi</string>
+    <!-- machine -->
+    <string name="notif_stop">Ustavi</string>
+    <!-- machine -->
+    <string name="browser_tabs">Zavihki</string>
+    <!-- machine -->
+    <string name="browser_private">Zasebno</string>
+    <!-- machine -->
+    <string name="browser_list">Seznam</string>
+    <!-- machine -->
+    <string name="browser_grid">Mreža</string>
+    <!-- machine -->
+    <string name="browser_close_all">Zapri vse</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Zapri zasebne zavihke</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Ni zavihkov</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nov zavihek</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nov zasebni zavihek</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Zapri zavihek</string>
+    <!-- machine -->
+    <string name="browser_blocked">Blokiranih: %1$d</string>
 </resources>

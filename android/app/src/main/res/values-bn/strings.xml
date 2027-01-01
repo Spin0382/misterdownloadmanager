@@ -46,4 +46,33 @@
     <string name="startup_stage_ready">প্রস্তুত</string>
     <!-- machine -->
     <string name="startup_stage_unknown">একটি অজানা ধাপ</string>
+    <!-- machine -->
+    <string name="notif_downloading">ডাউনলোড হচ্ছে</string>
+    <string name="notif_stop_all">সব থামান</string>
+    <string name="notif_exit">প্রস্থান করুন</string>
+    <!-- machine -->
+    <string name="notif_pause">বিরতি দিন</string>
+    <string name="notif_stop">থামান</string>
+    <!-- machine -->
+    <string name="browser_tabs">ট্যাব</string>
+    <!-- machine -->
+    <string name="browser_private">প্রাইভেট</string>
+    <!-- machine -->
+    <string name="browser_list">তালিকা</string>
+    <!-- machine -->
+    <string name="browser_grid">গ্রিড</string>
+    <!-- machine -->
+    <string name="browser_close_all">সব বন্ধ করুন</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">প্রাইভেট ট্যাব বন্ধ করুন</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">কোনো ট্যাব নেই</string>
+    <!-- machine -->
+    <string name="browser_new_tab">নতুন ট্যাব</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">নতুন ব্যক্তিগত ট্যাব</string>
+    <!-- machine -->
+    <string name="browser_close_tab">ট্যাব বন্ধ করুন</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$dটি ব্লক করা হয়েছে</string>
 </resources>

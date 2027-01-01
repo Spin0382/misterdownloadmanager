@@ -45,4 +45,36 @@
     <string name="startup_stage_ready">រួចរាល់</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ដំណាក់កាលមិនស្គាល់</string>
+    <!-- machine -->
+    <string name="notif_downloading">កំពុងទាញយក</string>
+    <!-- machine -->
+    <string name="notif_stop_all">បញ្ឈប់ទាំងអស់</string>
+    <!-- machine -->
+    <string name="notif_exit">ចេញ</string>
+    <!-- machine -->
+    <string name="notif_pause">ផ្អាក</string>
+    <!-- machine -->
+    <string name="notif_stop">បញ្ឈប់</string>
+    <!-- machine -->
+    <string name="browser_tabs">ផ្ទាំង</string>
+    <!-- machine -->
+    <string name="browser_private">ឯកជន</string>
+    <!-- machine -->
+    <string name="browser_list">បញ្ជី</string>
+    <!-- machine -->
+    <string name="browser_grid">ក្រឡាចត្រង្គ</string>
+    <!-- machine -->
+    <string name="browser_close_all">បិទទាំងអស់</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">បិទផ្ទាំងឯកជនទាំងអស់</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">គ្មានផ្ទាំង</string>
+    <!-- machine -->
+    <string name="browser_new_tab">ផ្ទាំងថ្មី</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">ផ្ទាំងឯកជនថ្មី</string>
+    <!-- machine -->
+    <string name="browser_close_tab">បិទផ្ទាំង</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d បានទប់ស្កាត់</string>
 </resources>

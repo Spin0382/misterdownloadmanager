@@ -45,4 +45,36 @@
     <string name="startup_stage_ready">kua rite</string>
     <!-- machine -->
     <string name="startup_stage_unknown">tētahi wāhanga kāore i te mōhiotia</string>
+    <!-- machine -->
+    <string name="notif_downloading">Kei te tikiake</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Kāti katoa</string>
+    <!-- machine -->
+    <string name="notif_exit">Puta</string>
+    <!-- machine -->
+    <string name="notif_pause">Tātari</string>
+    <!-- machine -->
+    <string name="notif_stop">Kati</string>
+    <!-- machine -->
+    <string name="browser_tabs">Ngā Ripa</string>
+    <!-- machine -->
+    <string name="browser_private">Tūmataiti</string>
+    <!-- machine -->
+    <string name="browser_list">Rārangi</string>
+    <!-- machine -->
+    <string name="browser_grid">Mātiti</string>
+    <!-- machine -->
+    <string name="browser_close_all">Katia katoa</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Katia ngā ripa tūmataiti</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Kāore he ripa</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Ripa hōu</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Ripa tūmataiti hōu</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Katia te ripa</string>
+    <!-- machine -->
+    <string name="browser_blocked">Kua aukatia: %1$d</string>
 </resources>

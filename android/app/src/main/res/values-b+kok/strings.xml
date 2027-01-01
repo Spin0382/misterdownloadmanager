@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">तयार आसा</string>
     <!-- machine -->
     <string name="startup_stage_unknown">अज्ञात टप्पो</string>
+    <!-- machine -->
+    <string name="notif_downloading">डाउनलोड जाता</string>
+    <!-- machine -->
+    <string name="notif_stop_all">सगळें थांबयात</string>
+    <!-- machine -->
+    <string name="notif_exit">भायर सरात</string>
+    <!-- machine -->
+    <string name="notif_pause">थंबय</string>
+    <!-- machine -->
+    <string name="notif_stop">थांबयात</string>
+    <!-- machine -->
+    <string name="browser_tabs">टॅब</string>
+    <!-- machine -->
+    <string name="browser_private">खाजगी</string>
+    <!-- machine -->
+    <string name="browser_list">यादी</string>
+    <!-- machine -->
+    <string name="browser_grid">ग्रिड</string>
+    <!-- machine -->
+    <string name="browser_close_all">सगळे बंद करात</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">खाजगी टॅब बंद करात</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">टॅब नात</string>
+    <!-- machine -->
+    <string name="browser_new_tab">नवी टॅब</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">नवी खाजगी टॅब</string>
+    <!-- machine -->
+    <string name="browser_close_tab">टॅब बंद करात</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d ब्लॉक केलें</string>
 </resources>

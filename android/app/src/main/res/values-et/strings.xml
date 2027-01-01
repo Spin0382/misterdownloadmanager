@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">valmis</string>
     <!-- machine -->
     <string name="startup_stage_unknown">tundmatu etapp</string>
+    <!-- machine -->
+    <string name="notif_downloading">Allalaadimine</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Peata kõik</string>
+    <!-- machine -->
+    <string name="notif_exit">Välju</string>
+    <!-- machine -->
+    <string name="notif_pause">Peata</string>
+    <!-- machine -->
+    <string name="notif_stop">Peata</string>
+    <!-- machine -->
+    <string name="browser_tabs">Vahelehed</string>
+    <!-- machine -->
+    <string name="browser_private">Privaatne</string>
+    <!-- machine -->
+    <string name="browser_list">Loend</string>
+    <!-- machine -->
+    <string name="browser_grid">Ruudustik</string>
+    <!-- machine -->
+    <string name="browser_close_all">Sulge kõik</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Sulge privaatsed vahelehed</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Vahelehti pole</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Uus vaheleht</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Uus privaatne vaheleht</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Sulge vaheleht</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d blokeeritud</string>
 </resources>

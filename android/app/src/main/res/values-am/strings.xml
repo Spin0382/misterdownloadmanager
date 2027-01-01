@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">ዝግጁ</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ያልታወቀ ደረጃ</string>
+    <!-- machine -->
+    <string name="notif_downloading">በማውረድ ላይ</string>
+    <!-- machine -->
+    <string name="notif_stop_all">ሁሉንም አቁም</string>
+    <!-- machine -->
+    <string name="notif_exit">ውጣ</string>
+    <!-- machine -->
+    <string name="notif_pause">ያቁሙ</string>
+    <!-- machine -->
+    <string name="notif_stop">አቁም</string>
+    <!-- machine -->
+    <string name="browser_tabs">ትሮች</string>
+    <!-- machine -->
+    <string name="browser_private">የግል</string>
+    <!-- machine -->
+    <string name="browser_list">ዝርዝር</string>
+    <!-- machine -->
+    <string name="browser_grid">ፍርግርግ</string>
+    <!-- machine -->
+    <string name="browser_close_all">ሁሉንም ይዝጉ</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">የግል ትሮችን ዝጋ</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">ምንም ትሮች የሉም</string>
+    <!-- machine -->
+    <string name="browser_new_tab">አዲስ ትር</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">አዲስ የግል ትር</string>
+    <!-- machine -->
+    <string name="browser_close_tab">ትሩን ይዝጉ</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d ታግደዋል</string>
 </resources>

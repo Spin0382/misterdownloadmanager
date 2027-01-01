@@ -47,4 +47,36 @@
     <string name="startup_stage_ready">gatavs</string>
     <!-- machine -->
     <string name="startup_stage_unknown">nezināms posms</string>
+    <!-- machine -->
+    <string name="notif_downloading">Lejupielādē</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Apturēt visu</string>
+    <!-- machine -->
+    <string name="notif_exit">Iziet</string>
+    <!-- machine -->
+    <string name="notif_pause">Pauzēt</string>
+    <!-- machine -->
+    <string name="notif_stop">Apturēt</string>
+    <!-- machine -->
+    <string name="browser_tabs">Cilnes</string>
+    <!-- machine -->
+    <string name="browser_private">Privāts</string>
+    <!-- machine -->
+    <string name="browser_list">Saraksts</string>
+    <!-- machine -->
+    <string name="browser_grid">Režģis</string>
+    <!-- machine -->
+    <string name="browser_close_all">Aizvērt visu</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Aizvērt privātās cilnes</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Nav cilņu</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Jauna cilne</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Jauna privātā cilne</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Aizvērt cilni</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloķēti</string>
 </resources>

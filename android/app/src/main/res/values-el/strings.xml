@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">έτοιμο</string>
     <!-- machine -->
     <string name="startup_stage_unknown">άγνωστο στάδιο</string>
+    <!-- machine -->
+    <string name="notif_downloading">Λήψη</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Διακοπή όλων</string>
+    <!-- machine -->
+    <string name="notif_exit">Έξοδος</string>
+    <!-- machine -->
+    <string name="notif_pause">Παύση</string>
+    <!-- machine -->
+    <string name="notif_stop">Διακοπή</string>
+    <!-- machine -->
+    <string name="browser_tabs">Καρτέλες</string>
+    <!-- machine -->
+    <string name="browser_private">Ιδιωτικές</string>
+    <!-- machine -->
+    <string name="browser_list">Λίστα</string>
+    <!-- machine -->
+    <string name="browser_grid">Πλέγμα</string>
+    <!-- machine -->
+    <string name="browser_close_all">Κλείσιμο όλων</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Κλείσιμο ιδιωτικών καρτελών</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Δεν υπάρχουν καρτέλες</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Νέα καρτέλα</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Νέα ιδιωτική καρτέλα</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Κλείσιμο καρτέλας</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d αποκλεισμένα</string>
 </resources>
