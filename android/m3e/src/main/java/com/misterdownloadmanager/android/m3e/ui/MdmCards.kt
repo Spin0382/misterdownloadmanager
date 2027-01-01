@@ -622,7 +622,7 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.Home ->
             listOf(
                 glow(
-                    MaterialShapes.Cookie12Sided, x = 1.02f, y = 0.16f, sizeDp = 280f,
+                    MaterialShapes.Cookie12Sided, x = 1.02f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = 18f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.6f,
                 ),
@@ -645,7 +645,7 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.Downloads ->
             listOf(
                 glow(
-                    MaterialShapes.Clover8Leaf, x = 0.02f, y = 0.20f, sizeDp = 280f,
+                    MaterialShapes.Clover8Leaf, x = 0.02f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = -18f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.5f,
                 ),
@@ -668,12 +668,12 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.Empty ->
             listOf(
                 glow(
-                    MaterialShapes.Cookie12Sided, x = 0.02f, y = 0.22f, sizeDp = 300f,
+                    MaterialShapes.Cookie12Sided, x = 0.02f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = -12f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.5f,
                 ),
                 glow(
-                    MaterialShapes.Clover8Leaf, x = 1.04f, y = 0.10f, sizeDp = 260f,
+                    MaterialShapes.Clover8Leaf, x = 1.04f, y = 0.25f, sizeDp = 260f,
                     center = BackdropTone.High, edge = BackdropTone.Low,
                     rotation = 24f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.8f,
                 ),
@@ -696,12 +696,12 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.Queues ->
             listOf(
                 glow(
-                    MaterialShapes.Cookie9Sided, x = -0.04f, y = 0.14f, sizeDp = 280f,
+                    MaterialShapes.Cookie9Sided, x = -0.04f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = 10f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.2f,
                 ),
                 glow(
-                    MaterialShapes.Clover8Leaf, x = 1.05f, y = 0.26f, sizeDp = 260f,
+                    MaterialShapes.Clover8Leaf, x = 1.05f, y = 0.25f, sizeDp = 260f,
                     center = BackdropTone.High, edge = BackdropTone.Low,
                     rotation = -24f, spinSeconds = -210f, driftDp = 10f, driftSeconds = 84f, phase = 1.4f,
                 ),
@@ -719,7 +719,7 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.QueuePage ->
             listOf(
                 glow(
-                    MaterialShapes.Clover8Leaf, x = 1.06f, y = 0.14f, sizeDp = 280f,
+                    MaterialShapes.Clover8Leaf, x = 1.06f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = 20f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.8f,
                 ),
@@ -742,7 +742,7 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.Settings ->
             listOf(
                 glow(
-                    MaterialShapes.Cookie12Sided, x = -0.06f, y = 0.16f, sizeDp = 280f,
+                    MaterialShapes.Cookie12Sided, x = -0.06f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = -16f, spinSeconds = 280f, driftDp = 8f, driftSeconds = 70f, phase = 0.3f,
                 ),
@@ -765,7 +765,7 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
         MdmBackdropVariant.SettingsSection ->
             listOf(
                 glow(
-                    MaterialShapes.Cookie9Sided, x = 1.06f, y = 0.14f, sizeDp = 280f,
+                    MaterialShapes.Cookie9Sided, x = 1.06f, y = 0.26f, sizeDp = 280f,
                     center = BackdropTone.Container, edge = BackdropTone.Low,
                     rotation = 14f, spinSeconds = 210f, driftDp = 8f, driftSeconds = 70f, phase = 0.9f,
                 ),
