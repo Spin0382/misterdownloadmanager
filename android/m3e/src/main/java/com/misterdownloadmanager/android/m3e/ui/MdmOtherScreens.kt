@@ -379,8 +379,10 @@ fun MdmQueuesScreen(
                     modifier =
                         Modifier.fillMaxSize()
                             .mdmShapeBackdrop(
-                                if (queues.isEmpty()) MdmBackdropVariant.Empty
-                                else MdmBackdropVariant.Queues
+                                variant =
+                                    if (queues.isEmpty()) MdmBackdropVariant.Empty
+                                    else MdmBackdropVariant.Queues,
+                                topInset = inner.calculateTopPadding(),
                             )
                             .padding(inner)
                 ) {
@@ -817,7 +819,7 @@ private fun QueuePage(
         Box(
             modifier =
                 Modifier.fillMaxSize()
-                    .mdmShapeBackdrop(MdmBackdropVariant.QueuePage)
+                    .mdmShapeBackdrop(MdmBackdropVariant.QueuePage, topInset = inner.calculateTopPadding())
                     .padding(inner)
         ) {
             Column(

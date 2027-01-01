@@ -816,7 +816,7 @@ fun MdmSettingsScreen(
                 Box(
                     modifier =
                         Modifier.fillMaxSize()
-                            .mdmShapeBackdrop(MdmBackdropVariant.Settings)
+                            .mdmShapeBackdrop(MdmBackdropVariant.Settings, topInset = inner.calculateTopPadding())
                             .padding(inner)
                 ) {
                     Column(
@@ -1010,7 +1010,10 @@ fun MdmSettingsScreen(
                 Box(
                     modifier =
                         Modifier.fillMaxSize()
-                            .mdmShapeBackdrop(MdmBackdropVariant.SettingsSection)
+                            .mdmShapeBackdrop(
+                                MdmBackdropVariant.SettingsSection,
+                                topInset = inner.calculateTopPadding(),
+                            )
                             .padding(inner)
                 ) {
                     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { containerCoords[path] = it }) {

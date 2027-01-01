@@ -119,7 +119,7 @@ fun MdmHomeScreen(
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .mdmShapeBackdrop(MdmBackdropVariant.Home)
+                    .mdmShapeBackdrop(MdmBackdropVariant.Home, topInset = inner.calculateTopPadding())
                     .padding(inner)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)

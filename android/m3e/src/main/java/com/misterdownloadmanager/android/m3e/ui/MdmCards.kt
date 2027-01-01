@@ -56,14 +56,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toPath
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -80,7 +82,6 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -95,6 +96,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -409,30 +411,40 @@ enum class MdmBackdropVariant {
  * animations off, so nothing recomposes or allocates per frame and screens add no raw colors.
  *
  * Apply [mdmShapeBackdrop] before padding or scrolling on the root container (or wrap it with
- * [MdmShapeBackdrop]) so the shapes stay pinned to the window; keep dialogs and bottom sheets on
- * their own surfaces.
+ * [MdmShapeBackdrop]) so the shapes stay pinned to the window; pass the header height as
+ * [topInset] so the top shapes stay below the top bar. Keep dialogs and bottom sheets on their own
+ * surfaces.
  */
 @Composable
 fun MdmShapeBackdrop(
     modifier: Modifier = Modifier,
     variant: MdmBackdropVariant = MdmBackdropVariant.Home,
+    topInset: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier.mdmShapeBackdrop(variant), content = content)
+    Box(modifier = modifier.mdmShapeBackdrop(variant, topInset), content = content)
 }
 
 /**
  * Draws the [variant]'s [MdmShapeBackdrop] layers behind this modifier's content. Apply it before
  * padding or scrolling so the shapes stay pinned to the window instead of scrolling with content.
+ * Pass the header height (for example `inner.calculateTopPadding()` from `MdmShell`) as [topInset]
+ * so the top shapes stay below the top bar on every screen height; leave it at 0dp on a full-screen
+ * surface without a top bar, where shapes may bleed off the top edge.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Modifier.mdmShapeBackdrop(variant: MdmBackdropVariant = MdmBackdropVariant.Home): Modifier {
+fun Modifier.mdmShapeBackdrop(
+    variant: MdmBackdropVariant = MdmBackdropVariant.Home,
+    topInset: Dp = 0.dp,
+): Modifier {
     val colors = MaterialTheme.colorScheme
     val layers = remember(variant) { backdropLayers(variant) }
-    val unitPaths = layers.map { layer -> layer.shapes.map { it.toPath() } }
+    val paths = layers.map { layer -> layer.shapes.map { it.toPath() } }
+    // toPath() is composable: keep the list identity stable so drawWithCache is not rebuilt on recomposition.
+    val unitPaths = remember(variant) { paths }
     val morphs =
-        remember(variant, layers) {
+        remember(layers) {
             layers.map { layer ->
                 if (layer.shapes.size > 1) {
                     Array(layer.shapes.size) { index ->
@@ -450,10 +462,12 @@ fun Modifier.mdmShapeBackdrop(variant: MdmBackdropVariant = MdmBackdropVariant.H
         if (w <= 0f || h <= 0f) {
             onDrawBehind {}
         } else {
+            val topInsetPx = topInset.toPx()
             val shapes =
                 Array(layers.size) { index ->
                     val layer = layers[index]
                     val sizePx = layer.sizeDp.dp.toPx()
+                    val driftPx = layer.driftDp.dp.toPx()
                     val layerMorphs = morphs[index]
                     val path = Path()
                     if (layerMorphs == null) {
@@ -466,27 +480,32 @@ fun Modifier.mdmShapeBackdrop(variant: MdmBackdropVariant = MdmBackdropVariant.H
                     val center = layer.center.color(colors)
                     val edge = layer.edge.color(colors)
                     val brush: Brush =
-                        if (layer.center == layer.edge) {
-                            SolidColor(center)
-                        } else {
-                            Brush.radialGradient(
-                                colors = listOf(center, edge),
-                                center = Offset.Zero,
-                                radius = sizePx * 0.55f,
+                        Brush.radialGradient(
+                            colors = listOf(center, edge),
+                            center = Offset.Zero,
+                            radius = sizePx * 0.55f,
+                        )
+                    val centerY =
+                        if (topInsetPx > 0f) {
+                            maxOf(
+                                layer.y * h,
+                                topInsetPx + sizePx * 0.5f + driftPx + MdmBackdropHeaderGap.toPx(),
                             )
+                        } else {
+                            layer.y * h
                         }
                     BackdropShape(
                         path = path,
                         morphs = layerMorphs,
                         brush = brush,
                         x = layer.x * w,
-                        y = layer.y * h,
+                        y = centerY,
                         sizePx = sizePx,
                         matrix = Matrix(),
                         cubic = MutableCubic(),
                         rotation = layer.rotation,
                         spin = if (layer.spinSeconds != 0f) 360f / layer.spinSeconds else 0f,
-                        driftPx = layer.driftDp.dp.toPx(),
+                        driftPx = driftPx,
                         driftRate = if (layer.driftSeconds != 0f) (2.0 * PI / layer.driftSeconds).toFloat() else 0f,
                         phase = layer.phase,
                         morphCycleSeconds =
@@ -548,7 +567,9 @@ private class BackdropShape(
     val driftRate: Float,
     val phase: Float,
     val morphCycleSeconds: Float,
-)
+) {
+    var builtSeconds = Float.NaN
+}
 
 /** A soft glow layer: [center] to [edge] radial tones, turning and drifting slowly. */
 private fun glow(
@@ -557,7 +578,7 @@ private fun glow(
     y: Float,
     sizeDp: Float,
     center: BackdropTone,
-    edge: BackdropTone = center,
+    edge: BackdropTone,
     rotation: Float = 0f,
     spinSeconds: Float = 0f,
     driftDp: Float = 0f,
@@ -611,6 +632,12 @@ private const val MdmBackdropClockSeconds = 840f
 
 private const val MdmBackdropMorphStepMillis = 14_000
 
+/** Space kept between the top bar and the topmost shape when a `topInset` is given. */
+private val MdmBackdropHeaderGap = 12.dp
+
+/** The backdrop advances at ~25fps: its slow drift and spin read the same and idle frames stay free. */
+private const val MdmBackdropStepNanos = 40_000_000L
+
 /**
  * Positions are fractions of the window (x from the start edge, mirrored in RTL), so the shapes
  * live in the window rather than in the 560dp content column. Spin, drift and morph periods divide
@@ -636,11 +663,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     x = 1.00f, y = 0.96f, sizeDp = 340f,
                     rotation = 8f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.3f,
                 ),
-                glow(
-                    MaterialShapes.Cookie9Sided, x = -0.03f, y = 0.87f, sizeDp = 84f,
-                    center = BackdropTone.Secondary,
-                    rotation = 15f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 2.1f,
-                ),
             )
         MdmBackdropVariant.Downloads ->
             listOf(
@@ -658,11 +680,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     listOf(MaterialShapes.SoftBurst, MaterialShapes.Clover4Leaf, MaterialShapes.Cookie9Sided),
                     x = -0.02f, y = 0.96f, sizeDp = 330f,
                     rotation = -14f, spinSeconds = -280f, driftDp = 6f, driftSeconds = 105f, phase = 1.1f,
-                ),
-                glow(
-                    MaterialShapes.Sunny, x = 1.03f, y = 0.50f, sizeDp = 88f,
-                    center = BackdropTone.Secondary,
-                    rotation = 12f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 84f, phase = 0.9f,
                 ),
             )
         MdmBackdropVariant.Empty ->
@@ -687,11 +704,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     center = BackdropTone.High, edge = BackdropTone.Low,
                     rotation = -18f, spinSeconds = 210f, driftDp = 10f, driftSeconds = 84f, phase = 2.6f,
                 ),
-                glow(
-                    MaterialShapes.Sunny, x = -0.02f, y = 0.52f, sizeDp = 88f,
-                    center = BackdropTone.Secondary,
-                    rotation = 10f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 1.2f,
-                ),
             )
         MdmBackdropVariant.Queues ->
             listOf(
@@ -709,11 +721,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     listOf(MaterialShapes.Clover4Leaf, MaterialShapes.Cookie12Sided, MaterialShapes.Cookie9Sided),
                     x = 1.00f, y = 0.96f, sizeDp = 320f,
                     rotation = -8f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.7f,
-                ),
-                glow(
-                    MaterialShapes.Cookie6Sided, x = -0.02f, y = 0.75f, sizeDp = 84f,
-                    center = BackdropTone.Secondary,
-                    rotation = 18f, spinSeconds = -140f, driftDp = 6f, driftSeconds = 70f, phase = 1.9f,
                 ),
             )
         MdmBackdropVariant.QueuePage ->
@@ -733,11 +740,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     x = 0.98f, y = 0.98f, sizeDp = 300f,
                     rotation = 12f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.2f,
                 ),
-                glow(
-                    MaterialShapes.Cookie9Sided, x = -0.03f, y = 0.16f, sizeDp = 80f,
-                    center = BackdropTone.Secondary,
-                    rotation = -10f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 84f, phase = 1.5f,
-                ),
             )
         MdmBackdropVariant.Settings ->
             listOf(
@@ -755,11 +757,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     listOf(MaterialShapes.Cookie9Sided, MaterialShapes.SoftBurst, MaterialShapes.Clover4Leaf),
                     x = 1.00f, y = 0.98f, sizeDp = 320f,
                     rotation = -10f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.6f,
-                ),
-                glow(
-                    MaterialShapes.Cookie6Sided, x = -0.03f, y = 0.86f, sizeDp = 84f,
-                    center = BackdropTone.Secondary,
-                    rotation = 16f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.2f,
                 ),
             )
         MdmBackdropVariant.SettingsSection ->
@@ -779,11 +776,6 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     x = -0.02f, y = 0.97f, sizeDp = 320f,
                     rotation = 10f, spinSeconds = -280f, driftDp = 6f, driftSeconds = 105f, phase = 1.0f,
                 ),
-                glow(
-                    MaterialShapes.Sunny, x = 1.03f, y = 0.72f, sizeDp = 80f,
-                    center = BackdropTone.Secondary,
-                    rotation = 14f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.0f,
-                ),
             )
         MdmBackdropVariant.Welcome ->
             listOf(
@@ -802,45 +794,55 @@ private fun backdropLayers(variant: MdmBackdropVariant): List<BackdropLayer> =
                     x = -0.04f, y = 1.03f, sizeDp = 280f,
                     rotation = 6f, spinSeconds = 280f, driftDp = 6f, driftSeconds = 105f, phase = 0.3f,
                 ),
-                glow(
-                    MaterialShapes.Sunny, x = 1.03f, y = 0.36f, sizeDp = 84f,
-                    center = BackdropTone.Secondary,
-                    rotation = 14f, spinSeconds = 140f, driftDp = 6f, driftSeconds = 70f, phase = 2.0f,
-                ),
             )
     }
+
+private fun animatorsEnabled(): Boolean =
+    runCatching { ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
+
+private class BackdropTicker(private val clock: MutableFloatState) {
+    private var lastFrame = 0L
+    private var lastStep = 0L
+    private var elapsed = 0L
+
+    fun onFrame(now: Long) {
+        if (lastFrame != 0L) {
+            val delta = now - lastFrame
+            if (animatorsEnabled()) elapsed += delta.coerceAtMost(MdmBackdropStepNanos * 2)
+            if (now - lastStep >= MdmBackdropStepNanos) {
+                lastStep = now
+                val seconds = (elapsed / 1_000_000_000f) % MdmBackdropClockSeconds
+                if (clock.floatValue != seconds) clock.floatValue = seconds
+            }
+        } else {
+            lastStep = now
+        }
+        lastFrame = now
+    }
+}
 
 @Composable
 private fun rememberBackdropClock(): () -> Float {
     val inspection = LocalInspectionMode.current
-    val animate =
-        remember(inspection) {
-            !inspection && runCatching { ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
+    if (inspection) return remember { { 0f } }
+    val enabled = remember { animatorsEnabled() }
+    if (!enabled) return remember { { 0f } }
+    val clock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val ticker = BackdropTicker(clock)
+        val onFrame = ticker::onFrame
+        while (true) {
+            withFrameNanos(onFrame)
         }
-    if (!animate) return remember { { 0f } }
-    val transition = rememberInfiniteTransition(label = "backdropClock")
-    val clock =
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = MdmBackdropClockSeconds,
-            animationSpec =
-                infiniteRepeatable(
-                    animation =
-                        tween(
-                            durationMillis = (MdmBackdropClockSeconds * 1000f).toInt(),
-                            easing = LinearEasing,
-                        ),
-                    repeatMode = RepeatMode.Restart,
-                ),
-            label = "backdropSeconds",
-        )
-    return remember(clock) { { clock.value } }
+    }
+    return remember(clock) { { clock.floatValue } }
 }
 
 private fun DrawScope.drawBackdropShapes(shapes: Array<BackdropShape>, seconds: Float) {
     shapes.forEach { item ->
         val morphs = item.morphs
-        if (morphs != null) {
+        if (morphs != null && item.builtSeconds != seconds) {
+            item.builtSeconds = seconds
             val count = morphs.size
             val cycle = seconds / item.morphCycleSeconds
             val cyclePhase = cycle - floor(cycle)
