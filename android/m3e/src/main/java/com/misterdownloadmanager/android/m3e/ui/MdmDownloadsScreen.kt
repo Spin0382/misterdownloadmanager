@@ -169,6 +169,7 @@ fun MdmDownloadsScreen(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf("added") }
     var sortOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
     var selecting by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var deleteAsk by remember { mutableStateOf<List<MdmDownload>?>(null) }
@@ -238,8 +239,6 @@ fun MdmDownloadsScreen(
         onAddLink = if (items.isEmpty() || selecting) null else onAddLink,
         onAddClipboard = if (items.isEmpty() || selecting) null else onAddClipboard,
         onImportFile = if (items.isEmpty() || selecting) null else onImportFile,
-        onBatch = if (items.isEmpty() || selecting) null else onBatchDownload,
-        onLinkGrabber = if (items.isEmpty() || selecting) null else onLinkGrabber,
         onAddTorrent = if (items.isEmpty() || selecting) null else onAddTorrent,
         back = if (selecting) { { picked = emptySet(); selecting = false } } else null,
         screenTitle =
@@ -252,6 +251,11 @@ fun MdmDownloadsScreen(
         topBarAction =
             if (!selecting && items.isNotEmpty()) {
                 {
+                    val batchAction = onBatchDownload
+                    val grabberAction = onLinkGrabber
+                    val moreCount =
+                        (if (batchAction != null) 1 else 0) +
+                            (if (grabberAction != null) 1 else 0)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -319,6 +323,67 @@ fun MdmDownloadsScreen(
                                             },
                                             shape = MenuDefaults.itemShape(i, MdmSortOptions.size).shape,
                                         )
+                                    }
+                                }
+                            }
+                        }
+                        if (moreCount > 0) {
+                            Box {
+                                Surface(
+                                    onClick = { moreOpen = true },
+                                    modifier = Modifier.size(48.dp),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ) {
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painterResource(R.drawable.glyph_more),
+                                            contentDescription = tr("More options"),
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    }
+                                }
+                                DropdownMenuPopup(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                                    DropdownMenuGroup(
+                                        shapes =
+                                            MenuDefaults.groupShape(0, 1).copy(
+                                                shape = RoundedCornerShape(16.dp),
+                                                inactiveShape = RoundedCornerShape(16.dp),
+                                            )
+                                    ) {
+                                        if (batchAction != null) {
+                                            DropdownMenuItem(
+                                                onClick = { moreOpen = false; batchAction() },
+                                                text = { Text(tr("Batch download")) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        painterResource(R.drawable.glyph_download),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                },
+                                                shape = MenuDefaults.itemShape(0, moreCount).shape,
+                                            )
+                                        }
+                                        if (grabberAction != null) {
+                                            DropdownMenuItem(
+                                                onClick = { moreOpen = false; grabberAction() },
+                                                text = { Text(tr("Link grabber")) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        painterResource(R.drawable.glyph_globe),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                },
+                                                shape =
+                                                    MenuDefaults.itemShape(
+                                                        if (batchAction != null) 1 else 0,
+                                                        moreCount,
+                                                    ).shape,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -428,23 +493,18 @@ fun MdmDownloadsScreen(
                                     },
                                     shapes =
                                         FilterChipDefaults.shapes(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = CircleShape,
                                             selectedShape = CircleShape,
-                                            pressedShape = RoundedCornerShape(14.dp),
+                                            pressedShape = CircleShape,
                                         ),
                                     colors =
                                         FilterChipDefaults.filterChipColors(
-                                            containerColor = colors.surface,
+                                            containerColor = colors.surfaceContainer,
                                             labelColor = colors.onSurfaceVariant,
-                                            iconColor = colors.onSurfaceVariant,
-                                            selectedContainerColor = colors.secondaryContainer,
-                                            selectedLabelColor = colors.onSecondaryContainer,
-                                            selectedLeadingIconColor = colors.onSecondaryContainer,
-                                            selectedTrailingIconColor = colors.onSecondaryContainer,
+                                            selectedContainerColor = colors.primary,
+                                            selectedLabelColor = colors.onPrimary,
                                         ),
-                                    border =
-                                        if (key == selectedFilter) null
-                                        else BorderStroke(1.dp, colors.outlineVariant),
+                                    border = null,
                                 )
                             }
                         }
@@ -634,9 +694,6 @@ private fun DeleteDownloadsDialog(
     val colors = MaterialTheme.colorScheme
     val n = items.size
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val keepSummary =
-        if (items.all { it.status == MdmDownloadStatus.Done }) tr("The file stays in its folder")
-        else tr("Finished files stay; unfinished parts are deleted")
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -686,54 +743,44 @@ private fun DeleteDownloadsDialog(
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val options =
                 listOf(
-                    Triple(false, tr("Remove from the list only"), keepSummary),
-                    Triple(true, tr("Delete the file too"), tr("It is deleted from this phone")),
-                ).forEach { (value, label, supporting) ->
-                    val chosen = files == value
-                    Surface(
-                        onClick = { files = value },
-                        modifier =
-                            Modifier.fillMaxWidth().semantics {
-                                role = Role.RadioButton
-                                selected = chosen
-                            },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (chosen) colors.secondaryContainer else colors.surfaceContainerHigh,
-                        contentColor = if (chosen) colors.onSecondaryContainer else colors.onSurface,
-                        border = if (chosen) BorderStroke(1.dp, colors.primary) else null,
+                    false to tr("Remove from the list only"),
+                    true to tr("Delete the file too"),
+                )
+            MdmGroupedColumn(count = options.size) { index, shape ->
+                val (value, label) = options[index]
+                val chosen = files == value
+                Surface(
+                    onClick = { files = value },
+                    modifier =
+                        Modifier.fillMaxWidth().semantics {
+                            role = Role.RadioButton
+                            selected = chosen
+                        },
+                    shape = shape,
+                    color = if (chosen) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    border = if (chosen) BorderStroke(1.dp, colors.primary) else null,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
+                        Icon(
+                            painterResource(if (value) R.drawable.glyph_trash else R.drawable.glyph_close),
+                            contentDescription = null,
+                            tint = if (value) colors.error else colors.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (chosen) {
                             Icon(
-                                painterResource(if (value) R.drawable.glyph_trash else R.drawable.glyph_close),
+                                painterResource(R.drawable.glyph_check),
                                 contentDescription = null,
-                                tint = if (value) colors.error else colors.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
+                                tint = colors.primary,
+                                modifier = Modifier.size(18.dp),
                             )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    supporting,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                )
-                            }
-                            if (chosen) {
-                                Icon(
-                                    painterResource(R.drawable.glyph_check),
-                                    contentDescription = null,
-                                    tint = colors.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
                         }
                     }
                 }
@@ -1136,12 +1183,7 @@ private fun DownloadRow(
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "downloadPress",
         )
-    val contentPadding =
-        if (failed) {
-            PaddingValues(start = 12.dp, top = 8.dp, bottom = 4.dp, end = 8.dp)
-        } else {
-            PaddingValues(start = 12.dp, top = 8.dp, bottom = 6.dp, end = 8.dp)
-        }
+    val contentPadding = PaddingValues(start = 8.dp, top = 2.dp, bottom = 12.dp, end = 4.dp)
     Surface(
         modifier =
             Modifier.fillMaxWidth()
@@ -1164,24 +1206,29 @@ private fun DownloadRow(
         Column(modifier = Modifier.fillMaxWidth().padding(contentPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                MdmMorphBox(
-                    shape = badgeShape,
-                    color = tileColor,
-                    modifier = Modifier.size(40.dp),
+                Box(
+                    modifier = Modifier.size(48.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painterResource(icon),
-                        contentDescription = null,
-                        tint = tileContent,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    MdmMorphBox(
+                        shape = badgeShape,
+                        color = tileColor,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            painterResource(icon),
+                            contentDescription = null,
+                            tint = tileContent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 2.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1364,12 +1411,13 @@ private fun DownloadMoreMenu(
         if (showButton) {
             IconButton(
                 onClick = { onMenuOpenChange(true) },
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
                     painterResource(R.drawable.glyph_more),
                     contentDescription = tr("More actions for {name}").replace("{name}", item.name),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
