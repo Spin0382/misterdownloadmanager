@@ -32,6 +32,18 @@
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- "Open folder" (Platform.kt): the apps that open a folder, and ZArchiver even when its
+             filter lists no folder type. Android 11 and later hide other apps without this. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/directory" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="resource/folder" />
+        </intent>
+        <package android:name="ru.zdevs.zarchiver" />
+        <package android:name="ru.zdevs.zarchiver.pro" />
     </queries>
 
     <!-- The network security config (res/xml/network_security_config.xml) lets the phone's

@@ -699,11 +699,24 @@ fun MdmSettingsScreen(
     val context = LocalContext.current
     var pendingImport by remember { mutableStateOf<String?>(null) }
     val exportSettings =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-            if (uri != null && settings != null) {
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null && settings != null) {
                 runCatching {
-                    context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-                        it.write(settings.toString(2))
+                    val resolver = context.contentResolver
+                    val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                        tree,
+                        android.provider.DocumentsContract.getTreeDocumentId(tree),
+                    )
+                    val doc = android.provider.DocumentsContract.createDocument(
+                        resolver,
+                        parent,
+                        "application/json",
+                        "mdm-settings.json",
+                    )
+                    if (doc != null) {
+                        resolver.openOutputStream(doc, "w")?.bufferedWriter()?.use {
+                            it.write(settings.toString(2))
+                        }
                     }
                 }
             }
@@ -1065,7 +1078,7 @@ fun MdmSettingsScreen(
                                         SettingsHero(MdmSettingsSection.Transfer)
                                         MdmGroupedColumn(count = 4) { index, shape ->
                                             when (index) {
-                                                0 -> SettingCard(onClick = { exportSettings.launch("mdm-settings.json") }, shape = shape, rowKey = "export_settings", scope = pageScope) {
+                                                0 -> SettingCard(onClick = { exportSettings.launch(null) }, shape = shape, rowKey = "export_settings", scope = pageScope) {
                                                     SettingBadge(icon = R.drawable.glyph_share, size = 36.dp)
                                                     Text(tr("Export settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                                 }

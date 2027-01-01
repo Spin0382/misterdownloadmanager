@@ -15338,17 +15338,7 @@ impl App {
                 }
             }
             Cmd::StopAll => self.stop_all(),
-            Cmd::ResumeAll => {
-                let ids: Vec<u64> = self
-                    .items
-                    .iter()
-                    .filter(|i| i.live.is_none() && i.status != Status::Complete && i.can_start())
-                    .map(|i| i.id)
-                    .collect();
-                for id in ids {
-                    self.run(Cmd::Resume, Some(id), ctx);
-                }
-            }
+            Cmd::ResumeAll => self.resume_all_from_notice(),
             Cmd::DeleteCompleted => self.delete_completed(),
             Cmd::DeleteMissing => self.delete_missing(ctx),
             Cmd::StartQueue(q) => self.start_queue(q),

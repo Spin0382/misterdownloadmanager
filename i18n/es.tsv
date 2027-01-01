@@ -15006,3 +15006,8 @@ unit	{n} Mbit/s	{n} Mbit/s
 	{n} of {m} picked	{n} de {m} seleccionados
 	{size} each	{size} cada una
 	When a limit is reached	Cuando se alcance un límite
+	Inactive	Inactivo
+	Start all	Iniciar todo
+	Stop all	Detener todo
+	Stop download	Parar
+	Open folder with	Abrir carpeta con

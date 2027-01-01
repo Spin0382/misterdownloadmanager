@@ -165,7 +165,7 @@ mod background {
                     return;
                 }
             }
-            if busy || super::notices::resumes_waiting() {
+            if busy || super::notices::resumes_waiting() || super::notices::starts_waiting() {
                 super::take_stops(&mut app);
                 let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| {
                     for cmd in std::mem::take(&mut quiet) {
@@ -1898,6 +1898,11 @@ fn take_stops(app: &mut crate::app::App) {
     for id in notices::take_resumes() {
         tracing::info!("the notification's Resume for download {id}");
         app.resume_from_notice(id);
+    }
+    // The persistent notification's Start All.
+    if notices::take_start_all() {
+        tracing::info!("the notification's Start All");
+        app.resume_all_from_notice();
     }
 }
 

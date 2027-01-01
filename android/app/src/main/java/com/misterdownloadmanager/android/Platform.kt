@@ -10,6 +10,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -221,6 +223,11 @@ object Platform {
         "err:${e.message ?: e.javaClass.simpleName}"
     }
 
+    /** The persistent notification's Exit: closes the app's screen (downloads, if any, go on). */
+    fun exitFromNotice() {
+        activity.get()?.let { act -> act.runOnUiThread { act.finishAndRemoveTask() } }
+    }
+
     private fun keychain(op: String, service: String, account: String, secret: String?): String {
         val secrets = Secrets(app)
         return when (op) {
@@ -336,8 +343,9 @@ object Locks {
 /**
  * A page, a file or a folder handed to the app Android picks for it (`Platform.call("open")`):
  * `url` a web page, `view` a file by the app set for its type, `chooser` a file with the
- * system's choice of apps (Open with), `folder` the system's Downloads (Android has no folder
- * view to give a file to). Files go as content: addresses (the manifest's FileProvider).
+ * system's choice of apps (Open with), `folder` a folder with the system's Files or a file
+ * manager (ZArchiver and others), else Android's Downloads. Files go as content: addresses
+ * (the manifest's FileProvider).
  */
 object Opener {
     /** The intent that views the file at `path` with the app set for its type (its content: address). */
@@ -361,8 +369,9 @@ object Opener {
             "url" -> Uri.parse(target).takeIf { it.scheme == "http" || it.scheme == "https" }
                 ?.let { Intent(Intent.ACTION_VIEW, it).addCategory(Intent.CATEGORY_BROWSABLE) }
                 ?: throw IllegalArgumentException("not a web page")
-            // The download's own folder in Files (M15), else Android's Downloads.
-            "folder" -> folderIntent(target) ?: Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            // The download's own folder: the system's Files or a file manager (ZArchiver and
+            // others), else Android's Downloads.
+            "folder" -> folderIntent(context, target) ?: Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
             // Settings → Notifications: Android's own settings of the app's notifications.
             // Android's "Open by default" for MDM (its links: web pages, magnets), M13.
             "open-by-default" -> if (Build.VERSION.SDK_INT >= 31) {
@@ -394,27 +403,91 @@ object Opener {
             context.startActivity(intent)
         } catch (e: Exception) {
             if (e !is ActivityNotFoundException && e !is SecurityException) throw e
-            if (kind == "folder" && intent.action == Intent.ACTION_VIEW) {
+            if (kind == "folder") {
                 val downloads = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
                 if (context !is Activity) downloads.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(downloads)
-                return
+                try {
+                    context.startActivity(downloads)
+                    return
+                } catch (_: Exception) {
+                    // Fall through to the error below.
+                }
             }
             throw IllegalStateException("no app on this phone opens it")
         }
     }
 
-    /** A folder on the phone's own storage as Files opens it (its documents provider's address). */
+    /**
+     * A folder on the phone's own storage offered to every app that opens folders: the system's
+     * Files (its documents provider's directory address) and file managers such as ZArchiver,
+     * which often answer `resource/folder` instead. Several apps: Android's chooser, with the
+     * other apps as explicit choices so one whose filter doesn't list the type still appears.
+     */
     @Suppress("DEPRECATION")
-    private fun folderIntent(path: String): Intent? {
+    private fun folderIntent(context: Context, path: String): Intent? {
         val root = android.os.Environment.getExternalStorageDirectory().path
         if (path.isEmpty() || !path.startsWith(root)) return null
         val inside = path.removePrefix(root).trim('/')
         val uri = android.provider.DocumentsContract.buildDocumentUri(
-            "com.android.externalstorage.documents", "primary:$inside",
+            "com.android.externalstorage.documents", if (inside.isEmpty()) "primary:" else "primary:$inside",
         )
-        return Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+        val dirType = android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+        val folderType = "resource/folder"
+        val pm = context.packageManager
+        fun viewFor(type: String): Intent {
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, type)
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.setClipData(ClipData.newRawUri("", uri))
+            return intent
+        }
+        fun explicitFor(pkg: String, name: String, type: String): Intent {
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setClassName(pkg, name)
+                .setDataAndType(uri, type)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.setClipData(ClipData.newRawUri("", uri))
+            return intent
+        }
+        fun handlers(type: String): List<ResolveInfo> =
+            pm.queryIntentActivities(viewFor(type), PackageManager.MATCH_DEFAULT_ONLY)
+        fun component(r: ResolveInfo): String? = r.activityInfo?.let { "${it.packageName}/${it.name}" }
+        fun chooser(target: Intent, others: Collection<Intent>): Intent {
+            val chooser = Intent.createChooser(target, context.getString(R.string.open_folder_with))
+            if (others.isNotEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, others.toTypedArray())
+            return chooser
+        }
+        val dirApps = handlers(dirType)
+        val folderApps = handlers(folderType)
+        val targetType = if (dirApps.isNotEmpty() || folderApps.isEmpty()) dirType else folderType
+        val targetApps = if (targetType == dirType) dirApps else folderApps
+        val otherApps = if (targetType == dirType) folderApps else dirApps
+        val targetKeys = targetApps.mapNotNull(::component).toSet()
+        val extra = LinkedHashMap<String, Intent>()
+        for (r in otherApps) {
+            val key = component(r) ?: continue
+            if (key in targetKeys || key in extra) continue
+            val a = r.activityInfo ?: continue
+            extra[key] = explicitFor(a.packageName, a.name, if (targetType == dirType) folderType else dirType)
+        }
+        // ZArchiver and other managers that only declare generic file filters still open a folder
+        // from its document address: offer them when installed and not listed above.
+        for (pkg in listOf("ru.zdevs.zarchiver", "ru.zdevs.zarchiver.pro")) {
+            val launch = pm.getLaunchIntentForPackage(pkg) ?: continue
+            val a = launch.component ?: continue
+            val key = "${a.packageName}/${a.className}"
+            if (key in targetKeys || key in extra) continue
+            extra[key] = explicitFor(a.packageName, a.className, folderType)
+        }
+        val target = viewFor(targetType)
+        if (targetKeys.isEmpty()) {
+            val firstKey = extra.keys.firstOrNull() ?: return target
+            val first = extra.remove(firstKey) ?: return target
+            return if (extra.isEmpty()) first else chooser(first, extra.values)
+        }
+        if (extra.isEmpty()) return target
+        return chooser(target, extra.values)
     }
 }
 

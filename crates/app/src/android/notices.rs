@@ -9,9 +9,10 @@
 //! ended, for the service's notification and each download's own. With nothing running it
 //! sleeps until the window lists something again.
 //!
-//! A notification's Stop and Stop All act here too ([`stop`], [`stop_all`]): they stop the
-//! downloads at once, in the background as well, and the window takes them as the user's own
-//! stops when it runs again ([`take_stops`]), so a queue doesn't start them again.
+//! A notification's Stop, Stop All and Start All act here too ([`stop`], [`stop_all`],
+//! [`start_all`]): they stop or resume the downloads at once, in the background as well, and
+//! the window takes them when it runs again ([`take_stops`], [`take_start_all`]), so a queue
+//! doesn't start stopped ones again.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -99,6 +100,8 @@ struct Shared {
     /// The notifications' Stop All and Stops, for the window ([`take_stops`]).
     stop_all: bool,
     stops: Vec<u64>,
+    /// The persistent notification's Start All, for the window ([`take_start_all`]).
+    start_all: bool,
     /// The notifications' Resumes (a paused download's), for the window ([`take_resumes`]).
     resumes: Vec<u64>,
     /// The notifications' Cancels, for the window ([`take_cancels`]).
@@ -193,6 +196,15 @@ impl Hub {
         s.stop_all = true;
     }
 
+    fn start_all(&self) {
+        self.lock().start_all = true;
+        self.wake.notify_all();
+    }
+
+    fn take_start_all(&self) -> bool {
+        std::mem::take(&mut self.lock().start_all)
+    }
+
     fn resume(&self, id: u64) {
         self.lock().resumes.push(id);
         self.wake.notify_all();
@@ -239,6 +251,22 @@ pub fn stop_all() {
 /// The notifications' stops since the last call: Stop All, and each download's Stop.
 pub fn take_stops() -> (bool, Vec<u64>) {
     hub().take_stops()
+}
+
+/// The persistent notification's Start All: every paused download resumes when the window
+/// runs again.
+pub fn start_all() {
+    hub().start_all();
+}
+
+/// Whether a notification's Start All waits for the window.
+pub fn starts_waiting() -> bool {
+    hub().lock().start_all
+}
+
+/// The notifications' Start All since the last call.
+pub fn take_start_all() -> bool {
+    hub().take_start_all()
 }
 
 /// A paused download's notification's Resume: the window resumes it ([`take_resumes`]).
@@ -527,6 +555,11 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
     if let Some(f) = frac {
         parts.push(crate::i18n::percent(f, 0));
     }
+    if look.downloaded > 0 {
+        parts.push(crate::model::size(look.downloaded));
+    } else if let Some(t) = look.size {
+        parts.push(crate::model::size(t));
+    }
     if speed > 0.5 {
         parts.push(crate::app::phone::phone_rate(speed));
         if let Some(left) = look
@@ -540,7 +573,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
         id: w.id,
         name: w.name.clone(),
         percent: frac.map(|f| (f * 100.0).floor() as u8),
-        line: parts.join(" · "),
+        line: parts.join(" | "),
         path: w.dest.display().to_string(),
     }
 }
@@ -715,6 +748,43 @@ mod tests {
         assert_eq!(hub.take_stops(), (true, vec![]));
         t.tick(&hub, &told, t0 + Duration::from_secs(11));
         assert!(hub.lock().entries.is_empty());
+    }
+
+    #[test]
+    fn a_running_downloads_figures_are_pipe_separated() {
+        let job: Arc<dyn Probe> = Fake::new(Some(18_000_000));
+        let w = Watch {
+            id: 7,
+            name: "builder.html".into(),
+            dest: PathBuf::from("/sdcard/Download/builder.html"),
+            job,
+        };
+        let look = Seen {
+            state: State::Downloading,
+            size: Some(18_000_000),
+            downloaded: 6_480_000,
+            file: None,
+        };
+        let n = running_notice(&w, &look, 540_000.0);
+        let parts: Vec<&str> = n.line.split(" | ").collect();
+        assert_eq!(parts.len(), 4, "{}", n.line);
+        assert_eq!(parts[0], "36%");
+        assert_eq!(parts[1], crate::model::size(6_480_000).as_str());
+        assert!(!parts[2].is_empty(), "{}", n.line);
+        assert!(!parts[3].is_empty(), "{}", n.line);
+
+        let slow = running_notice(&w, &look, 0.0);
+        assert_eq!(slow.line.split(" | ").count(), 2, "{}", slow.line);
+    }
+
+    #[test]
+    fn start_all_waits_for_the_window_once() {
+        let hub = Hub::default();
+        assert!(!hub.lock().start_all);
+        hub.start_all();
+        assert!(hub.lock().start_all);
+        assert!(hub.take_start_all());
+        assert!(!hub.take_start_all());
     }
 
     #[test]

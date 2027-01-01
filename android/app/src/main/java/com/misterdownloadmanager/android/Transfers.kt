@@ -15,13 +15,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.misterdownloadmanager.android.m3e.ui.MdmStrings
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -64,6 +68,19 @@ object Transfers {
     @Volatile
     private var waits = false
 
+    /** A running download as the notifications thread last saw it. */
+    data class RunningInfo(val name: String, val percent: Int, val line: String)
+
+    /** The persistent notification stays while the app's screen is alive. */
+    @Volatile
+    private var shown = false
+
+    /** The running downloads as last told by the notifications thread. */
+    @Volatile
+    private var running: List<RunningInfo> = emptyList()
+
+    private val main = Handler(Looper.getMainLooper())
+
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -75,7 +92,32 @@ object Transfers {
         )
     }
 
+    /** Shows the always-on notification (or refreshes it) while the app's screen is alive. */
+    @Synchronized
+    fun showPersistent(context: Context) {
+        shown = true
+        post(context)
+        // The engine's language catalog loads just after the screen starts: refresh its words.
+        for (delay in longArrayOf(1_500L, 4_000L)) main.postDelayed({ if (shown) post(context) }, delay)
+    }
+
+    /** Takes the persistent notification away: the user's Exit, or the app closing. */
+    @Synchronized
+    fun hide(context: Context) {
+        shown = false
+        running = emptyList()
+        context.getSystemService(NotificationManager::class.java)?.cancel(ONGOING_ID)
+    }
+
+    /** The downloads running now, as the notifications thread tells them. */
+    @Synchronized
+    fun setRunning(context: Context, list: List<RunningInfo>) {
+        running = list
+        if (shown) post(context)
+    }
+
     /** Downloads run: keep the app running (`why` is the app's reason, for the log). */
+    @Synchronized
     fun start(context: Context, why: String) {
         if (line == null || waits) line = why
         waits = false
@@ -85,8 +127,7 @@ object Transfers {
                 // The service the Scheduler's alarm started keeps them (#2515): Android lets no
                 // transfer job start from the background, and two notifications would say one
                 // thing. Its notification now says what runs, no longer what it waited for.
-                context.getSystemService(NotificationManager::class.java)
-                    ?.notify(ONGOING_ID, ongoing(context))
+                post(context)
                 return
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 schedule(context)
@@ -101,19 +142,30 @@ object Transfers {
     }
 
     /** No download runs any more: the job or service ends, and its notification with it. */
+    @Synchronized
     fun stop(context: Context) {
         wanted = false
         line = null
         waits = false
+        stopLabel = null
+        running = emptyList()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             TransferJob.finish()
             context.getSystemService(JobScheduler::class.java)?.cancel(JOB_ID)
         }
         // Android 13 and older's service, or the one the Scheduler's alarm started (any version).
         context.stopService(Intent(context, TransferService::class.java))
+        if (shown) {
+            post(context)
+            // Stopping the service removes its foreground notification a moment later.
+            main.postDelayed({ if (shown && !wanted) post(context) }, 600)
+        } else {
+            context.getSystemService(NotificationManager::class.java)?.cancel(ONGOING_ID)
+        }
     }
 
     /** The Scheduler's alarm's service, before the queue starts: what it waits for. */
+    @Synchronized
     fun waiting(context: Context) {
         if (wanted) return
         line = Alarms.waitingLine(context)
@@ -121,13 +173,13 @@ object Transfers {
     }
 
     /** How the downloads go, in the ongoing notification while it shows. */
+    @Synchronized
     fun status(context: Context, text: String, stop: String) {
         line = text
         waits = false
         stopLabel = stop
-        if (!wanted) return
-        context.getSystemService(NotificationManager::class.java)
-            ?.notify(ONGOING_ID, ongoing(context))
+        if (!wanted && !shown) return
+        post(context)
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -143,12 +195,12 @@ object Transfers {
         jobs.schedule(job)
     }
 
-    /** The ongoing notification: how the downloads go, a tap opens the app, Stop All. */
+    /** The ongoing notification: the persistent one while the screen is open, or the download
+     * service's while downloads run. */
+    @Synchronized
     fun ongoing(context: Context): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(line ?: context.getString(R.string.app_name))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -156,9 +208,80 @@ object Transfers {
             .setGroup(Notices.GROUP)
             .setGroupSummary(true)
             .setContentIntent(Notices.openApp(context))
-        stopLabel?.let { builder.addAction(0, it, StopReceiver.stopAll(context)) }
+        val active = running
+        val summary = line?.takeIf { it.isNotBlank() }
+        val downloading = active.isNotEmpty() || (wanted && !waits)
+        if (active.isNotEmpty()) {
+            val title = notificationLabel(context, "Downloading", fallback = R.string.notif_downloading)
+            builder.setContentTitle(title)
+            val first = active.firstOrNull()
+            val text = when {
+                active.size == 1 && first != null ->
+                    listOf(first.name, first.line).filter { it.isNotBlank() }.joinToString(" · ")
+                first != null -> listOfNotNull(
+                    summary,
+                    first.name + if (first.percent >= 0) " ${first.percent}%" else "",
+                ).joinToString(" · ")
+                else -> summary ?: title
+            }
+            builder.setContentText(text)
+            val big = StringBuilder()
+            if (summary != null && active.size > 1) big.append(summary).append('\n')
+            for (r in active.take(6)) {
+                big.append(r.name)
+                if (r.line.isNotBlank()) big.append(" · ").append(r.line)
+                big.append('\n')
+            }
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(big.toString().trimEnd()))
+            val known = active.map { it.percent }.filter { it >= 0 }
+            if (known.size == active.size) {
+                builder.setProgress(100, known.average().toInt().coerceIn(0, 100), false)
+            } else {
+                builder.setProgress(0, 0, true)
+            }
+        } else if (downloading) {
+            if (shown) {
+                builder.setContentTitle(notificationLabel(context, "Downloading", fallback = R.string.notif_downloading))
+                builder.setProgress(0, 0, true)
+            } else {
+                builder.setContentTitle(context.getString(R.string.app_name))
+                builder.setContentText(summary ?: context.getString(R.string.app_name))
+            }
+        } else if (waits && line != null) {
+            builder.setContentTitle(context.getString(R.string.app_name))
+            builder.setContentText(line)
+        } else if (shown) {
+            builder.setContentTitle(notificationLabel(context, "Inactive", fallback = R.string.notif_inactive))
+        } else {
+            builder.setContentTitle(context.getString(R.string.app_name))
+            builder.setContentText(line ?: context.getString(R.string.app_name))
+        }
+        if (shown) {
+            builder.addAction(0, notificationLabel(context, "Exit", fallback = R.string.notif_exit), StopReceiver.exit(context))
+            builder.addAction(0, notificationLabel(context, "Start all", fallback = R.string.notif_start_all), StopReceiver.startAll(context))
+            builder.addAction(0, notificationLabel(context, "Stop All", "Stop all", fallback = R.string.notif_stop_all), StopReceiver.stopAll(context))
+        } else {
+            stopLabel?.let { builder.addAction(0, it, StopReceiver.stopAll(context)) }
+        }
         return builder.build()
     }
+
+    @Synchronized
+    private fun post(context: Context) {
+        try {
+            context.getSystemService(NotificationManager::class.java)?.notify(ONGOING_ID, ongoing(context))
+        } catch (e: SecurityException) {
+            // Notifications refused (Android 13 and later): nothing to show.
+        }
+    }
+}
+
+/** A notification's word in the app's language when the engine's catalog has it, else the
+ * fallback resource (before the catalog loads, or outside the app's engine). */
+private fun notificationLabel(context: Context, vararg sources: String, fallback: Int): String {
+    val words = runCatching { MdmStrings.map }.getOrNull()
+    for (source in sources) words?.get(source)?.takeIf { it.isNotBlank() }?.let { return it }
+    return context.getString(fallback)
 }
 
 /**
@@ -171,7 +294,7 @@ object Transfers {
 class TransferJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         if (!Transfers.wanted) return false
-        setNotification(params, Transfers.ONGOING_ID, Transfers.ongoing(this), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        setNotification(params, Transfers.ONGOING_ID, Transfers.ongoing(this), JOB_END_NOTIFICATION_POLICY_DETACH)
         running = this to params
         return true
     }
@@ -255,9 +378,14 @@ class StopReceiver : BroadcastReceiver() {
         try {
             when (intent.action) {
                 ACTION_STOP_ALL -> nativeStopAll()
+                ACTION_START_ALL -> nativeStartAll()
                 ACTION_STOP -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeStop(it) }
                 ACTION_RESUME -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeResume(it) }
                 ACTION_CANCEL -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeCancel(it) }
+                ACTION_EXIT -> {
+                    Transfers.hide(context)
+                    Platform.exitFromNotice()
+                }
             }
         } catch (e: UnsatisfiedLinkError) {
             // A notification left from a process that has ended (libmdm.so isn't loaded in
@@ -268,6 +396,8 @@ class StopReceiver : BroadcastReceiver() {
 
     private external fun nativeStopAll()
 
+    private external fun nativeStartAll()
+
     private external fun nativeStop(id: Long)
 
     private external fun nativeResume(id: Long)
@@ -276,6 +406,8 @@ class StopReceiver : BroadcastReceiver() {
 
     companion object {
         private const val ACTION_STOP_ALL = "com.misterdownloadmanager.android.STOP_ALL"
+        private const val ACTION_START_ALL = "com.misterdownloadmanager.android.START_ALL"
+        private const val ACTION_EXIT = "com.misterdownloadmanager.android.EXIT"
         private const val ACTION_STOP = "com.misterdownloadmanager.android.STOP"
         private const val ACTION_RESUME = "com.misterdownloadmanager.android.RESUME"
         private const val ACTION_CANCEL = "com.misterdownloadmanager.android.CANCEL"
@@ -284,6 +416,18 @@ class StopReceiver : BroadcastReceiver() {
         fun stopAll(context: Context): PendingIntent = PendingIntent.getBroadcast(
             context, 0,
             Intent(context, StopReceiver::class.java).setAction(ACTION_STOP_ALL),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        fun startAll(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context, 1,
+            Intent(context, StopReceiver::class.java).setAction(ACTION_START_ALL),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        fun exit(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context, 2,
+            Intent(context, StopReceiver::class.java).setAction(ACTION_EXIT),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -363,8 +507,8 @@ object Notices {
      */
     @Synchronized
     fun clearRunning(context: Context) {
+        Transfers.hide(context)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.cancel(Transfers.ONGOING_ID)
         try {
             for (n in manager.activeNotifications) {
                 if (n.id >= BASE && (n.notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) {
@@ -411,32 +555,38 @@ object Notices {
                 )
             }
         }
-        val running = words.optJSONArray("running") ?: return
+        val running = words.optJSONArray("running") ?: JSONArray()
         val now = mutableSetOf<Int>()
+        val infos = ArrayList<Transfers.RunningInfo>()
         for (i in 0 until running.length()) {
             val d = running.getJSONObject(i)
             val download = d.getLong("id")
             val id = runId(download)
             now += id
+            val percent = if (d.isNull("percent")) -1 else d.getInt("percent")
+            val line = d.getString("line")
+            infos += Transfers.RunningInfo(d.getString("name"), percent, line)
             val at = SystemClock.elapsedRealtime()
             val last = posted[id]
             if (id in shown && last != null && at - last < PROGRESS_EVERY_MS) continue
             posted[id] = at
-            val percent = if (d.isNull("percent")) -1 else d.getInt("percent")
+            val pause = words.optString("stop").ifEmpty { notificationLabel(context, "Pause", fallback = R.string.notif_pause) }
+            val stop = notificationLabel(context, "Stop download", "Stop", fallback = R.string.notif_stop)
             val builder = NotificationCompat.Builder(context, Transfers.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_download)
                 .setContentTitle(d.getString("name"))
-                .setContentText(d.getString("line"))
+                .setContentText(line)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setGroup(GROUP)
                 .setContentIntent(open)
                 .setProgress(100, percent.coerceAtLeast(0), percent < 0)
-                .addAction(0, words.getString("stop"), StopReceiver.stop(context, download, id))
-                .addAction(0, words.getString("cancel"), StopReceiver.cancel(context, download, id))
+                .addAction(0, pause, StopReceiver.stop(context, download, id))
+                .addAction(0, stop, StopReceiver.cancel(context, download, id))
             manager.notify(id, builder.build())
         }
+        Transfers.setRunning(context, infos)
         for (gone in shown - now) {
             manager.cancel(gone)
             posted.remove(gone)

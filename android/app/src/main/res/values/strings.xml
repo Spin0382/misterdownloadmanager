@@ -3,6 +3,15 @@
     <string name="app_name" translatable="false">Mister Download Manager</string>
     <!-- The notification channel of finished and failed downloads (Android's app notification settings). -->
     <string name="channel_done">Finished and failed downloads</string>
+    <!-- The persistent notification (Transfers.kt) and the folder chooser (Platform.kt). -->
+    <string name="notif_inactive">Inactive</string>
+    <string name="notif_downloading">Downloading</string>
+    <string name="notif_start_all">Start all</string>
+    <string name="notif_stop_all">Stop all</string>
+    <string name="notif_exit">Exit</string>
+    <string name="notif_pause">Pause</string>
+    <string name="notif_stop">Stop</string>
+    <string name="open_folder_with">Open folder with</string>
 
     <!-- The start-up error screen (Startup.kt): shown when the app's engine stops before its
          first frame, instead of a launch screen that would wait for ever. Kept short, plain and
