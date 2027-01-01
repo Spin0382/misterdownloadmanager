@@ -81,6 +81,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -171,10 +172,11 @@ private sealed interface SettingSpec {
     val key: String
     /** A switch that must be on for this row to be usable. */
     val enabledBy: String?
+    val supporting: String? get() = null
     data class Toggle(
         override val label: String,
         override val key: String,
-        val supporting: String? = null,
+        override val supporting: String? = null,
         override val enabledBy: String? = null,
     ) : SettingSpec
     data class Number(
@@ -770,7 +772,7 @@ fun MdmSettingsScreen(
         val targetBox = container
         if (targetRow != null && targetBox != null) {
             val scroll = sectionScrolls.getOrPut(jump.path) { ScrollState(0) }
-            val rowY = targetRow.positionInRoot().y - targetBox.positionInRoot().y
+            val rowY = targetBox.localPositionOf(targetRow, Offset.Zero).y
             val target = (scroll.value + rowY - targetBox.size.height * 0.26f).roundToInt().coerceIn(0, scroll.maxValue)
             scroll.animateScrollTo(target, tween(durationMillis = 240, easing = StrongEaseOut))
             jumpTracker.highlight(jump.key)
@@ -900,13 +902,14 @@ fun MdmSettingsScreen(
                                         group.specs.forEach { spec ->
                                             val label = specLabel(spec)
                                             val groupLabel = group.heading?.let { tr(it) }
-                                            val supportingLabel = spec.supporting?.let { tr(it) }
+                                            val supporting = spec.supporting
+                                            val supportingLabel = supporting?.let { tr(it) }
                                             val parts = ArrayList<String>()
                                             parts.add(spec.label)
                                             parts.add(label)
                                             parts.add(spec.key)
-                                            if (spec.supporting != null) {
-                                                parts.add(spec.supporting)
+                                            if (supporting != null) {
+                                                parts.add(supporting)
                                                 parts.add(supportingLabel.orEmpty())
                                             }
                                             if (group.heading != null) {
@@ -1592,9 +1595,9 @@ private fun SubPageRow(
     summary: String,
     @DrawableRes icon: Int,
     shape: Shape,
-    onClick: () -> Unit,
     rowKey: String? = null,
     scope: SettingsPageScope? = null,
+    onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     SettingCard(onClick = onClick, shape = shape, rowKey = rowKey, scope = scope) {
@@ -1744,7 +1747,7 @@ private fun AboutPage(
                 SettingBadge(
                     icon = R.drawable.glyph_download_filled,
                     size = 72.dp,
-                    shape = remember { MaterialShapes.Cookie9Sided.toShape() },
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
                     container = colors.primaryContainer,
                     content = colors.onPrimaryContainer,
                     iconSize = 36.dp,
@@ -3228,6 +3231,7 @@ private fun dnsFieldError(key: String, settings: JSONObject?): String? {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 private fun sectionShape(index: Int): Shape =
     when (index % 4) {
         0 -> MaterialShapes.Cookie9Sided.toShape()
@@ -3247,8 +3251,12 @@ private fun SettingBadge(
     content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     iconSize: Dp = 20.dp,
 ) {
-    val fallbackShape = remember { MaterialShapes.Cookie12Sided.toShape() }
-    val badgeShape = shape ?: fallbackShape
+    val badgeShape =
+        if (shape != null) {
+            shape
+        } else {
+            MaterialShapes.Cookie12Sided.toShape()
+        }
     Surface(modifier = modifier.size(size), shape = badgeShape, color = container, contentColor = content) {
         Box(contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(iconSize))
@@ -3259,7 +3267,7 @@ private fun SettingBadge(
 @Composable
 private fun SettingsHero(section: MdmSettingsSection, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val shape = remember(section) { sectionShape(section.ordinal) }
+    val shape = sectionShape(section.ordinal)
     val subtitle = tr(sectionSubtitles[section] ?: "")
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
@@ -3288,13 +3296,11 @@ private fun SettingsHero(section: MdmSettingsSection, modifier: Modifier = Modif
 private fun SettingsBackdrop(modifier: Modifier = Modifier, seed: Int = 0) {
     val colors = MaterialTheme.colorScheme
     val shapes =
-        remember {
-            listOf(
-                MaterialShapes.Cookie9Sided.toShape(),
-                MaterialShapes.Clover4Leaf.toShape(),
-                MaterialShapes.Cookie12Sided.toShape(),
-            )
-        }
+        listOf(
+            MaterialShapes.Cookie9Sided.toShape(),
+            MaterialShapes.Clover4Leaf.toShape(),
+            MaterialShapes.Cookie12Sided.toShape(),
+        )
     val dir = LocalLayoutDirection.current
     Canvas(modifier) {
         val w = size.width
@@ -3425,7 +3431,7 @@ private fun SettingValueChip(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun SettingsDialogTitle(@DrawableRes icon: Int, text: String) {
     val colors = MaterialTheme.colorScheme
-    val shape = remember { MaterialShapes.Cookie9Sided.toShape() }
+    val shape = MaterialShapes.Cookie9Sided.toShape()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -3471,7 +3477,7 @@ private fun AddRow(
     scope: SettingsPageScope? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val badgeShape = remember { MaterialShapes.Cookie12Sided.toShape() }
+    val badgeShape = MaterialShapes.Cookie12Sided.toShape()
     SettingCard(onClick = onClick, shape = shape, rowKey = rowKey, scope = scope) {
         SettingBadge(
             icon = icon,
@@ -3490,7 +3496,7 @@ private fun AddRow(
 @Composable
 private fun RootSectionCard(item: MdmSettingsSection, summary: String, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val badgeShape = remember(item) { sectionShape(item.ordinal) }
+    val badgeShape = sectionShape(item.ordinal)
     SettingCard(onClick = onClick, shape = shape) {
         SettingBadge(icon = item.icon, size = 38.dp, shape = badgeShape)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -3513,7 +3519,7 @@ private fun RootSectionCard(item: MdmSettingsSection, summary: String, shape: Sh
 @Composable
 private fun SearchGroupHeader(section: MdmSettingsSection, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val badgeShape = remember(section) { sectionShape(section.ordinal) }
+    val badgeShape = sectionShape(section.ordinal)
     SettingCard(
         onClick = onClick,
         shape = shape,
@@ -3537,7 +3543,7 @@ private fun SearchGroupHeader(section: MdmSettingsSection, shape: Shape, onClick
 @Composable
 private fun SearchOptionCard(hit: OptionHit, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val badgeShape = remember(hit.section) { sectionShape(hit.section.ordinal) }
+    val badgeShape = sectionShape(hit.section.ordinal)
     SettingCard(onClick = onClick, shape = shape) {
         SettingBadge(icon = hit.section.icon, size = 36.dp, shape = badgeShape)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -3563,7 +3569,7 @@ private fun SearchOptionCard(hit: OptionHit, shape: Shape, onClick: () -> Unit) 
 @Composable
 private fun NoMatchesCard() {
     val colors = MaterialTheme.colorScheme
-    val shape = remember { MaterialShapes.Clover4Leaf.toShape() }
+    val shape = MaterialShapes.Clover4Leaf.toShape()
     SettingCard(
         shape = MaterialTheme.shapes.extraLarge,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
