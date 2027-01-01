@@ -2247,6 +2247,11 @@ msgstr "Aserbajdsjan"
 msgid "Back"
 msgstr "Tilbake"
 
+#. text in phonebrowser.rs
+#. the phone's browser: the button in the address bar that goes back to MDM's screen
+msgid "Back to MDM"
+msgstr ""
+
 #. text in countries.rs
 #. a country's name (where a download's server is)
 msgid "Bahamas"
@@ -4685,7 +4690,6 @@ msgid "Extracting..."
 msgstr "Pakker ut..."
 
 #. text in phone.rs
-#. the phone's Home page: the count of the downloads that failed
 #. the phone's filter chip: the downloads that failed
 msgid "Failed"
 msgstr "Mislyktes"

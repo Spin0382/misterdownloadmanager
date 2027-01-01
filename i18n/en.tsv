@@ -1230,6 +1230,9 @@
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 	Back	Back
+#. text in phonebrowser.rs
+#. the phone's browser: the button in the address bar that goes back to MDM's screen
+	Back to MDM	Back to MDM
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Bahamas	Bahamas
@@ -2690,7 +2693,6 @@
 #. the trailing ... means it is still going on: keep it
 	Extracting...	Extracting...
 #. text in phone.rs
-#. the phone's Home page: the count of the downloads that failed
 #. the phone's filter chip: the downloads that failed
 	Failed	Failed
 #. text in a dialog box; text in statswin.rs
