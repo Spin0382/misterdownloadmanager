@@ -1014,6 +1014,19 @@ fun DownloadsDarkPreview() {
 }
 
 @PreviewTest
+@Preview(name = "Downloads Arabic", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, locale = "ar", showBackground = true)
+@Composable
+fun DownloadsArabicPreview() {
+    MdmTheme(dark = false) {
+        MdmDownloadsScreen(
+            items = sampleDownloads(),
+            onChangeFolder = {},
+            onFreeUpSpace = {},
+        )
+    }
+}
+
+@PreviewTest
 @Preview(name = "Queues light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun QueuesLightPreview() {
@@ -1502,6 +1515,42 @@ fun QueuePageSchedulePreview() {
                 ),
             initialOpenQueue = "Main download queue",
         )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Queue page schedule Spanish", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun QueuePageScheduleSpanishPreview() {
+    SpanishStrings {
+        MdmTheme(dark = true) {
+            MdmQueuesScreen(
+                queues =
+                    listOf(
+                        MdmQueue(
+                            "Main download queue",
+                            running = false,
+                            count = 3,
+                            items =
+                                listOf(
+                                    "sintel-4k.mp4",
+                                    "ubuntu-24.04.2-desktop-amd64.iso",
+                                    "debian-12.5.0-amd64-netinst.iso",
+                                ),
+                            builtin = true,
+                            sync = true,
+                            startAt = "23:00",
+                            stopAt = "07:30",
+                            days = listOf(true, true, true, true, true, false, false),
+                            startOnStartup = true,
+                            retries = 3,
+                            exitWhenDone = true,
+                            itemStates = listOf("Downloading", "Waiting in queue", "Waiting in queue"),
+                        )
+                    ),
+                initialOpenQueue = "Main download queue",
+            )
+        }
     }
 }
 

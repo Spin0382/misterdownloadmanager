@@ -129,7 +129,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 AnimatedContent(
                     targetState = state.allDone,
@@ -336,7 +336,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: (String) -> Unit
                 interactionSource = interaction,
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
