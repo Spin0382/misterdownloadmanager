@@ -14924,3 +14924,48 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Move refused	Movimiento rechazado
 	Event log	Registro de eventos
 	Segments	Segmentos
+	Actions	Acciones
+	Address pattern	Patrón de dirección
+	Address with * (e.g. https://site/file*.zip)	Dirección con * (p. ej. https://site/file*.zip)
+	Apply chosen files	Aplicar archivos elegidos
+	Ban	Bloquear
+	Copy magnet	Copiar enlace magnet
+	Digits	Dígitos
+	Empty removes the tracker	Vacío quita el rastreador
+	File priority	Prioridad del archivo
+	KB/s (empty: none)	KB/s (vacío: sin límite)
+	Letters A–Z instead of numbers	Letras A–Z en lugar de números
+	Limit	Límite
+	Link	Enlace
+	Loading…	Cargando…
+	Looking up the video…	Buscando el vídeo…
+	Max	Máx.
+	Minutes idle	Minutos inactivo
+	Minutes sharing	Minutos compartiendo
+	No addresses match	Ninguna dirección coincide
+	No files found on the page(s)	No se encontraron archivos en la(s) página(s)
+	One per line, as Name: value	Una por línea, como Nombre: valor
+	Paste text or a link here	Pega texto o un enlace aquí
+	Path	Ruta
+	Put a * in the address where the numbers go	Pon un * en la dirección donde van los números
+	Ratio	Relación
+	Read page's files	Leer los archivos de la página
+	Reading {n} page(s)…	Leyendo {n} página(s)…
+	Recheck	Comprobar de nuevo
+	Rename file	Cambiar nombre del archivo
+	Request	Solicitud
+	Route	Ruta
+	Share ratio (e.g. 1.50)	Relación de compartición (p. ej. 1,50)
+	The video couldn't be looked up.	No se pudo buscar el vídeo.
+	The video couldn't be started	No se pudo iniciar el vídeo
+	The video wasn't found	No se encontró el vídeo
+	Use Torrent settings	Usar ajustes de torrents
+	address:port, one per line	dirección:puerto, uno por línea
+	none	ninguno
+	tracker address, one per line	dirección del rastreador, una por línea
+	{n} address(es)	{n} dirección(es)
+	{n} connected, {m} known	{n} conectados, {m} conocidos
+	{n} link(s) found	{n} enlace(s) encontrado(s)
+	{n} of {m} picked	{n} de {m} seleccionados
+	{size} each	{size} cada una
+	When a limit is reached	Cuando se alcance un límite
