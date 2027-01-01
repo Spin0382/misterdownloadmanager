@@ -14,7 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -82,9 +81,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -550,7 +553,30 @@ fun MdmDownloadsScreen(
                     val colors = MaterialTheme.colorScheme
                     val haptics = LocalHapticFeedback.current
                     val filterScroll = rememberScrollState()
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                    val chipFade = 36.dp
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    if (filterScroll.canScrollForward) {
+                                        val fadeWidth = chipFade.toPx()
+                                        drawRect(
+                                            brush =
+                                                Brush.horizontalGradient(
+                                                    0f to Color.Transparent,
+                                                    1f to colors.surface,
+                                                    startX = size.width - fadeWidth,
+                                                    endX = size.width,
+                                                ),
+                                            topLeft = Offset(size.width - fadeWidth, 0f),
+                                            size = Size(fadeWidth, size.height),
+                                            blendMode = BlendMode.DstOut,
+                                        )
+                                    }
+                                }
+                    ) {
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -610,21 +636,6 @@ fun MdmDownloadsScreen(
                                     border = null,
                                 )
                             }
-                        }
-                        if (filterScroll.canScrollForward) {
-                            Box(
-                                modifier =
-                                    Modifier.align(Alignment.CenterEnd)
-                                        .width(36.dp)
-                                        .height(44.dp)
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                0f to Color.Transparent,
-                                                0.6f to colors.surface,
-                                                1f to colors.surface,
-                                            )
-                                        )
-                            )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
