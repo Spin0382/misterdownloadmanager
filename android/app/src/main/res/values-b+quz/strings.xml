@@ -45,4 +45,36 @@
     <string name="startup_stage_ready">wakichisqa</string>
     <!-- machine -->
     <string name="startup_stage_unknown">mana riqsisqa tupupi</string>
+    <!-- machine -->
+    <string name="notif_downloading">Uraykachichkan</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Tukuyta sayachiy</string>
+    <!-- machine -->
+    <string name="notif_exit">Lluqsiy</string>
+    <!-- machine -->
+    <string name="notif_pause">Sayachiy</string>
+    <!-- machine -->
+    <string name="notif_stop">Sayachiy</string>
+    <!-- machine -->
+    <string name="browser_tabs">Pestañakuna</string>
+    <!-- machine -->
+    <string name="browser_private">Kikinpa</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Red</string>
+    <!-- machine -->
+    <string name="browser_close_all">Tukuyta wichq\'ay</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Sapaq tabkunata wichq\'ay</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Mana pestañakuna kanchu</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Musuq pestaña</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Musuq privado pestaña</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Pestañata wichq\'ay</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d hark\'asqa</string>
 </resources>

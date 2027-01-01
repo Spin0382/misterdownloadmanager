@@ -47,4 +47,36 @@
     <string name="startup_stage_ready">спремно</string>
     <!-- machine -->
     <string name="startup_stage_unknown">непозната фаза</string>
+    <!-- machine -->
+    <string name="notif_downloading">Преузимање је у току</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Заустави све</string>
+    <!-- machine -->
+    <string name="notif_exit">Изађи</string>
+    <!-- machine -->
+    <string name="notif_pause">Паузирај</string>
+    <!-- machine -->
+    <string name="notif_stop">Заустави</string>
+    <!-- machine -->
+    <string name="browser_tabs">Картице</string>
+    <!-- machine -->
+    <string name="browser_private">Приватно</string>
+    <!-- machine -->
+    <string name="browser_list">Листа</string>
+    <!-- machine -->
+    <string name="browser_grid">Мрежа</string>
+    <!-- machine -->
+    <string name="browser_close_all">Затвори све</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Затворите приватне картице</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Нема картица</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Нова картица</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Нова приватна картица</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Затвори картицу</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d блокирано</string>
 </resources>

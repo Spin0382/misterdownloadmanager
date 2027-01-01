@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">தயார்</string>
     <!-- machine -->
     <string name="startup_stage_unknown">அறியப்படாத நிலை</string>
+    <!-- machine -->
+    <string name="notif_downloading">பதிவிறக்கப்படுகிறது</string>
+    <!-- machine -->
+    <string name="notif_stop_all">அனைத்தையும் நிறுத்தவும்</string>
+    <!-- machine -->
+    <string name="notif_exit">வெளியேறு</string>
+    <!-- machine -->
+    <string name="notif_pause">இடைநிறுத்தவும்</string>
+    <!-- machine -->
+    <string name="notif_stop">நிறுத்து</string>
+    <!-- machine -->
+    <string name="browser_tabs">தாவல்கள்</string>
+    <!-- machine -->
+    <string name="browser_private">தனிப்பட்டது</string>
+    <!-- machine -->
+    <string name="browser_list">பட்டியல்</string>
+    <!-- machine -->
+    <string name="browser_grid">கட்டம்</string>
+    <!-- machine -->
+    <string name="browser_close_all">அனைத்தையும் மூடவும்</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">தனிப்பட்ட தாவல்களை மூடவும்</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">தாவல்கள் இல்லை</string>
+    <!-- machine -->
+    <string name="browser_new_tab">புதிய தாவல்</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">புதிய தனிப்பட்ட தாவலைத் திறக்கவும்</string>
+    <!-- machine -->
+    <string name="browser_close_tab">தாவலை மூடவும்</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d தடுக்கப்பட்டன</string>
 </resources>

@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">kész</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ismeretlen szakasz</string>
+    <!-- machine -->
+    <string name="notif_downloading">Letöltés folyamatban</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Összes leállítása</string>
+    <!-- machine -->
+    <string name="notif_exit">Kilépés</string>
+    <!-- machine -->
+    <string name="notif_pause">Szüneteltetés</string>
+    <!-- machine -->
+    <string name="notif_stop">Leállítás</string>
+    <!-- machine -->
+    <string name="browser_tabs">Lapok</string>
+    <!-- machine -->
+    <string name="browser_private">Privát</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Rács</string>
+    <!-- machine -->
+    <string name="browser_close_all">Összes bezárása</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Privát lapok bezárása</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Nincsenek lapok</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Új lap</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Új privát lap</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Lap bezárása</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d blokkolva</string>
 </resources>

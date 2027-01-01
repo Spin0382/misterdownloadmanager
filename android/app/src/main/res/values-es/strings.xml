@@ -54,4 +54,26 @@
     <string name="notif_pause">Pausar</string>
     <string name="notif_stop">Parar</string>
     <string name="open_folder_with">Abrir carpeta con</string>
+    <!-- machine -->
+    <string name="browser_tabs">Pestañas</string>
+    <!-- machine -->
+    <string name="browser_private">Privado</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Cuadrícula</string>
+    <!-- machine -->
+    <string name="browser_close_all">Cerrar todo</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Cerrar pestañas privadas</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Sin pestañas</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nueva pestaña</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nueva pestaña privada</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Cerrar pestaña</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqueados</string>
 </resources>

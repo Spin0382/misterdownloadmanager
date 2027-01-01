@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">ᎤᏛᏅᎢᏍᏗ</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ᏄᏬᎵᏍᏔᏅᎾ ᏄᏍᏛᎢ</string>
+    <!-- machine -->
+    <string name="notif_downloading">ᏗᏗᏍᎪᏗᏱ</string>
+    <!-- machine -->
+    <string name="notif_stop_all">ᏂᎦᏗᏳ ᏙᏧᎪᏗ</string>
+    <!-- machine -->
+    <string name="notif_exit">ᎠᏯᏙᎯᏍᏗ</string>
+    <!-- machine -->
+    <string name="notif_pause">ᎠᎴᏅᏗ</string>
+    <!-- machine -->
+    <string name="notif_stop">ᎤᏃᎴ</string>
+    <!-- machine -->
+    <string name="browser_tabs">ᎦᎷᎯᏍᏗ</string>
+    <!-- machine -->
+    <string name="browser_private">ᎠᏍᎦᏰᎬᎢ</string>
+    <!-- machine -->
+    <string name="browser_list">ᏗᎦᏛᏅᏗ</string>
+    <!-- machine -->
+    <string name="browser_grid">ᏗᎦᏛᏅᏗ</string>
+    <!-- machine -->
+    <string name="browser_close_all">ᏂᎦᏗᏳ ᎤᏅᏒ</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">ᎤᏃᎴ ᎢᏳᏩᎪᏗ ᏗᏓᏁᏟᏴᏍᏗ</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">ᎥᏝ ᏗᎦᏛᏅᏗ</string>
+    <!-- machine -->
+    <string name="browser_new_tab">ᎢᏤ ᏗᎦᏛᏅᏗ</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">ᎢᏤ ᎤᏅᏒ ᏗᎦᏛᏅᏗ</string>
+    <!-- machine -->
+    <string name="browser_close_tab">ᎤᏅᏒ ᎤᏅᏒ</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d ᏚᏲᏍᏔᏅᎢ</string>
 </resources>

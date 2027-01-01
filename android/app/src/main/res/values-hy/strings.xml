@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">պատրաստ վիճակ</string>
     <!-- machine -->
     <string name="startup_stage_unknown">անհայտ փուլ</string>
+    <!-- machine -->
+    <string name="notif_downloading">Ներբեռնվում է</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Դադարեցնել բոլորը</string>
+    <!-- machine -->
+    <string name="notif_exit">Դուրս գալ</string>
+    <!-- machine -->
+    <string name="notif_pause">Դադարեցնել</string>
+    <!-- machine -->
+    <string name="notif_stop">Դադարեցնել</string>
+    <!-- machine -->
+    <string name="browser_tabs">Ներդիրներ</string>
+    <!-- machine -->
+    <string name="browser_private">Անձնական</string>
+    <!-- machine -->
+    <string name="browser_list">Ցուցակ</string>
+    <!-- machine -->
+    <string name="browser_grid">Ցանց</string>
+    <!-- machine -->
+    <string name="browser_close_all">Փակել բոլորը</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Փակել անձնական ներդիրները</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Ներդիրներ չկան</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Նոր ներդիր</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Նոր անձնական ներդիր</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Փակել ներդիրը</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d արգելափակված</string>
 </resources>

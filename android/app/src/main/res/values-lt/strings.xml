@@ -47,4 +47,36 @@
     <string name="startup_stage_ready">paruošta</string>
     <!-- machine -->
     <string name="startup_stage_unknown">nežinomas etapas</string>
+    <!-- machine -->
+    <string name="notif_downloading">Atsisiunčiama</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Stabdyti visus</string>
+    <!-- machine -->
+    <string name="notif_exit">Išeiti</string>
+    <!-- machine -->
+    <string name="notif_pause">Pauzė</string>
+    <!-- machine -->
+    <string name="notif_stop">Stabdyti</string>
+    <!-- machine -->
+    <string name="browser_tabs">Skirtukai</string>
+    <!-- machine -->
+    <string name="browser_private">Privatus</string>
+    <!-- machine -->
+    <string name="browser_list">Sąrašas</string>
+    <!-- machine -->
+    <string name="browser_grid">Tinklelis</string>
+    <!-- machine -->
+    <string name="browser_close_all">Uždaryti visus</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Uždaryti privačius skirtukus</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Nėra skirtukų</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Naujas skirtukas</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Naujas privatus skirtukas</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Uždaryti skirtuką</string>
+    <!-- machine -->
+    <string name="browser_blocked">Užblokuota %1$d</string>
 </resources>

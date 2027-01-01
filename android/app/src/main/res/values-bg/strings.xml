@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">в готовност</string>
     <!-- machine -->
     <string name="startup_stage_unknown">неизвестен етап</string>
+    <!-- machine -->
+    <string name="notif_downloading">Изтегля се</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Спиране на всички</string>
+    <!-- machine -->
+    <string name="notif_exit">Изход</string>
+    <!-- machine -->
+    <string name="notif_pause">Пауза</string>
+    <!-- machine -->
+    <string name="notif_stop">Спиране</string>
+    <!-- machine -->
+    <string name="browser_tabs">Раздели</string>
+    <!-- machine -->
+    <string name="browser_private">Частни</string>
+    <!-- machine -->
+    <string name="browser_list">Списък</string>
+    <!-- machine -->
+    <string name="browser_grid">Мрежа</string>
+    <!-- machine -->
+    <string name="browser_close_all">Затваряне на всички</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Затворете частните раздели</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Няма раздели</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Нов раздел</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Нов частен раздел</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Затваряне на раздела</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d блокирани</string>
 </resources>

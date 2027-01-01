@@ -45,4 +45,36 @@
     <string name="startup_stage_ready">準備完了</string>
     <!-- machine -->
     <string name="startup_stage_unknown">不明な段階</string>
+    <!-- machine -->
+    <string name="notif_downloading">ダウンロード中</string>
+    <!-- machine -->
+    <string name="notif_stop_all">すべて停止</string>
+    <!-- machine -->
+    <string name="notif_exit">終了</string>
+    <!-- machine -->
+    <string name="notif_pause">一時停止</string>
+    <!-- machine -->
+    <string name="notif_stop">停止</string>
+    <!-- machine -->
+    <string name="browser_tabs">タブ</string>
+    <!-- machine -->
+    <string name="browser_private">プライベート</string>
+    <!-- machine -->
+    <string name="browser_list">リスト</string>
+    <!-- machine -->
+    <string name="browser_grid">グリッド</string>
+    <!-- machine -->
+    <string name="browser_close_all">すべて閉じる</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">プライベート タブを閉じる</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">タブがありません</string>
+    <!-- machine -->
+    <string name="browser_new_tab">新しいタブ</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">新しいプライベート タブ</string>
+    <!-- machine -->
+    <string name="browser_close_tab">タブを閉じる</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d 件をブロック済み</string>
 </resources>

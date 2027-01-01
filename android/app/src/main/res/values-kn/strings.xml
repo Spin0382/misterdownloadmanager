@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">ಸಿದ್ಧವಾಗಿದೆ</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ಅಜ್ಞಾತ ಹಂತ</string>
+    <!-- machine -->
+    <string name="notif_downloading">ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ</string>
+    <!-- machine -->
+    <string name="notif_stop_all">ಎಲ್ಲವನ್ನೂ ನಿಲ್ಲಿಸು</string>
+    <!-- machine -->
+    <string name="notif_exit">ನಿರ್ಗಮಿಸು</string>
+    <!-- machine -->
+    <string name="notif_pause">ವಿರಾಮ</string>
+    <!-- machine -->
+    <string name="notif_stop">ನಿಲ್ಲಿಸಿ</string>
+    <!-- machine -->
+    <string name="browser_tabs">ಟ್ಯಾಬ್‌ಗಳು</string>
+    <!-- machine -->
+    <string name="browser_private">ಖಾಸಗಿ</string>
+    <!-- machine -->
+    <string name="browser_list">ಪಟ್ಟಿ</string>
+    <!-- machine -->
+    <string name="browser_grid">ಗ್ರಿಡ್</string>
+    <!-- machine -->
+    <string name="browser_close_all">ಎಲ್ಲವನ್ನೂ ಮುಚ್ಚಿ</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">ಖಾಸಗಿ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಮುಚ್ಚಿ</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">ಯಾವುದೇ ಟ್ಯಾಬ್‌ಗಳಿಲ್ಲ</string>
+    <!-- machine -->
+    <string name="browser_new_tab">ಹೊಸ ಟ್ಯಾಬ್</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">ಹೊಸ ಖಾಸಗಿ ಟ್ಯಾಬ್</string>
+    <!-- machine -->
+    <string name="browser_close_tab">ಟ್ಯಾಬ್ ಮುಚ್ಚಿ</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ</string>
 </resources>

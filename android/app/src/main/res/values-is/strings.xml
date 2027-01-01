@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">tilbúið</string>
     <!-- machine -->
     <string name="startup_stage_unknown">óþekkt stig</string>
+    <!-- machine -->
+    <string name="notif_downloading">Í niðurhali</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Stöðva allt</string>
+    <!-- machine -->
+    <string name="notif_exit">Hætta</string>
+    <!-- machine -->
+    <string name="notif_pause">Gera hlé</string>
+    <!-- machine -->
+    <string name="notif_stop">Stöðva</string>
+    <!-- machine -->
+    <string name="browser_tabs">Flipar</string>
+    <!-- machine -->
+    <string name="browser_private">Einkaflipar</string>
+    <!-- machine -->
+    <string name="browser_list">Listi</string>
+    <!-- machine -->
+    <string name="browser_grid">Rist</string>
+    <!-- machine -->
+    <string name="browser_close_all">Loka öllum</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Loka einkaflipum</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Engir flipar</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nýr flipi</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nýr einkaflipi</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Loka flipa</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d lokaðar</string>
 </resources>

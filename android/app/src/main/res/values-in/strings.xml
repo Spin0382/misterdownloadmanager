@@ -45,4 +45,31 @@
     <string name="startup_stage_ready">siap</string>
     <!-- machine -->
     <string name="startup_stage_unknown">tahap yang tidak diketahui</string>
+    <string name="notif_downloading">Sedang diunduh</string>
+    <string name="notif_stop_all">Hentikan Semua</string>
+    <string name="notif_exit">Keluar</string>
+    <string name="notif_pause">Jeda</string>
+    <string name="notif_stop">Hentikan</string>
+    <!-- machine -->
+    <string name="browser_tabs">Tab</string>
+    <!-- machine -->
+    <string name="browser_private">Pribadi</string>
+    <!-- machine -->
+    <string name="browser_list">Daftar</string>
+    <!-- machine -->
+    <string name="browser_grid">Kisi</string>
+    <!-- machine -->
+    <string name="browser_close_all">Tutup semua</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Tutup tab pribadi</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Tidak ada tab</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Tab baru</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Tab pribadi baru</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Tutup tab</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d diblokir</string>
 </resources>

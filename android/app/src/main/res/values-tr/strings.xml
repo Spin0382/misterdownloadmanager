@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">hazır</string>
     <!-- machine -->
     <string name="startup_stage_unknown">bilinmeyen bir aşama</string>
+    <!-- machine -->
+    <string name="notif_downloading">İndiriliyor</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Tümünü Durdur</string>
+    <!-- machine -->
+    <string name="notif_exit">Çıkış</string>
+    <!-- machine -->
+    <string name="notif_pause">Duraklat</string>
+    <!-- machine -->
+    <string name="notif_stop">Durdur</string>
+    <!-- machine -->
+    <string name="browser_tabs">Sekmeler</string>
+    <!-- machine -->
+    <string name="browser_private">Gizli</string>
+    <!-- machine -->
+    <string name="browser_list">Liste</string>
+    <!-- machine -->
+    <string name="browser_grid">Izgara</string>
+    <!-- machine -->
+    <string name="browser_close_all">Tümünü kapat</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Gizli sekmeleri kapat</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Sekme yok</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Yeni sekme</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Yeni gizli sekme</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Sekmeyi kapat</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d engellendi</string>
 </resources>

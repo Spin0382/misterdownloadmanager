@@ -44,4 +44,15 @@
     <string name="browser_new_private_tab">علامة تبويب خاصة جديدة</string>
     <string name="browser_close_tab">إغلاق علامة التبويب</string>
     <string name="browser_blocked">%1$d محظور</string>
+    <!-- machine -->
+    <string name="notif_inactive">غير نشط</string>
+    <string name="notif_downloading">قيد التنزيل</string>
+    <!-- machine -->
+    <string name="notif_start_all">بدء الكل</string>
+    <string name="notif_stop_all">إيقاف الكل</string>
+    <string name="notif_exit">إنهاء</string>
+    <string name="notif_pause">إيقاف مؤقت</string>
+    <string name="notif_stop">إيقاف</string>
+    <!-- machine -->
+    <string name="open_folder_with">فتح المجلد باستخدام</string>
 </resources>

@@ -45,4 +45,20 @@
     <string name="startup_stage_ready">pronto</string>
     <!-- machine -->
     <string name="startup_stage_unknown">fase sconosciuta</string>
+    <string name="notif_downloading">Download in corso</string>
+    <string name="notif_stop_all">Interrompi tutto</string>
+    <string name="notif_exit">Esci</string>
+    <string name="notif_pause">Pausa</string>
+    <string name="notif_stop">Interrompi</string>
+    <string name="browser_tabs">Schede</string>
+    <string name="browser_private">Private</string>
+    <string name="browser_list">Elenco</string>
+    <string name="browser_grid">Griglia</string>
+    <string name="browser_close_all">Chiudi tutti</string>
+    <string name="browser_close_private_tabs">Chiudi le schede private</string>
+    <string name="browser_no_tabs">Nessuna scheda</string>
+    <string name="browser_new_tab">Nuova scheda</string>
+    <string name="browser_new_private_tab">Nuova scheda privata</string>
+    <string name="browser_close_tab">Chiudi la scheda</string>
+    <string name="browser_blocked">%1$d bloccati</string>
 </resources>

@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">handa</string>
     <!-- machine -->
     <string name="startup_stage_unknown">hindi alam na yugto</string>
+    <!-- machine -->
+    <string name="notif_downloading">Nagda-download</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Ihinto Lahat</string>
+    <!-- machine -->
+    <string name="notif_exit">Lumabas</string>
+    <!-- machine -->
+    <string name="notif_pause">I-pause</string>
+    <!-- machine -->
+    <string name="notif_stop">Ihinto</string>
+    <!-- machine -->
+    <string name="browser_tabs">Mga Tab</string>
+    <!-- machine -->
+    <string name="browser_private">Pribado</string>
+    <!-- machine -->
+    <string name="browser_list">Listahan</string>
+    <!-- machine -->
+    <string name="browser_grid">Grid</string>
+    <!-- machine -->
+    <string name="browser_close_all">Isara lahat</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Isara ang mga pribadong tab</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Walang tab</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Bagong tab</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Bagong pribadong tab</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Isara ang tab</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d naka-block</string>
 </resources>

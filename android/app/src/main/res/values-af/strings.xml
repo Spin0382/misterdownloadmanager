@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">gereed</string>
     <!-- machine -->
     <string name="startup_stage_unknown">\'n onbekende stadium</string>
+    <!-- machine -->
+    <string name="notif_downloading">Laai tans af</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Stop alles</string>
+    <!-- machine -->
+    <string name="notif_exit">Verlaat</string>
+    <!-- machine -->
+    <string name="notif_pause">Onderbreek</string>
+    <!-- machine -->
+    <string name="notif_stop">Stop</string>
+    <!-- machine -->
+    <string name="browser_tabs">Oortjies</string>
+    <!-- machine -->
+    <string name="browser_private">Privaat</string>
+    <!-- machine -->
+    <string name="browser_list">Lys</string>
+    <!-- machine -->
+    <string name="browser_grid">Rooster</string>
+    <!-- machine -->
+    <string name="browser_close_all">Maak alles toe</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Maak privaat oortjies toe</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Geen oortjies</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nuwe oortjie</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nuwe privaat oortjie</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Maak oortjie toe</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d geblokkeer</string>
 </resources>

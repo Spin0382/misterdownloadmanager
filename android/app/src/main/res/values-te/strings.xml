@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">సిద్ధంగా ఉంది</string>
     <!-- machine -->
     <string name="startup_stage_unknown">తెలియని దశ</string>
+    <!-- machine -->
+    <string name="notif_downloading">డౌన్‌లోడ్ అవుతోంది</string>
+    <!-- machine -->
+    <string name="notif_stop_all">అన్నింటినీ ఆపు</string>
+    <!-- machine -->
+    <string name="notif_exit">నిష్క్రమించు</string>
+    <!-- machine -->
+    <string name="notif_pause">పాజ్ చేయండి</string>
+    <!-- machine -->
+    <string name="notif_stop">ఆపు</string>
+    <!-- machine -->
+    <string name="browser_tabs">ట్యాబ్‌లు</string>
+    <!-- machine -->
+    <string name="browser_private">ప్రైవేట్</string>
+    <!-- machine -->
+    <string name="browser_list">జాబితా</string>
+    <!-- machine -->
+    <string name="browser_grid">గ్రిడ్</string>
+    <!-- machine -->
+    <string name="browser_close_all">అన్నింటినీ మూసివేయండి</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">ప్రైవేట్ ట్యాబ్‌లను మూసివేయండి</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">ట్యాబ్‌లు లేవు</string>
+    <!-- machine -->
+    <string name="browser_new_tab">కొత్త ట్యాబ్</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">కొత్త ప్రైవేట్ ట్యాబ్</string>
+    <!-- machine -->
+    <string name="browser_close_tab">ట్యాబ్‌ను మూసివేయండి</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d నిరోధించబడ్డాయి</string>
 </resources>

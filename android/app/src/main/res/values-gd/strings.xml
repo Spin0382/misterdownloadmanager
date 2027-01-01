@@ -48,4 +48,36 @@
     <string name="startup_stage_ready">deiseil</string>
     <!-- machine -->
     <string name="startup_stage_unknown">ìre neo-aithnichte</string>
+    <!-- machine -->
+    <string name="notif_downloading">A’ luchdadh a-nuas</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Cuir stad air na h-uile</string>
+    <!-- machine -->
+    <string name="notif_exit">Fàg</string>
+    <!-- machine -->
+    <string name="notif_pause">Stad</string>
+    <!-- machine -->
+    <string name="notif_stop">Stad</string>
+    <!-- machine -->
+    <string name="browser_tabs">Tabaichean</string>
+    <!-- machine -->
+    <string name="browser_private">Prìobhaideach</string>
+    <!-- machine -->
+    <string name="browser_list">Liosta</string>
+    <!-- machine -->
+    <string name="browser_grid">Griod</string>
+    <!-- machine -->
+    <string name="browser_close_all">Dùin a h-uile gin</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Dùin tabaichean prìobhaideach</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Gun tabaichean</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Taba ùr</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Taba prìobhaideach ùr</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Dùin taba</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d air am bacadh</string>
 </resources>

@@ -180,7 +180,7 @@
     "message": "La opción Usar integración avanzada del navegador está desactivada en Opciones → General."
   },
   "declined_torrents": {
-    "message": "Es un torrent y la opción Abrir vínculos magnet y archivos .torrent con Mister Download Manager está desactivada en la configuración de torrents."
+    "message": "Es un torrent y la opción Abrir enlaces magnet y archivos .torrent con Mister Download Manager está desactivada en la configuración de torrents."
   },
   "declined_site_access": {
     "message": "La extensión no tiene permiso para leer este sitio (acceso al sitio del navegador)."
@@ -457,7 +457,7 @@
     "message": "Esta página"
   },
   "popup_tab_settings": {
-    "message": "Configuración"
+    "message": "Ajustes"
   },
   "popup_conn": {
     "message": "Conectado · $version$",
@@ -505,7 +505,7 @@
     "message": "Mostrar"
   },
   "popup_dl_all": {
-    "message": "Todos"
+    "message": "Todas"
   },
   "popup_dl_running": {
     "message": "En curso"
@@ -696,7 +696,7 @@
     "message": "Compartir..."
   },
   "popup_act_copy_link": {
-    "message": "Copiar vínculo"
+    "message": "Copiar enlace"
   },
   "popup_act_pause": {
     "message": "Pausar"
@@ -783,7 +783,7 @@
     }
   },
   "popup_said_link": {
-    "message": "Vínculo copiado"
+    "message": "Enlace copiado"
   },
   "popup_said_removed": {
     "message": "$file$ quitado de la lista",
@@ -855,7 +855,7 @@
     "message": "Volver a colocar el botón en su esquina"
   },
   "video_filter_all": {
-    "message": "Todos"
+    "message": "Todas"
   },
   "video_filter_audio": {
     "message": "Solo audio"
@@ -885,7 +885,7 @@
     "message": "De nuevo en su esquina, con el menú completo, en todos los sitios"
   },
   "status_links_sent": {
-    "message": "Vínculos enviados: $count$",
+    "message": "Enlaces enviados: $count$",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -894,7 +894,7 @@
     }
   },
   "status_links_cut": {
-    "message": "Vínculos enviados: $sent$, $left$ omitidos",
+    "message": "Enlaces enviados: $sent$, $left$ omitidos",
     "placeholders": {
       "sent": {
         "content": "$1",
@@ -907,7 +907,7 @@
     }
   },
   "status_links_partial": {
-    "message": "Vínculos enviados: $sent$, rechazados: $refused$",
+    "message": "Enlaces enviados: $sent$, rechazados: $refused$",
     "placeholders": {
       "sent": {
         "content": "$1",
@@ -920,7 +920,7 @@
     }
   },
   "status_links_partial_cut": {
-    "message": "Vínculos enviados: $sent$, rechazados: $refused$, $left$ omitidos",
+    "message": "Enlaces enviados: $sent$, rechazados: $refused$, $left$ omitidos",
     "placeholders": {
       "sent": {
         "content": "$1",
@@ -937,7 +937,7 @@
     }
   },
   "status_links_refused": {
-    "message": "Vínculos rechazados: $count$",
+    "message": "Enlaces rechazados: $count$",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -946,7 +946,7 @@
     }
   },
   "status_links_none": {
-    "message": "No hay vínculos capturables ($left$ omitidos)",
+    "message": "No hay enlaces capturables ($left$ omitidos)",
     "placeholders": {
       "left": {
         "content": "$1",

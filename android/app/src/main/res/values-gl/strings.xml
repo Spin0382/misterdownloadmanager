@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">listo</string>
     <!-- machine -->
     <string name="startup_stage_unknown">unha fase descoñecida</string>
+    <!-- machine -->
+    <string name="notif_downloading">Descargando</string>
+    <!-- machine -->
+    <string name="notif_stop_all">Deter todo</string>
+    <!-- machine -->
+    <string name="notif_exit">Saír</string>
+    <!-- machine -->
+    <string name="notif_pause">Pausar</string>
+    <!-- machine -->
+    <string name="notif_stop">Deter</string>
+    <!-- machine -->
+    <string name="browser_tabs">Pestanas</string>
+    <!-- machine -->
+    <string name="browser_private">Privadas</string>
+    <!-- machine -->
+    <string name="browser_list">Lista</string>
+    <!-- machine -->
+    <string name="browser_grid">Grade</string>
+    <!-- machine -->
+    <string name="browser_close_all">Pechar todo</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">Pechar pestanas privadas</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">Sen lapelas</string>
+    <!-- machine -->
+    <string name="browser_new_tab">Nova lapela</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">Nova lapela privada</string>
+    <!-- machine -->
+    <string name="browser_close_tab">Pechar lapela</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d bloqueados</string>
 </resources>

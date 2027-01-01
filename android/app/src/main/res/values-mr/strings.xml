@@ -46,4 +46,36 @@
     <string name="startup_stage_ready">तयार होताना</string>
     <!-- machine -->
     <string name="startup_stage_unknown">अज्ञात टप्पा</string>
+    <!-- machine -->
+    <string name="notif_downloading">डाउनलोड करत आहे</string>
+    <!-- machine -->
+    <string name="notif_stop_all">सर्व थांबवा</string>
+    <!-- machine -->
+    <string name="notif_exit">बाहेर पडा</string>
+    <!-- machine -->
+    <string name="notif_pause">विराम द्या</string>
+    <!-- machine -->
+    <string name="notif_stop">थांबवा</string>
+    <!-- machine -->
+    <string name="browser_tabs">टॅब</string>
+    <!-- machine -->
+    <string name="browser_private">खाजगी</string>
+    <!-- machine -->
+    <string name="browser_list">सूची</string>
+    <!-- machine -->
+    <string name="browser_grid">ग्रिड</string>
+    <!-- machine -->
+    <string name="browser_close_all">सर्व बंद करा</string>
+    <!-- machine -->
+    <string name="browser_close_private_tabs">खाजगी टॅब बंद करा</string>
+    <!-- machine -->
+    <string name="browser_no_tabs">कोणतेही टॅब नाहीत</string>
+    <!-- machine -->
+    <string name="browser_new_tab">नवीन टॅब</string>
+    <!-- machine -->
+    <string name="browser_new_private_tab">नवीन खाजगी टॅब</string>
+    <!-- machine -->
+    <string name="browser_close_tab">टॅब बंद करा</string>
+    <!-- machine -->
+    <string name="browser_blocked">%1$d अवरोधित</string>
 </resources>
