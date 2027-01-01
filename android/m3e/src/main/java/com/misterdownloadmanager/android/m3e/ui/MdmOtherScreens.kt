@@ -1,7 +1,16 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +21,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,16 +37,15 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -47,17 +57,34 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.misterdownloadmanager.android.m3e.R
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import org.json.JSONArray
@@ -171,6 +198,142 @@ private fun QueueProgressLine(q: MdmQueue, style: TextStyle) {
     }
 }
 
+private fun HapticFeedback.tick() {
+    performHapticFeedback(HapticFeedbackType.SegmentTick)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Modifier.pressBounce(interaction: MutableInteractionSource, pressedScale: Float = 0.96f): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed) pressedScale else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "queuePress",
+        )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+    colors: ButtonColors? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
+    Button(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        modifier = modifier.pressBounce(interaction),
+        enabled = enabled,
+        colors = colors ?: ButtonDefaults.buttonColors(),
+        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+        interactionSource = interaction,
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueOutlinedButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+    contentColor: Color? = null,
+    borderColor: Color? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
+    OutlinedButton(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        modifier = modifier.pressBounce(interaction),
+        enabled = enabled,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor ?: colors.primary),
+        border = BorderStroke(1.dp, borderColor ?: colors.outline),
+        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+        interactionSource = interaction,
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueBackdrop(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val edge = if (rtl) -1f else 1f
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
+    val clover = MaterialShapes.Clover4Leaf.toShape()
+    val burst = MaterialShapes.SoftBurst.toShape()
+    Box(modifier = modifier.clipToBounds()) {
+        MdmMorphBox(
+            shape = cookie,
+            color = colors.surfaceContainer,
+            modifier =
+                Modifier.size(240.dp)
+                    .align(Alignment.TopEnd)
+                    .offset(x = 96.dp * edge, y = (-84).dp),
+        ) {}
+        MdmMorphBox(
+            shape = clover,
+            color = colors.surfaceContainerLow,
+            modifier =
+                Modifier.size(200.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-76).dp * edge, y = 84.dp),
+        ) {}
+        MdmMorphBox(
+            shape = burst,
+            color = colors.surfaceContainerLow,
+            modifier =
+                Modifier.size(116.dp)
+                    .align(Alignment.TopStart)
+                    .offset(x = (-38).dp * edge, y = 188.dp),
+        ) {}
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MdmQueuesScreen(
@@ -206,8 +369,13 @@ fun MdmQueuesScreen(
         openName = name
         showNewQueue = false
     }
-    val actionWidth = queueActionWidth()
     val open = openName?.let { n -> queues.firstOrNull { it.name == n } }
+    val queueBack = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = queueBack,
+        isBackEnabled = open != null,
+        onBackCompleted = { openName = null },
+    )
     if (open != null) {
         QueuePage(
             queue = open,
@@ -222,6 +390,16 @@ fun MdmQueuesScreen(
             },
             exactAlarmsAllowed = exactAlarmsAllowed,
             onAllowExactAlarms = onAllowExactAlarms,
+            modifier =
+                Modifier.graphicsLayer {
+                    val transition = queueBack.transitionState
+                    val progress =
+                        (transition as? NavigationEventTransitionState.InProgress)?.latestEvent?.progress ?: 0f
+                    val scale = 1f - progress * 0.06f
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 1f - progress * 0.35f
+                },
         )
     } else {
         MdmShell(
@@ -229,57 +407,52 @@ fun MdmQueuesScreen(
             onTab = onTab,
             notice = notice,
         ) { inner ->
-            if (queues.isEmpty()) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .padding(inner)
-                            .padding(bottom = LocalMdmFloatingNavInset.current)
-                            .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(modifier = Modifier.widthIn(max = 560.dp)) {
-                        EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+            Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+                QueueBackdrop(Modifier.matchParentSize())
+                if (queues.isEmpty()) {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .padding(bottom = LocalMdmFloatingNavInset.current)
+                                .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(modifier = Modifier.widthIn(max = 560.dp)) {
+                            EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+                        }
                     }
-                }
-            } else {
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .padding(inner)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp)
-                ) {
+                } else {
                     Column(
                         modifier =
-                            Modifier.fillMaxWidth()
-                                .widthIn(max = 560.dp)
-                                .align(Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            Modifier.fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp)
                     ) {
-                        Spacer(Modifier.height(4.dp))
-                        MdmGroupedColumn(count = queues.size) { index, shape ->
-                            val queue = queues[index]
-                            QueueCard(
-                                queue = queue,
-                                shape = shape,
-                                actionWidth = actionWidth,
-                                onOpen = { openName = queue.name },
-                                onStart = { onStart(queue) },
-                                onStop = { onStop(queue) },
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = { openNewQueue() },
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        Column(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .widthIn(max = 560.dp)
+                                    .align(Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(painterResource(R.drawable.glyph_add), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(tr("New queue"))
+                            Spacer(Modifier.height(4.dp))
+                            queues.forEach { queue ->
+                                QueueCard(
+                                    queue = queue,
+                                    onOpen = { openName = queue.name },
+                                    onStart = { onStart(queue) },
+                                    onStop = { onStop(queue) },
+                                )
+                            }
+                            QueueButton(
+                                label = tr("New queue"),
+                                onClick = { openNewQueue() },
+                                modifier = Modifier.fillMaxWidth(),
+                                icon = R.drawable.glyph_add,
+                                colors = ButtonDefaults.filledTonalButtonColors(),
+                            )
+                            Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                         }
-                        Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                     }
                 }
             }
@@ -288,6 +461,8 @@ fun MdmQueuesScreen(
     if (showNewQueue) {
         val colors = MaterialTheme.colorScheme
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val haptics = LocalHapticFeedback.current
+        val closeInteraction = remember { MutableInteractionSource() }
         ModalBottomSheet(
             onDismissRequest = { showNewQueue = false },
             sheetState = sheetState,
@@ -306,19 +481,17 @@ fun MdmQueuesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Surface(
-                        modifier = Modifier.size(44.dp),
+                    MdmMorphBox(
                         shape = MaterialShapes.Cookie9Sided.toShape(),
                         color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.size(44.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painterResource(R.drawable.glyph_queues_filled),
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        Icon(
+                            painterResource(R.drawable.glyph_queues_filled),
+                            contentDescription = null,
+                            tint = colors.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                     Text(
                         tr("New queue"),
@@ -326,7 +499,14 @@ fun MdmQueuesScreen(
                         color = colors.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { showNewQueue = false }) {
+                    IconButton(
+                        onClick = {
+                            haptics.tick()
+                            showNewQueue = false
+                        },
+                        modifier = Modifier.pressBounce(closeInteraction, 0.9f),
+                        interactionSource = closeInteraction,
+                    ) {
                         Icon(
                             painterResource(R.drawable.glyph_close),
                             contentDescription = tr("Close"),
@@ -347,38 +527,50 @@ fun MdmQueuesScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    OutlinedButton(
+                    QueueOutlinedButton(
+                        label = tr("Cancel"),
                         onClick = { showNewQueue = false },
                         modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                    ) { Text(tr("Cancel")) }
-                    Button(
+                    )
+                    QueueButton(
+                        label = tr("Create"),
                         onClick = { crear() },
-                        enabled = newQueueName.isNotBlank(),
                         modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                    ) { Text(tr("Create")) }
+                        enabled = newQueueName.isNotBlank(),
+                    )
                 }
             }
         }
     }
     deleteAsk?.let { q ->
+        val colors = MaterialTheme.colorScheme
         MdmDialog(
             onDismissRequest = { deleteAsk = null },
-            title = { Text(tr("Delete queue")) },
-            text = { Text(tr("Delete the queue \"{queue}\"? Its downloads stay in the list.").replace("{queue}", q.name)) },
+            title = {
+                Text(
+                    tr("Delete queue"),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = colors.onSurface,
+                )
+            },
+            text = {
+                Text(
+                    tr("Delete the queue \"{queue}\"? Its downloads stay in the list.").replace("{queue}", q.name),
+                    color = colors.onSurfaceVariant,
+                )
+            },
             confirmButton = {
-                TextButton(
+                QueueButton(
+                    label = tr("Delete"),
                     onClick = {
                         onDeleteQueue(q)
                         deleteAsk = null
                         if (openName == q.name) openName = null
                     },
-                ) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                )
             },
-            dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text(tr("Cancel")) } },
+            dismissButton = { QueueOutlinedButton(label = tr("Cancel"), onClick = { deleteAsk = null }) },
         )
     }
 }
@@ -397,144 +589,220 @@ private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun queueStartColors(): ButtonColors {
+private fun QueueBadge(running: Boolean, size: Int, iconSize: Int) {
     val colors = MaterialTheme.colorScheme
-    return ButtonDefaults.buttonColors(
-        containerColor = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
-        disabledContainerColor = colors.surfaceContainerHighest,
-        disabledContentColor = colors.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun queueActionWidth(): Dp {
-    val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    val labels = listOf(tr("Start"), tr("Stop"))
-    val widest =
-        remember(labels, style, density, measurer) {
-            labels.maxOf { label ->
-                with(density) {
-                    measurer
-                        .measure(
-                            text = label,
-                            style = style,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        .size.width
-                        .toDp()
-                }
-            }
-        }
-    return maxOf(80.dp, widest + 32.dp)
+    val shape =
+        rememberMorphShape(
+            if (running) MaterialShapes.Cookie9Sided else MaterialShapes.Cookie12Sided
+        )
+    val container by
+        animateColorAsState(
+            targetValue = if (running) colors.primary else colors.secondaryContainer,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "queueBadge",
+        )
+    val content by
+        animateColorAsState(
+            targetValue = if (running) colors.onPrimary else colors.onSecondaryContainer,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "queueBadgeContent",
+        )
+    MdmMorphBox(
+        shape = shape,
+        color = container,
+        modifier = Modifier.size(size.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.glyph_queues_filled),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(iconSize.dp),
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueCard(
     queue: MdmQueue,
-    shape: Shape,
-    actionWidth: Dp,
     onOpen: () -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val cardColor by
+        animateColorAsState(
+            targetValue = if (queue.running) colors.surfaceContainerHigh else colors.surfaceContainer,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "queueCardColor",
+        )
+    val effects: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastEffectsSpec()
+    val progress = queue.progress
     MdmCompactCard(
-        onClick = onOpen,
-        shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        onClick = {
+            haptics.tick()
+            onOpen()
+        },
+        shape = MaterialTheme.shapes.extraLarge,
+        color = cardColor,
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                queueDisplayName(queue),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val badgeShape =
-                    rememberMorphShape(
-                        if (queue.running) MaterialShapes.Cookie9Sided else MaterialShapes.Cookie12Sided
-                    )
-                val badgeColor by
-                    animateColorAsState(
-                        targetValue = if (queue.running) colors.primaryContainer else colors.surfaceContainerHighest,
-                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        label = "queueBadge",
-                    )
-                val badgeContent by
-                    animateColorAsState(
-                        targetValue = if (queue.running) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        label = "queueBadgeContent",
-                    )
-                MdmMorphBox(
-                    shape = badgeShape,
-                    color = badgeColor,
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.glyph_queues_filled),
-                        contentDescription = null,
-                        tint = badgeContent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                QueueBadge(running = queue.running, size = 52, iconSize = 24)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
+                        queueDisplayName(queue),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
                         queueLine(queue).ltrIsolated(),
-                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         color = colors.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (queue.running) {
-                        QueueProgressLine(
-                            q = queue,
-                            style = MaterialTheme.typography.labelSmall.mdmTnum(),
+                }
+            }
+            if (queue.running && (progress != null || queue.speed > 0L)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (progress != null) {
+                        val fraction = progress.coerceIn(0f, 1f)
+                        LinearWavyProgressIndicator(
+                            progress = { fraction },
+                            modifier =
+                                Modifier.fillMaxWidth().semantics {
+                                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                                },
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainerHighest,
+                        )
+                    }
+                    QueueProgressLine(
+                        q = queue,
+                        style = MaterialTheme.typography.labelMedium.mdmTnum(),
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = queue.running,
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                label = "queueAction",
+            ) { running ->
+                if (running) {
+                    QueueOutlinedButton(
+                        label = tr("Stop"),
+                        onClick = onStop,
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = R.drawable.glyph_pause,
+                        contentColor = colors.primary,
+                        borderColor = colors.primary,
+                    )
+                } else {
+                    QueueButton(
+                        label = tr("Start"),
+                        onClick = onStart,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = queue.count > 0,
+                        icon = R.drawable.glyph_play,
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueHeaderCard(queue: MdmQueue, onStart: () -> Unit, onStop: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val effects: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastEffectsSpec()
+    val progress = queue.progress
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                QueueBadge(running = queue.running, size = 56, iconSize = 26)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        tr(if (queue.running) "Running" else "Not running"),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                    )
+                    if (queue.stateLine.isNotBlank()) {
+                        Text(
+                            queue.stateLine,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
                         )
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (queue.running) {
-                        OutlinedButton(
-                            onClick = onStop,
-                            modifier = Modifier.width(actionWidth),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                            border = BorderStroke(1.dp, colors.primary),
-                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                        ) {
-                            Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                        }
-                    } else {
-                        Button(
-                            onClick = onStart,
-                            enabled = queue.count > 0,
-                            modifier = Modifier.width(actionWidth),
-                            colors = queueStartColors(),
-                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                        ) {
-                            Text(tr("Start"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                        }
-                    }
+            }
+            if (queue.running) {
+                if (progress != null) {
+                    val fraction = progress.coerceIn(0f, 1f)
+                    LinearWavyProgressIndicator(
+                        progress = { fraction },
+                        modifier =
+                            Modifier.fillMaxWidth().semantics {
+                                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                            },
+                        color = colors.primary,
+                        trackColor = colors.surfaceContainerHighest,
+                    )
+                }
+                QueueProgressLine(q = queue, style = MaterialTheme.typography.labelMedium.mdmTnum())
+            }
+            AnimatedContent(
+                targetState = queue.running,
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                label = "queueHeaderAction",
+            ) { running ->
+                if (running) {
+                    QueueOutlinedButton(
+                        label = tr("Stop"),
+                        onClick = onStop,
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = R.drawable.glyph_pause,
+                        contentColor = colors.primary,
+                        borderColor = colors.primary,
+                    )
+                } else {
+                    QueueButton(
+                        label = tr("Start now"),
+                        onClick = onStart,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = queue.count > 0,
+                        icon = R.drawable.glyph_play,
+                    )
                 }
             }
         }
@@ -554,6 +822,7 @@ private fun QueuePage(
     onDelete: () -> Unit,
     exactAlarmsAllowed: Boolean = true,
     onAllowExactAlarms: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val builtin = queue.builtin || queue.name == "Main download queue" || queue.name == "Synchronization queue"
@@ -563,205 +832,258 @@ private fun QueuePage(
     var retriesOpen by remember { mutableStateOf(false) }
     var doneOpen by remember { mutableStateOf(false) }
     var removeAsk by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    MdmShell(tab = MdmTab.Queues, onTab = onTab, back = onBack, screenTitle = queueDisplayName(queue)) { inner ->
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(inner)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-        ) {
+    MdmShell(
+        tab = MdmTab.Queues,
+        onTab = onTab,
+        back = onBack,
+        screenTitle = queueDisplayName(queue),
+        modifier = modifier,
+    ) { inner ->
+        Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+            QueueBackdrop(Modifier.matchParentSize())
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(4.dp))
-                MdmCompactCard(contentPadding = PaddingValues(16.dp)) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            tr(if (queue.running) "Running" else "Not running"),
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = colors.onSurface,
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .widthIn(max = 560.dp)
+                            .align(Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Spacer(Modifier.height(4.dp))
+                    QueueHeaderCard(queue = queue, onStart = onStart, onStop = onStop)
+                    if (!builtin) {
+                        QueueRow(
+                            tr("Rename"),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            icon = R.drawable.glyph_sliders,
+                            onClick = { renameOpen = true },
                         )
-                        if (queue.stateLine.isNotBlank()) {
-                            Text(queue.stateLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        }
-                        if (queue.running) {
-                            QueueProgressLine(
-                                q = queue,
-                                style = MaterialTheme.typography.labelMedium.mdmTnum(),
-                            )
-                        }
-                        if (queue.running) {
-                            OutlinedButton(
-                                onClick = onStop,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                                border = BorderStroke(1.dp, colors.primary),
-                                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                            ) {
-                                Text(tr("Stop"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                            }
-                        } else {
-                            Button(
-                                onClick = onStart,
-                                enabled = queue.count > 0,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = queueStartColors(),
-                                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                            ) {
-                                Text(tr("Start now"), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
-                            }
-                        }
                     }
-                }
-                if (!builtin) {
-                    QueueRow(tr("Rename"), onClick = { renameOpen = true })
-                }
-                SectionLabel(tr("Schedule"))
-                val scheduleRows =
-                    buildList {
-                        add("sync")
-                        add("start")
-                        if (queue.startAt != null) {
-                            add("start_time")
-                            add("days")
+                    SectionLabel(tr("Schedule"))
+                    val scheduleRows =
+                        buildList {
+                            add("sync")
+                            add("start")
+                            if (queue.startAt != null) {
+                                add("start_time")
+                                add("days")
+                            }
+                            add("stop")
+                            if (queue.stopAt != null) add("stop_time")
+                            add("startup")
                         }
-                        add("stop")
-                        if (queue.stopAt != null) add("stop_time")
-                        add("startup")
-                    }
-                MdmGroupedColumn(count = scheduleRows.size) { index, shape ->
-                    when (scheduleRows[index]) {
-                        "sync" ->
-                            QueueSwitchRow(tr("Synchronization queue"), queue.sync, shape) { on ->
-                                onUpdate(JSONObject().put("sync", on).toString())
-                            }
-                        "start" ->
-                            QueueSwitchRow(tr("Start at a set time"), queue.startAt != null, shape) { on ->
-                                if (on) timeAsk = Triple(true, "23:00", false)
-                                else onUpdate(JSONObject().put("schedule", JSONObject().put("start_at", JSONObject.NULL)).toString())
-                            }
-                        "start_time" ->
-                            queue.startAt?.let { at ->
-                                QueueRow(tr("Start time"), value = at, shape = shape, onClick = { timeAsk = Triple(true, at, false) })
-                            }
-                        "days" -> {
-                            val order = listOf(1, 2, 3, 4, 5, 6, 0)
-                            val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
-                            MdmCompactCard(shape = shape) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    MdmGroupedColumn(count = scheduleRows.size) { index, shape ->
+                        when (scheduleRows[index]) {
+                            "sync" ->
+                                QueueSwitchRow(
+                                    tr("Synchronization queue"),
+                                    queue.sync,
+                                    shape,
+                                    icon = R.drawable.glyph_queues_filled,
+                                ) { on ->
+                                    onUpdate(JSONObject().put("sync", on).toString())
+                                }
+                            "start" ->
+                                QueueSwitchRow(
+                                    tr("Start at a set time"),
+                                    queue.startAt != null,
+                                    shape,
+                                    icon = R.drawable.glyph_clock,
+                                ) { on ->
+                                    if (on) timeAsk = Triple(true, "23:00", false)
+                                    else onUpdate(JSONObject().put("schedule", JSONObject().put("start_at", JSONObject.NULL)).toString())
+                                }
+                            "start_time" ->
+                                queue.startAt?.let { at ->
+                                    QueueRow(
+                                        tr("Start time"),
+                                        value = at,
+                                        shape = shape,
+                                        icon = R.drawable.glyph_clock_filled,
+                                        onClick = { timeAsk = Triple(true, at, false) },
+                                    )
+                                }
+                            "days" -> {
+                                val order = listOf(1, 2, 3, 4, 5, 6, 0)
+                                val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
+                                MdmCompactCard(
+                                    shape = shape,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                 ) {
-                                    order.forEachIndexed { k, day ->
-                                        val on = queue.days.getOrElse(day) { true }
-                                        Surface(
-                                            onClick = {
-                                                val arr = JSONArray()
-                                                for (i in 0..6) arr.put(if (i == day) !on else queue.days.getOrElse(i) { true })
-                                                onUpdate(JSONObject().put("schedule", JSONObject().put("days", arr)).toString())
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(percent = 50),
-                                            color = if (on) colors.primary else colors.surfaceContainerHigh,
-                                            contentColor = if (on) colors.onPrimary else colors.onSurfaceVariant,
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            tr("Days"),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.onSurface,
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            Box(
-                                                modifier = Modifier.fillMaxWidth().height(40.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(labels[k], style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                                            order.forEachIndexed { k, day ->
+                                                val on = queue.days.getOrElse(day) { true }
+                                                DayChip(
+                                                    label = labels[k],
+                                                    checked = on,
+                                                    modifier = Modifier.weight(1f),
+                                                    onChange = {
+                                                        val arr = JSONArray()
+                                                        for (i in 0..6) arr.put(if (i == day) !on else queue.days.getOrElse(i) { true })
+                                                        onUpdate(JSONObject().put("schedule", JSONObject().put("days", arr)).toString())
+                                                    },
+                                                )
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-                        "stop" ->
-                            QueueSwitchRow(tr("Stop at a set time"), queue.stopAt != null, shape) { on ->
-                                if (on) timeAsk = Triple(false, "07:30", false)
-                                else onUpdate(JSONObject().put("schedule", JSONObject().put("stop_at", JSONObject.NULL)).toString())
-                            }
-                        "stop_time" ->
-                            queue.stopAt?.let { at ->
-                                QueueRow(tr("Stop time"), value = at, shape = shape, onClick = { timeAsk = Triple(false, at, false) })
-                            }
-                        "startup" ->
-                            QueueSwitchRow(tr("Start when the app starts"), queue.startOnStartup, shape) { on ->
-                                onUpdate(JSONObject().put("schedule", JSONObject().put("start_on_startup", on)).toString())
-                            }
-                        else -> Unit
-                    }
-                }
-                if (!exactAlarmsAllowed && (queue.startAt != null || queue.stopAt != null)) {
-                    MdmCompactCard {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                tr("Exact alarms aren't allowed: the queue may start late."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.error,
-                            )
-                        }
-                        TextButton(onClick = onAllowExactAlarms) { Text(tr("Allow")) }
-                    }
-                }
-                SectionLabel(tr("Downloading"))
-                MdmGroupedColumn(count = 3) { index, shape ->
-                    when (index) {
-                        0 ->
-                            QueueRow(
-                                tr("Downloads at the same time"),
-                                value = queue.filesAtOnce.toString(),
-                                shape = shape,
-                                onClick = { atOnceOpen = true },
-                            )
-                        1 ->
-                            QueueRow(
-                                tr("Tries for a failed download"),
-                                value = queue.retries?.toString() ?: tr("Until it works"),
-                                shape = shape,
-                                onClick = { retriesOpen = true },
-                            )
-                        2 ->
-                            QueueRow(
-                                tr("When the queue is done"),
-                                value = tr(if (queue.exitWhenDone) "Close the app" else "Nothing"),
-                                shape = shape,
-                                onClick = { doneOpen = true },
-                            )
-                        else -> Unit
-                    }
-                }
-                SectionLabel(tr("In this queue") + " (" + queue.count + ")")
-                if (queue.items.isEmpty()) {
-                    Text(
-                        tr("No downloads in this queue. In Add link, choose Download later and this queue."),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                    )
-                } else {
-                    MdmGroupedColumn(count = queue.items.size) { index, shape ->
-                        val id = queue.itemIds.getOrNull(index)
-                        val name = queue.items[index]
-                        val state = queue.itemStates.getOrNull(index).orEmpty()
-                        MdmCompactCard(shape = shape, onClick = { if (id != null) removeAsk = id to name }) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (state.isNotBlank()) Text(state, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Icon(painterResource(R.drawable.glyph_close), contentDescription = tr("Remove from queue"), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            "stop" ->
+                                QueueSwitchRow(
+                                    tr("Stop at a set time"),
+                                    queue.stopAt != null,
+                                    shape,
+                                    icon = R.drawable.glyph_clock,
+                                ) { on ->
+                                    if (on) timeAsk = Triple(false, "07:30", false)
+                                    else onUpdate(JSONObject().put("schedule", JSONObject().put("stop_at", JSONObject.NULL)).toString())
+                                }
+                            "stop_time" ->
+                                queue.stopAt?.let { at ->
+                                    QueueRow(
+                                        tr("Stop time"),
+                                        value = at,
+                                        shape = shape,
+                                        icon = R.drawable.glyph_clock_filled,
+                                        onClick = { timeAsk = Triple(false, at, false) },
+                                    )
+                                }
+                            "startup" ->
+                                QueueSwitchRow(
+                                    tr("Start when the app starts"),
+                                    queue.startOnStartup,
+                                    shape,
+                                    icon = R.drawable.glyph_play,
+                                ) { on ->
+                                    onUpdate(JSONObject().put("schedule", JSONObject().put("start_on_startup", on)).toString())
+                                }
+                            else -> Unit
                         }
                     }
+                    if (!exactAlarmsAllowed && (queue.startAt != null || queue.stopAt != null)) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    MdmMorphBox(
+                                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                                        color = colors.error,
+                                        modifier = Modifier.size(36.dp),
+                                    ) {
+                                        Icon(
+                                            painterResource(R.drawable.glyph_warn_filled),
+                                            contentDescription = null,
+                                            tint = colors.onError,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                    Text(
+                                        tr("Exact alarms aren't allowed: the queue may start late."),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.onErrorContainer,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                QueueOutlinedButton(
+                                    label = tr("Allow"),
+                                    onClick = onAllowExactAlarms,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentColor = colors.onErrorContainer,
+                                    borderColor = colors.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+                    SectionLabel(tr("Downloading"))
+                    MdmGroupedColumn(count = 3) { index, shape ->
+                        when (index) {
+                            0 ->
+                                QueueRow(
+                                    tr("Downloads at the same time"),
+                                    value = queue.filesAtOnce.toString(),
+                                    shape = shape,
+                                    icon = R.drawable.glyph_sliders,
+                                    onClick = { atOnceOpen = true },
+                                )
+                            1 ->
+                                QueueRow(
+                                    tr("Tries for a failed download"),
+                                    value = queue.retries?.toString() ?: tr("Until it works"),
+                                    shape = shape,
+                                    icon = R.drawable.glyph_retry,
+                                    onClick = { retriesOpen = true },
+                                )
+                            2 ->
+                                QueueRow(
+                                    tr("When the queue is done"),
+                                    value = tr(if (queue.exitWhenDone) "Close the app" else "Nothing"),
+                                    shape = shape,
+                                    icon = R.drawable.glyph_check_filled,
+                                    onClick = { doneOpen = true },
+                                )
+                            else -> Unit
+                        }
+                    }
+                    SectionLabel(tr("In this queue") + " (" + queue.count + ")")
+                    if (queue.items.isEmpty()) {
+                        Text(
+                            tr("No downloads in this queue. In Add link, choose Download later and this queue."),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        )
+                    } else {
+                        MdmGroupedColumn(count = queue.items.size) { index, shape ->
+                            val id = queue.itemIds.getOrNull(index)
+                            val name = queue.items[index]
+                            val state = queue.itemStates.getOrNull(index).orEmpty()
+                            QueueMemberRow(
+                                name = name,
+                                state = state,
+                                shape = shape,
+                                onClick = { if (id != null) removeAsk = id to name },
+                            )
+                        }
+                    }
+                    if (!builtin) {
+                        Spacer(Modifier.height(8.dp))
+                        QueueRow(
+                            tr("Delete queue"),
+                            danger = true,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            icon = R.drawable.glyph_trash,
+                            onClick = onDelete,
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
-                if (!builtin) {
-                    Spacer(Modifier.height(8.dp))
-                    QueueRow(tr("Delete queue"), danger = true, onClick = onDelete)
-                }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -769,28 +1091,43 @@ private fun QueuePage(
         var text by remember { mutableStateOf(queue.name) }
         MdmDialog(
             onDismissRequest = { renameOpen = false },
-            title = { Text(tr("Rename")) },
+            title = {
+                Text(
+                    tr("Rename"),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = colors.onSurface,
+                )
+            },
             text = {
                 MdmTextField(
                     value = text,
                     onValueChange = { text = it },
                     label = tr("Name"),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions =
+                        KeyboardActions(
+                            onDone = {
+                                if (text.isNotBlank()) {
+                                    onUpdate(JSONObject().put("new_name", text.trim()).toString())
+                                    renameOpen = false
+                                }
+                            }
+                        ),
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
-                Button(
-                    enabled = text.isNotBlank(),
+                QueueButton(
+                    label = tr("Save"),
                     onClick = {
                         onUpdate(JSONObject().put("new_name", text.trim()).toString())
                         renameOpen = false
                     },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Save")) }
+                    enabled = text.isNotBlank(),
+                )
             },
-            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text(tr("Cancel")) } },
+            dismissButton = { QueueOutlinedButton(label = tr("Cancel"), onClick = { renameOpen = false }) },
         )
     }
     timeAsk?.let { (start, current, _) ->
@@ -799,7 +1136,13 @@ private fun QueuePage(
         val ok = Regex("^([01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$").matches(text.trim())
         MdmDialog(
             onDismissRequest = { timeAsk = null },
-            title = { Text(tr(if (start) "Start time" else "Stop time")) },
+            title = {
+                Text(
+                    tr(if (start) "Start time" else "Stop time"),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = colors.onSurface,
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MdmTextField(
@@ -824,7 +1167,8 @@ private fun QueuePage(
                 }
             },
             confirmButton = {
-                Button(
+                QueueButton(
+                    label = tr("Save"),
                     onClick = {
                         if (!ok) bad = true else {
                             val p = text.trim().split(":")
@@ -836,18 +1180,22 @@ private fun QueuePage(
                             timeAsk = null
                         }
                     },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Save")) }
+                )
             },
-            dismissButton = { TextButton(onClick = { timeAsk = null }) { Text(tr("Cancel")) } },
+            dismissButton = { QueueOutlinedButton(label = tr("Cancel"), onClick = { timeAsk = null }) },
         )
     }
     if (atOnceOpen) {
         var text by remember { mutableStateOf(queue.filesAtOnce.toString()) }
         MdmDialog(
             onDismissRequest = { atOnceOpen = false },
-            title = { Text(tr("Downloads at the same time")) },
+            title = {
+                Text(
+                    tr("Downloads at the same time"),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = colors.onSurface,
+                )
+            },
             text = {
                 MdmTextField(
                     value = text,
@@ -859,17 +1207,16 @@ private fun QueuePage(
                 )
             },
             confirmButton = {
-                Button(
-                    enabled = text.toIntOrNull()?.let { it in 1..99 } == true,
+                QueueButton(
+                    label = tr("Save"),
                     onClick = {
                         onUpdate(JSONObject().put("files_at_once", text.toInt()).toString())
                         atOnceOpen = false
                     },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Save")) }
+                    enabled = text.toIntOrNull()?.let { it in 1..99 } == true,
+                )
             },
-            dismissButton = { TextButton(onClick = { atOnceOpen = false }) { Text(tr("Cancel")) } },
+            dismissButton = { QueueOutlinedButton(label = tr("Cancel"), onClick = { atOnceOpen = false }) },
         )
     }
     if (retriesOpen) {
@@ -902,54 +1249,258 @@ private fun QueuePage(
     removeAsk?.let { (id, name) ->
         MdmDialog(
             onDismissRequest = { removeAsk = null },
-            title = { Text(tr("Stop waiting in this queue?")) },
-            text = { Text(tr("{name} leaves this queue. It stays in Downloads, where you can start it yourself.").replace("{name}", name)) },
-            confirmButton = {
-                Button(
-                    onClick = { onRemoveMember(id); removeAsk = null },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Remove from queue")) }
+            title = {
+                Text(
+                    tr("Stop waiting in this queue?"),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = colors.onSurface,
+                )
             },
-            dismissButton = { TextButton(onClick = { removeAsk = null }) { Text(tr("Cancel")) } },
+            text = {
+                Text(
+                    tr("{name} leaves this queue. It stays in Downloads, where you can start it yourself.").replace("{name}", name),
+                    color = colors.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                QueueButton(
+                    label = tr("Remove from queue"),
+                    onClick = {
+                        onRemoveMember(id)
+                        removeAsk = null
+                    },
+                )
+            },
+            dismissButton = { QueueOutlinedButton(label = tr("Cancel"), onClick = { removeAsk = null }) },
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp).padding(top = 8.dp, bottom = 2.dp),
-    )
+    val colors = MaterialTheme.colorScheme
+    val marker = MaterialShapes.Cookie4Sided.toShape()
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 4.dp)
+                .padding(top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(modifier = Modifier.size(10.dp), shape = marker, color = colors.primary) {}
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = colors.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RowIconTile(@DrawableRes icon: Int, danger: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialShapes.Cookie12Sided.toShape()
+    MdmMorphBox(
+        shape = shape,
+        color = if (danger) colors.errorContainer else colors.secondaryContainer,
+        modifier = Modifier.size(32.dp),
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = if (danger) colors.onErrorContainer else colors.onSecondaryContainer,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueRow(
     title: String,
     value: String? = null,
     danger: Boolean = false,
     shape: Shape = MaterialTheme.shapes.extraLarge,
+    @DrawableRes icon: Int? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard(onClick = onClick, shape = shape) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = if (danger) colors.error else colors.onSurface, modifier = Modifier.weight(1f))
-        if (value != null) Text(value.ltrIsolated(), style = MaterialTheme.typography.bodyMedium.mdmTnum(), color = colors.onSurfaceVariant)
+    val haptics = LocalHapticFeedback.current
+    MdmCompactCard(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        shape = shape,
+        horizontalSpacing = 10.dp,
+    ) {
+        if (icon != null) RowIconTile(icon = icon, danger = danger)
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (danger) colors.error else colors.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        if (value != null) {
+            Text(
+                value.ltrIsolated(),
+                style = MaterialTheme.typography.bodyMedium.mdmTnum(),
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                textAlign = TextAlign.End,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else if (!danger) {
+            Icon(
+                painterResource(R.drawable.glyph_chevron),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueSwitchRow(
     title: String,
     checked: Boolean,
     shape: Shape = MaterialTheme.shapes.extraLarge,
+    @DrawableRes icon: Int? = null,
     onChange: (Boolean) -> Unit,
 ) {
-    MdmCompactCard(onClick = { onChange(!checked) }, shape = shape) {
+    val haptics = LocalHapticFeedback.current
+    MdmCompactCard(
+        onClick = {
+            haptics.tick()
+            onChange(!checked)
+        },
+        modifier =
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
+        shape = shape,
+        horizontalSpacing = 10.dp,
+    ) {
+        if (icon != null) RowIconTile(icon = icon)
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         MdmSwitch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DayChip(
+    label: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val shape =
+        rememberMorphShape(
+            target = if (checked) MaterialShapes.Cookie9Sided else MaterialShapes.Cookie12Sided,
+            spec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        )
+    val containerColor by
+        animateColorAsState(
+            targetValue = if (checked) colors.primary else colors.surfaceContainerHigh,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "dayChipContainer",
+        )
+    val labelColor by
+        animateColorAsState(
+            targetValue = if (checked) colors.onPrimary else colors.onSurfaceVariant,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "dayChipLabel",
+        )
+    MdmMorphBox(
+        shape = shape,
+        color = containerColor,
+        modifier =
+            modifier
+                .height(48.dp)
+                .pressBounce(interaction, 0.92f)
+                .toggleable(
+                    value = checked,
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = {
+                        haptics.tick()
+                        onChange()
+                    },
+                ),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMediumEmphasized,
+            color = labelColor,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueueMemberRow(
+    name: String,
+    state: String,
+    shape: Shape,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val tileShape = MaterialShapes.Cookie12Sided.toShape()
+    MdmCompactCard(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        shape = shape,
+        horizontalSpacing = 10.dp,
+    ) {
+        RowIconTile(icon = R.drawable.glyph_file)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (state.isNotBlank()) {
+                Text(
+                    state,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        MdmMorphBox(
+            shape = tileShape,
+            color = colors.surfaceContainerHigh,
+            modifier = Modifier.size(32.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.glyph_close),
+                contentDescription = tr("Remove from queue"),
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
