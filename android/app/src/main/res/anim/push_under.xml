@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Forward: the screen covered moves a little toward the leading side (left) under the new one. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:interpolator/linear_out_slow_in"
-    android:duration="300">
+    android:interpolator="@interpolator/mdm_ease_out"
+    android:duration="240">
     <translate android:fromXDelta="0" android:toXDelta="-8%" />
 </set>
