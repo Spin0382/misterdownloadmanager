@@ -434,14 +434,30 @@ object Opener {
         val dirType = android.provider.DocumentsContract.Document.MIME_TYPE_DIR
         val folderType = "resource/folder"
         val pm = context.packageManager
-        fun intentFor(type: String) = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, type)
-            .addCategory(Intent.CATEGORY_DEFAULT)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .setClipData(ClipData.newRawUri("", uri))
+        fun viewFor(type: String): Intent {
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, type)
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.setClipData(ClipData.newRawUri("", uri))
+            return intent
+        }
+        fun explicitFor(pkg: String, name: String, type: String): Intent {
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setClassName(pkg, name)
+                .setDataAndType(uri, type)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.setClipData(ClipData.newRawUri("", uri))
+            return intent
+        }
         fun handlers(type: String): List<ResolveInfo> =
-            pm.queryIntentActivities(intentFor(type), PackageManager.MATCH_DEFAULT_ONLY)
+            pm.queryIntentActivities(viewFor(type), PackageManager.MATCH_DEFAULT_ONLY)
         fun component(r: ResolveInfo): String? = r.activityInfo?.let { "${it.packageName}/${it.name}" }
+        fun chooser(target: Intent, others: Collection<Intent>): Intent {
+            val chooser = Intent.createChooser(target, context.getString(R.string.open_folder_with))
+            if (others.isNotEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, others.toTypedArray())
+            return chooser
+        }
         val dirApps = handlers(dirType)
         val folderApps = handlers(folderType)
         val targetType = if (dirApps.isNotEmpty() || folderApps.isEmpty()) dirType else folderType
@@ -453,11 +469,7 @@ object Opener {
             val key = component(r) ?: continue
             if (key in targetKeys || key in extra) continue
             val a = r.activityInfo ?: continue
-            extra[key] = Intent(Intent.ACTION_VIEW)
-                .setClassName(a.packageName, a.name)
-                .setDataAndType(uri, if (targetType == dirType) folderType else dirType)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .setClipData(ClipData.newRawUri("", uri))
+            extra[key] = explicitFor(a.packageName, a.name, if (targetType == dirType) folderType else dirType)
         }
         // ZArchiver and other managers that only declare generic file filters still open a folder
         // from its document address: offer them when installed and not listed above.
@@ -466,24 +478,16 @@ object Opener {
             val a = launch.component ?: continue
             val key = "${a.packageName}/${a.className}"
             if (key in targetKeys || key in extra) continue
-            extra[key] = Intent(Intent.ACTION_VIEW)
-                .setClassName(a.packageName, a.className)
-                .setDataAndType(uri, folderType)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .setClipData(ClipData.newRawUri("", uri))
+            extra[key] = explicitFor(a.packageName, a.className, folderType)
         }
-        val target = intentFor(targetType)
+        val target = viewFor(targetType)
         if (targetKeys.isEmpty()) {
             val firstKey = extra.keys.firstOrNull() ?: return target
             val first = extra.remove(firstKey) ?: return target
-            return if (extra.isEmpty()) {
-                first
-            } else {
-                Intent.createChooser(first, context.getString(R.string.open_folder_with), extra.values.toTypedArray())
-            }
+            return if (extra.isEmpty()) first else chooser(first, extra.values)
         }
         if (extra.isEmpty()) return target
-        return Intent.createChooser(target, context.getString(R.string.open_folder_with), extra.values.toTypedArray())
+        return chooser(target, extra.values)
     }
 }
 
