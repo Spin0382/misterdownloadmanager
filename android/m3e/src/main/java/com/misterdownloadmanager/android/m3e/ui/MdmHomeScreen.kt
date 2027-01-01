@@ -1,9 +1,9 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -76,6 +78,7 @@ private data class MdmCount(
     val accent: Color,
     val shape: RoundedPolygon,
     val alt: RoundedPolygon,
+    val filter: String,
 )
 
 /** Splits "12.4 MB/s" into the figure and its unit, so the numeral can carry the size. */
@@ -89,6 +92,7 @@ private fun splitRate(rate: String): Pair<String, String> {
 fun MdmHomeScreen(
     state: MdmHomeState = MdmHomeState(),
     onTab: (MdmTab) -> Unit = {},
+    onOpenDownloads: (String) -> Unit = { onTab(MdmTab.Downloads) },
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
@@ -108,6 +112,7 @@ fun MdmHomeScreen(
         Column(
             modifier =
                 Modifier.fillMaxSize()
+                    .mdmBackdrop()
                     .padding(inner)
                     .padding(horizontal = 16.dp)
         ) {
@@ -124,7 +129,7 @@ fun MdmHomeScreen(
                 } else {
                     DownloadingCard(state = state, onPauseAll = onPauseAll)
                 }
-                CountsSection(state = state, onOpenDownloads = { onTab(MdmTab.Downloads) })
+                CountsSection(state = state, onOpenDownloads = onOpenDownloads)
                 FactsSection(state = state)
             }
         }
@@ -135,6 +140,8 @@ fun MdmHomeScreen(
 @Composable
 private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val pauseInteraction = remember { MutableInteractionSource() }
     val (figure, unit) = splitRate(tr(state.rate))
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -224,10 +231,14 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                 }
             }
             Button(
-                onClick = onPauseAll,
-                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onPauseAll()
+                },
+                modifier = Modifier.fillMaxWidth().mdmPressBounce(pauseInteraction, 0.97f),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                interactionSource = pauseInteraction,
             ) {
                 Icon(
                     painterResource(
@@ -257,8 +268,9 @@ private fun IdleCard(onAddLink: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
+private fun CountsSection(state: MdmHomeState, onOpenDownloads: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val rows =
         listOf(
             MdmCount(
@@ -268,6 +280,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 colors.tertiary,
                 MaterialShapes.Cookie9Sided,
                 MaterialShapes.Cookie12Sided,
+                "Unfinished",
             ),
             MdmCount(
                 R.drawable.glyph_check_filled,
@@ -276,6 +289,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 colors.primary,
                 MaterialShapes.Clover4Leaf,
                 MaterialShapes.Cookie4Sided,
+                "Finished",
             ),
             MdmCount(
                 R.drawable.glyph_warn_filled,
@@ -284,31 +298,44 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: () -> Unit) {
                 colors.error,
                 MaterialShapes.Cookie6Sided,
                 MaterialShapes.Cookie9Sided,
+                "Failed",
             ),
         )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr("Downloads"),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleLargeEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
         MdmGroupedColumn(count = rows.size) { index, shape ->
             val row = rows[index]
-            MdmCompactCard(
-                onClick = onOpenDownloads,
+            val interaction = remember { MutableInteractionSource() }
+            Surface(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onOpenDownloads(row.filter)
+                },
+                modifier = Modifier.fillMaxWidth().mdmPressBounce(interaction, 0.97f),
                 shape = shape,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                color = colors.surfaceContainer,
+                interactionSource = interaction,
             ) {
-                StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape, alt = row.alt)
-                Text(
-                    row.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    row.value.toString(),
-                    style =
-                        MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(weight = 700),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    StatBadge(icon = row.icon, tint = row.accent, polygon = row.shape, alt = row.alt)
+                    Text(
+                        row.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        row.value.toString(),
+                        style =
+                            MaterialTheme.typography.titleLargeEmphasized.mdmNumeral(weight = 700),
+                    )
+                }
             }
         }
     }
@@ -351,7 +378,7 @@ private fun FactsSection(state: MdmHomeState) {
         }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = colors.surfaceContainer,
     ) {
         Column(
