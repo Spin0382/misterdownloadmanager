@@ -1604,6 +1604,9 @@
 #. button of the first start's setup window: the step before
 #, machine
 	Back	Atrás
+#. text in phonebrowser.rs
+#. the phone's browser: the button in the address bar that goes back to MDM's screen
+	Back to MDM	Volver a MDM
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine

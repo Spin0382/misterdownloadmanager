@@ -562,6 +562,8 @@ pub fn texts_json() -> String {
         "Search or type an address",
         // i18n: the phone's browser: a button, back to the page before
         "Back",
+        // i18n: the phone's browser: the button in the address bar that goes back to MDM's screen
+        "Back to MDM",
         // i18n: the phone's browser: a button, forward to the next page
         "Forward",
         // i18n: the phone's browser: a button, load the page again

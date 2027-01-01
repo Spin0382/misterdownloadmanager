@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.view.animation.PathInterpolator
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -42,22 +43,12 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.dp
-import com.misterdownloadmanager.android.m3e.theme.MdmTheme
-import com.misterdownloadmanager.android.m3e.ui.MdmFloatingNavBar
-import com.misterdownloadmanager.android.m3e.ui.MdmTab
+import com.misterdownloadmanager.android.m3e.R as M3eR
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -66,7 +57,7 @@ import java.net.URLEncoder
  * MDM's web browser: Android's WebView in an activity of its own over the app's (the app's
  * screen is egui's, in a GameActivity whose surface can't hold Android's views well), with its
  * chrome in Android's own views in MDM's colours: the address bar (its security sign, the
- * loading bar, the shield and its count), Back, Forward, Reload or Stop, the tabs and the menu
+ * loading bar, the button back to MDM), Back, Forward, Reload or Stop, the tabs and the menu
  * at the bottom where a thumb reaches them, the tab switcher (a grid or a list, private tabs
  * apart), the menu's sheet, find in page, the history and the browser's settings.
  *
@@ -82,7 +73,6 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private lateinit var column: LinearLayout
     private lateinit var address: EditText
     private lateinit var security: ImageButton
-    private lateinit var shield: TextView
     private lateinit var progress: ProgressBar
     private lateinit var progressGate: LoaderGate
     private lateinit var pageHolder: FrameLayout
@@ -99,9 +89,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private lateinit var tabsButton: TextView
     private lateinit var privateBadge: View
 
-    /** The browser's own bar and MDM's bottom bar under it: hidden while the page scrolls down. */
+    /** The browser's own bottom bar: hidden while the page scrolls down. */
     private lateinit var bars: LinearLayout
-    private lateinit var nav: View
     private var barsHidden = false
 
     /** Over a private tab: what it is, and Close private tabs. */
@@ -133,6 +122,12 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             delegate.localNightMode = Browser.nightMode
         }
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            // When nothing else says how the browser comes in or goes (the app's own screen
+            // does): a quick fade, as the app's sections do (BrowserUi.kt's Motion).
+            overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_OPEN, R.anim.section_in, R.anim.section_hold)
+            overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.section_hold, R.anim.section_out)
+        }
         if (!Platform.ready()) {
             // Android made this screen again in a new process (it ended the app's while the
             // browser was in front): the app starts first, and opens the browser again.
@@ -318,24 +313,18 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             }
         }
         top.addView(address, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        shield = TextView(this).apply {
-            setCompoundDrawablesRelativeWithIntrinsicBounds(null, Glyph(Glyph.Kind.SHIELD, k.accent, k.dp(24)), null, null)
-            // Its count in the icon's own size (it sits in the bar's 64 dp, not in the text's
-            // flow): a large font size doesn't push the shield into the address.
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
-            setTextColor(k.accentText)
-            gravity = Gravity.CENTER
-            setSingleLine()
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            minWidth = k.dp(48)
-            maxWidth = k.dp(88)
-            minHeight = k.dp(48)
+        // Back to MDM's own screen: its logo, 48 dp like the lock, one tap from any page (the
+        // app's floating navigation bar is the app's, and goes down as the browser opens).
+        val mdm = ImageButton(this).apply {
+            setImageDrawable(AppCompatResources.getDrawable(context, M3eR.drawable.mdm_logo))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = tr("Back to MDM")
+            tooltipText = tr("Back to MDM")
             background = k.ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.WHITE) })
-            setOnClickListener { shieldSheet() }
+            setPadding(k.dp(10), k.dp(10), k.dp(10), k.dp(10))
+            setOnClickListener { backToMdm() }
         }
-        // The bar's spacing on both sides of the address, as the lock has it (its 12 dp inside
-        // its 48): the shield and its count never touch the field, either way the bar reads.
-        top.addView(shield, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        top.addView(mdm, LinearLayout.LayoutParams(k.dp(48), k.dp(48)).apply {
             marginStart = k.dp(4)
         })
         column.addView(top, k.matchWrap())
@@ -496,24 +485,22 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         })
         cell(backButton); cell(forwardButton); cell(reloadButton); cell(tabsCell)
         cell(k.iconButton(Glyph.Kind.MENU, tr("Menu")) { menuSheet() })
-        // The same floating pill navigation bar as the Compose screens (five tabs, Browser chosen):
-        // the other pages open M3E there, the tabs kept as they are.
-        bars = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(k.surface) }
+        // The browser's own controls at the bottom; MDM's floating navigation bar stays in the
+        // app (it goes down as the browser opens), so the browser leaves it out.
+        bars = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(k.sheet) }
         bars.addView(bottom, k.matchWrap())
-        nav = browserNav()
-        bars.addView(nav, k.matchWrap())
         column.addView(bars, k.matchWrap())
         // Edge to edge: the bars stand clear of the status and navigation bars and the keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val system = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             if (fullView == null) {
-                // MDM's bar reaches under the gesture area, as the app's does; the keyboard
-                // covers it (it goes while one is up).
-                val typing = ime.bottom > bars.bottom
-                v.setPadding(bars.left, bars.top, bars.right, if (typing) ime.bottom else 0)
-                nav.visibility = if (typing) View.GONE else View.VISIBLE
-                nav.setPadding(0, 0, 0, bars.bottom)
+                // The controls reach under the gesture area, as the app's bar does; the keyboard
+                // covers them (they sit above one while typing).
+                val typing = ime.bottom > system.bottom
+                v.setPadding(system.left, system.top, system.right, if (typing) ime.bottom else 0)
+                bottom.setPadding(0, 0, 0, if (typing) 0 else system.bottom)
+                bottom.minimumHeight = k.dp(56) + if (typing) 0 else system.bottom
                 top.setBackgroundColor(k.surface)
             }
             WindowInsetsCompat.CONSUMED
@@ -522,25 +509,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         setContentView(root)
     }
 
-    /** The app's own floating pill bar (MdmFloatingNavBar): five tabs, localized by resources. */
-    private fun browserNav(): View = ComposeView(this).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-        setContent {
-            MdmTheme(dark = k.dark) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MdmFloatingNavBar(
-                        selected = MdmTab.Browser,
-                        onTab = { tab -> if (tab != MdmTab.Browser) toApp(tab.name.lowercase()) },
-                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-                    )
-                }
-            }
-        }
+    /** Back to MDM's own screen: the app's screen under the browser, or its Home if the browser came first. */
+    private fun backToMdm() {
+        if (isTaskRoot) toApp("home") else Browser.entry.finish(this, Browser.rtl)
     }
 
     /**
@@ -583,9 +554,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (on) {
             bars.visibility = View.VISIBLE
             bars.translationY = bars.height.toFloat()
-            bars.animate().translationY(0f).setDuration(180).start()
+            bars.animate().translationY(0f).setDuration(170).setInterpolator(EASE_OUT).start()
         } else {
-            bars.animate().translationY(bars.height.toFloat()).setDuration(180)
+            bars.animate().translationY(bars.height.toFloat()).setDuration(150).setInterpolator(EASE_IN)
                 .withEndAction { if (barsHidden) bars.visibility = View.GONE }.start()
         }
     }
@@ -616,7 +587,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 }
                 pullFrom = -1f
                 pullArmed = false
-                pull.animate().alpha(0f).setDuration(150).withEndAction { pull.visibility = View.GONE; pull.alpha = 1f }.start()
+                pull.animate().alpha(0f).setDuration(150).setInterpolator(EASE_OUT).withEndAction { pull.visibility = View.GONE; pull.alpha = 1f }.start()
             }
         }
     }
@@ -689,6 +660,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         pageHolder.removeAllViews()
         val w = t.view(this)
         (w.parent as? ViewGroup)?.removeView(w)
+        // The page's own colour until the page paints: no white flash when the browser opens dark.
+        w.setBackgroundColor(k.window)
         pageHolder.addView(w, k.frameMatch())
         w.setOnScrollChangeListener { _, _, y, _, oldY -> pageScrolled(y - oldY, y) }
         w.setOnTouchListener { v, e -> pulled(v as WebView, e); false }
@@ -796,21 +769,6 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         tabsButton.text = if (count > 99) "99+" else count.toString()
         privateBadge.visibility = if (tab.private) View.VISIBLE else View.GONE
         privateBar.visibility = if (tab.private) View.VISIBLE else View.GONE
-        // The shield: its count while blocking, struck out when down for this site.
-        val host = Browser.host(tab.url)
-        // Struck out only when blocking is off (in Settings, or for this site); while its lists
-        // download it is the shield, quiet, and says so to a reader.
-        val on = Browser.adBlock && Browser.shieldUp(host)
-        val up = on && Browser.Lists.ready
-        shield.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            null, Glyph(if (on) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, if (up) k.accent else k.muted, k.dp(24)), null, null,
-        )
-        val n = tab.blocked.get()
-        shield.text = if (up && n > 0) tr("{n} blocked", "n" to n) else ""
-        // The icon alone sits in the middle of its 48 dp; with its count, both do, 8 dp in from
-        // the sides so the count's ends keep clear of the address.
-        shield.setPaddingRelative(k.dp(8), if (shield.text.isEmpty()) k.dp(12) else k.dp(3), k.dp(8), 0)
-        shield.contentDescription = if (up) tr("Shield up: {n} blocked on this page", "n" to n) else if (on) tr("Ad blocking starts soon") else tr("Shield down for this site")
         // A page that failed: what happened, and Try again.
         errorView.visibility = if (tab.error != null) View.VISIBLE else View.GONE
         errorText.text = tab.error.orEmpty()
@@ -863,9 +821,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (push) {
             v.alpha = 0f
             v.translationX = side() * 0.25f * root.width
-            v.animate().alpha(1f).translationX(0f).setDuration(300)
-                .setInterpolator(android.view.animation.AnimationUtils.loadInterpolator(this, android.R.interpolator.linear_out_slow_in))
-                .start()
+            v.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(EASE_OUT).start()
         }
     }
 
@@ -879,8 +835,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (back) {
             // Out of the list already (Back goes to what is under it); drawn until out of sight.
             v.animate().cancel()
-            v.animate().alpha(0f).translationX(side() * 0.25f * root.width).setDuration(200)
-                .setInterpolator(android.view.animation.AnimationUtils.loadInterpolator(this, android.R.interpolator.fast_out_linear_in))
+            v.animate().alpha(0f).translationX(side() * 0.25f * root.width).setDuration(170).setInterpolator(EASE_IN)
                 .withEndAction { root.removeView(v) }
                 .start()
         } else {
@@ -1171,7 +1126,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             body.setPadding(0, k.dp(8), 0, k.dp(16) + bars.bottom)
             insets
         }
+        scroll.alpha = 0f
+        scroll.translationY = k.dp(24).toFloat()
         d.show()
+        // Rises into place, quickly and softly, instead of appearing whole.
+        scroll.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(EASE_OUT).start()
         return d
     }
 
@@ -1191,6 +1150,21 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             sheetRow(s, Glyph.Kind.PRIVATE, tr("New private tab")) { show(openTab("", true, null)); address.requestFocus() }
             sheetRow(s, Glyph.Kind.HOME, tr("Home")) { t?.let { load(it, Browser.home) } }
             if (web) {
+                // The shield and its count, moved from the address bar to the menu: what this
+                // page blocked, and its sheet with the site's switch and counts.
+                Browser.host(url)?.let { host ->
+                    val on = Browser.adBlock && Browser.shieldUp(host)
+                    val up = on && Browser.Lists.ready
+                    val status = when {
+                        up -> tr("Shield up: {n} blocked on this page", "n" to (t?.blocked?.get() ?: 0))
+                        on -> tr("Ad blocking starts soon")
+                        else -> tr("Shield down for this site")
+                    }
+                    s.addView(k.row(if (on) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, tr("Block ads and trackers on this site"), status) {
+                        (s.tag as? Dialog)?.dismiss()
+                        shieldSheet()
+                    }, k.matchWrap())
+                }
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }
                 sheetRow(s, Glyph.Kind.FIND, tr("Find in page")) { openFind() }
                 val sw = k.switchView(t?.desktop == true)
@@ -1678,6 +1652,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     }
 
     companion object {
+        /** Strong ease-out for things entering (the app's motion curves, emil-design-eng's ease-out). */
+        private val EASE_OUT = PathInterpolator(0.23f, 1f, 0.32f, 1f)
+        /** Strong ease-in for things leaving: they get out of the way quickly. */
+        private val EASE_IN = PathInterpolator(0.32f, 0f, 0.67f, 0f)
+
         /** `text` as an address when it reads as one (a scheme, a host with a dot, an IP and port), else null. */
         fun address(text: String): String? {
             val t = text.trim()
