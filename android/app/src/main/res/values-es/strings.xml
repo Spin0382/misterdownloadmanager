@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_done">Descargas finalizadas y fallidas</string>
+    <string name="notif_inactive">Inactivo</string>
+    <string name="notif_downloading">Descargando</string>
+    <string name="notif_start_all">Iniciar todo</string>
+    <string name="notif_stop_all">Detener todo</string>
+    <string name="notif_exit">Salir</string>
+    <string name="notif_pause">Pausar</string>
+    <string name="notif_stop">Parar</string>
+    <string name="open_folder_with">Abrir carpeta con</string>
+</resources>

@@ -841,6 +841,16 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativ
     mdm_app::android::notices::stop_all();
 }
 
+/// `StopReceiver.nativeStartAll()`: the persistent notification's Start All. The window resumes
+/// every download that can start when it runs again (`mdm_app::android::notices`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeStartAll(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::notices::start_all();
+}
+
 /// `StopReceiver.nativeResume(id)`: a paused download's notification's Resume (the window
 /// resumes it, `mdm_app::android::notices::take_resumes`).
 #[unsafe(no_mangle)]

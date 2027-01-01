@@ -136,6 +136,21 @@ impl App {
         }
     }
 
+    /// The persistent notification's Start All (android.rs): every download that can start now
+    /// resumes, as Resume All does.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn resume_all_from_notice(&mut self) {
+        let ids: Vec<u64> = self
+            .items
+            .iter()
+            .filter(|i| i.live.is_none() && i.status != Status::Complete && i.can_start())
+            .map(|i| i.id)
+            .collect();
+        for id in ids {
+            self.resume_from_notice(id);
+        }
+    }
+
     /// Whether download `id` is waiting in the trash (its Undo snackbar is up): hidden.
     pub(crate) fn in_trash(&self, id: u64) -> bool {
         self.phone_trash

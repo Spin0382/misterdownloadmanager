@@ -14924,3 +14924,8 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Move refused	Movimiento rechazado
 	Event log	Registro de eventos
 	Segments	Segmentos
+	Inactive	Inactivo
+	Start all	Iniciar todo
+	Stop all	Detener todo
+	Stop download	Parar
+	Open folder with	Abrir carpeta con

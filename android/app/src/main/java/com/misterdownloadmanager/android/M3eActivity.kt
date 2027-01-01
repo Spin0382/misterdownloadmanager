@@ -238,6 +238,7 @@ class M3eActivity : ComponentActivity() {
         Platform.init(this)
         Browser.init(this)
         Notices.clearRunning(this)
+        Transfers.showPersistent(this)
         if (!UiEngine.start(this)) Log.e("mdm", "the Compose UI's engine didn't start") else UiEngine.attached()
         command(JSONObject().put("action", "set_commit").put("url", BuildConfig.MDM_COMMIT).toString())
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
@@ -973,8 +974,8 @@ class M3eActivity : ComponentActivity() {
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
-                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
-                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
+                    onImportFile = { filePicker.launch(arrayOf("*/*")) },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
             MdmTab.Downloads ->
@@ -987,10 +988,10 @@ class M3eActivity : ComponentActivity() {
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
-                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
+                    onImportFile = { filePicker.launch(arrayOf("*/*")) },
                     onBatchDownload = { showBatch = true },
                     onLinkGrabber = { showGrabber = true },
-                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("*/*")) },
                     onFilterChange = { filter = it },
                     onItemClick = { item ->
                         when {
@@ -1035,8 +1036,8 @@ class M3eActivity : ComponentActivity() {
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
-                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
-                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
+                    onImportFile = { filePicker.launch(arrayOf("*/*")) },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
                     onNewQueue = { name -> command(JSONObject().put("action", "new_queue").put("queue", name).toString()); refreshNow() },
@@ -1113,8 +1114,8 @@ class M3eActivity : ComponentActivity() {
                     onTab = { next -> handleTab(next) },
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
-                    onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
-                    onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
+                    onImportFile = { filePicker.launch(arrayOf("*/*")) },
+                    onAddTorrent = { torrentPicker.launch(arrayOf("*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
                 )
             }
