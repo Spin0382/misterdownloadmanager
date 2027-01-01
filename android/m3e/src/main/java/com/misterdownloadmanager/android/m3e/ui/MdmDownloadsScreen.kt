@@ -450,7 +450,7 @@ fun MdmDownloadsScreen(
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .mdmShapeBackdrop(MdmBackdropVariant.Empty)
+                        .mdmShapeBackdrop(MdmBackdropVariant.Empty, topInset = inner.calculateTopPadding())
                         .padding(inner)
                         .padding(bottom = LocalMdmFloatingNavInset.current)
                         .padding(horizontal = 16.dp),
@@ -470,7 +470,7 @@ fun MdmDownloadsScreen(
             Column(
                 modifier =
                     Modifier.fillMaxSize()
-                        .mdmShapeBackdrop(MdmBackdropVariant.Downloads)
+                        .mdmShapeBackdrop(MdmBackdropVariant.Downloads, topInset = inner.calculateTopPadding())
                         .padding(inner)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
