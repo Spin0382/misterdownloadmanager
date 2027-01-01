@@ -14,9 +14,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -29,14 +27,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +64,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,12 +76,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -550,8 +544,6 @@ private class SettingsPageScope(
     val tracker: SettingsJumpTracker,
 )
 
-private val StrongEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
-
 private fun sectionPathFor(section: MdmSettingsSection): String =
     if (section in rootSections) section.name else "Connection/${section.name}"
 
@@ -791,7 +783,7 @@ fun MdmSettingsScreen(
             val scroll = sectionScrolls.getOrPut(jump.path) { ScrollState(0) }
             val rowY = targetBox.localPositionOf(targetRow, Offset.Zero).y
             val target = (scroll.value + rowY - targetBox.size.height * 0.26f).roundToInt().coerceIn(0, scroll.maxValue)
-            scroll.animateScrollTo(target, tween(durationMillis = 240, easing = StrongEaseOut))
+            scroll.animateScrollTo(target, tween(durationMillis = 240, easing = MdmEaseOut))
             jumpTracker.highlight(jump.key)
         }
         pendingJump = null
@@ -804,11 +796,11 @@ fun MdmSettingsScreen(
             val forward = targetState.length > initialState.length
             val dir = if (rtl) -1 else 1
             if (forward) {
-                (slideInHorizontally(tween(200, easing = StrongEaseOut)) { it / 4 * dir } + fadeIn(tween(160, easing = StrongEaseOut))) togetherWith
-                    (slideOutHorizontally(tween(180, easing = StrongEaseOut)) { -it / 8 * dir } + fadeOut(tween(120, easing = StrongEaseOut)))
+                (slideInHorizontally(tween(200, easing = MdmEaseOut)) { it / 4 * dir } + fadeIn(tween(160, easing = MdmEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = MdmEaseOut)) { -it / 8 * dir } + fadeOut(tween(120, easing = MdmEaseOut)))
             } else {
-                (slideInHorizontally(tween(200, easing = StrongEaseOut)) { -it / 4 * dir } + fadeIn(tween(160, easing = StrongEaseOut))) togetherWith
-                    (slideOutHorizontally(tween(180, easing = StrongEaseOut)) { it / 8 * dir } + fadeOut(tween(120, easing = StrongEaseOut)))
+                (slideInHorizontally(tween(200, easing = MdmEaseOut)) { -it / 4 * dir } + fadeIn(tween(160, easing = MdmEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = MdmEaseOut)) { it / 8 * dir } + fadeOut(tween(120, easing = MdmEaseOut)))
             }
         },
         label = "settingsPage",
@@ -831,8 +823,7 @@ fun MdmSettingsScreen(
                 searchPlaceholder = tr("Find"),
                 searchLabel = tr("Search:"),
             ) { inner ->
-                Box(modifier = Modifier.fillMaxSize().padding(inner)) {
-                    SettingsBackdrop(modifier = Modifier.fillMaxSize(), seed = 0)
+                Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
                     Column(
                         modifier =
                             Modifier.fillMaxSize()
@@ -1021,8 +1012,7 @@ fun MdmSettingsScreen(
                         alpha = 1f - progress * 0.35f
                     },
             ) { inner ->
-                Box(modifier = Modifier.fillMaxSize().padding(inner)) {
-                    SettingsBackdrop(modifier = Modifier.fillMaxSize(), seed = pageSection.ordinal + 1)
+                Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
                     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { containerCoords[path] = it }) {
                         Column(
                             modifier =
@@ -1150,7 +1140,7 @@ fun MdmSettingsScreen(
                 )
             },
             confirmButton = {
-                TextButton(
+                MdmTextButton(
                     enabled = valid,
                     onClick = {
                         onImportSettings(imp)
@@ -1158,7 +1148,7 @@ fun MdmSettingsScreen(
                     },
                 ) { Text(tr("Apply")) }
             },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(tr("Cancel")) } },
+            dismissButton = { MdmTextButton(onClick = { pendingImport = null }) { Text(tr("Cancel")) } },
         )
     }
     val editCat = editCategory
@@ -1209,7 +1199,7 @@ fun MdmSettingsScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { helpOpen = false }) { Text(tr("Close")) } },
+            confirmButton = { MdmTextButton(onClick = { helpOpen = false }) { Text(tr("Close")) } },
         )
     }
 }
@@ -1672,14 +1662,14 @@ private fun ArchivePasswordsEditor(settings: JSONObject?, onSettingChange: (Stri
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (editIndex >= 0 && editIndex < passwords.size) {
-                        TextButton(onClick = {
+                        MdmTextButton(onClick = {
                             val next = passwords.toMutableList()
                             next.removeAt(editIndex)
                             save(next)
                             addOpen = false
                         }) { Text(tr("Delete"), color = colors.error) }
                     }
-                    TextButton(onClick = { addOpen = false }) { Text(tr("Cancel")) }
+                    MdmTextButton(onClick = { addOpen = false }) { Text(tr("Cancel")) }
                 }
             },
         )
@@ -1917,7 +1907,7 @@ private fun NumberSetting(
                     onClick = { guardar() },
                 )
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
+            dismissButton = { MdmTextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -1995,7 +1985,7 @@ private fun TextSetting(
             confirmButton = {
                 DialogConfirmButton(label = tr("Save"), onClick = { guardar() })
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
+            dismissButton = { MdmTextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -2104,7 +2094,7 @@ private fun LoginsPage(
                     },
                 )
             },
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text(tr("Cancel")) } },
+            dismissButton = { MdmTextButton(onClick = { showDialog = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -2297,7 +2287,7 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
                 },
             )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+        dismissButton = { MdmTextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -2336,14 +2326,14 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
             title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_certs, text = tr("Remove this certificate?")) },
             text = { Text(tr("The site will be asked about its certificate again.")) },
             confirmButton = {
-                TextButton(onClick = {
+                MdmTextButton(onClick = {
                     val next = JSONArray()
                     for (j in 0 until arr.length()) if (j != at) next.put(arr.get(j))
                     onSettingChange("allowed_certs", next.toString())
                     removing = null
                 }) { Text(tr("Remove"), color = colors.error) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
+            dismissButton = { MdmTextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -2481,29 +2471,22 @@ private fun ThemeOptionCard(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by
-        animateFloatAsState(
-            targetValue = if (pressed) 0.95f else 1f,
-            animationSpec = spring(dampingRatio = 0.6f, stiffness = 650f),
-            label = "themePress",
-        )
     val bg by
         animateColorAsState(
             targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            animationSpec = tween(durationMillis = 140, easing = MdmEaseOut),
             label = "themeBg",
         )
     val borderColor by
         animateColorAsState(
             targetValue = if (selected) colors.primary else colors.outlineVariant,
-            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            animationSpec = tween(durationMillis = 140, easing = MdmEaseOut),
             label = "themeBorder",
         )
     val borderWidth by
         animateDpAsState(
             targetValue = if (selected) 2.dp else 1.dp,
-            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            animationSpec = tween(durationMillis = 140, easing = MdmEaseOut),
             label = "themeBorderWidth",
         )
     Box(modifier = modifier) {
@@ -2514,10 +2497,7 @@ private fun ThemeOptionCard(
                     onClick()
                 }
             },
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
+            modifier = Modifier.fillMaxSize().mdmPressBounce(interaction, pressedScale = 0.95f),
             shape = RoundedCornerShape(20.dp),
             color = bg,
             border = BorderStroke(borderWidth, borderColor),
@@ -2542,7 +2522,7 @@ private fun ThemeOptionCard(
         AnimatedVisibility(
             visible = selected,
             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-            enter = fadeIn(tween(120, easing = StrongEaseOut)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f)),
+            enter = fadeIn(tween(120, easing = MdmEaseOut)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f)),
             exit = fadeOut(tween(80)) + scaleOut(targetScale = 0.8f),
         ) {
             Surface(
@@ -2824,7 +2804,7 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (i == 3 && onPickFolder != null) {
-                        TextButton(onClick = { onPickFolder(folder) { picked -> if (!picked.isNullOrBlank()) folder = picked } }) {
+                        MdmTextButton(onClick = { onPickFolder(folder) { picked -> if (!picked.isNullOrBlank()) folder = picked } }) {
                             Text(tr("Choose a folder"))
                         }
                     }
@@ -2849,9 +2829,9 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
         dismissButton = {
             Row {
                 if (key.isNotBlank() && editable) {
-                    TextButton(onClick = { onDelete(key) }) { Text(tr("Delete"), color = colors.error) }
+                    MdmTextButton(onClick = { onDelete(key) }) { Text(tr("Delete"), color = colors.error) }
                 }
-                TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
+                MdmTextButton(onClick = onDismiss) { Text(tr("Cancel")) }
             }
         },
     )
@@ -2915,7 +2895,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                 }
                 if (!byPassword) {
                     MdmTextField(value = token, onValueChange = { token = it }, label = tr("API token"), modifier = Modifier.fillMaxWidth())
-                    TextButton(
+                    MdmTextButton(
                         enabled = !busy && token.isNotBlank(),
                         onClick = { onSignin(JSONObject().put("service", service).put("mode", "token").put("token", token).toString()) },
                     ) { Text(tr("Sign in with token"), style = MaterialTheme.typography.labelLargeEmphasized) }
@@ -2933,7 +2913,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                                 .replace("{time}", "${left / 60}:${String.format(Locale.US, "%02d", left % 60)}"),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        TextButton(onClick = {
+                        MdmTextButton(onClick = {
                             context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("code", code))
                         }) { Text(tr("Copy code")) }
                     }
@@ -2942,7 +2922,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
+        confirmButton = { MdmTextButton(onClick = onDismiss) { Text(tr("Close")) } },
     )
 }
 
@@ -3011,14 +2991,14 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
             dismissButton = {
                 Row {
                     if (editingIndex >= 0 && editingIndex < arr.length()) {
-                        TextButton(onClick = {
+                        MdmTextButton(onClick = {
                             val next = JSONArray()
                             for (j in 0 until arr.length()) if (j != editingIndex) next.put(arr.get(j))
                             onSettingChange("conn_exceptions", next.toString())
                             editing = null
                         }) { Text(tr("Delete"), color = colors.error) }
                     }
-                    TextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
+                    MdmTextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
                 }
             },
         )
@@ -3277,38 +3257,6 @@ private fun SettingsHero(section: MdmSettingsSection, modifier: Modifier = Modif
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SettingsBackdrop(modifier: Modifier = Modifier, seed: Int = 0) {
-    val colors = MaterialTheme.colorScheme
-    val shapes =
-        listOf(
-            MaterialShapes.Cookie9Sided.toShape(),
-            MaterialShapes.Clover4Leaf.toShape(),
-            MaterialShapes.Cookie12Sided.toShape(),
-        )
-    val dir = LocalLayoutDirection.current
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val big = 260.dp.toPx()
-        val medium = 180.dp.toPx()
-        val small = 88.dp.toPx()
-        val topShape = shapes[seed % shapes.size]
-        val bottomShape = shapes[(seed + 1) % shapes.size]
-        val accentShape = shapes[(seed + 2) % shapes.size]
-        translate(left = w - big * 0.60f, top = -big * 0.30f) {
-            drawOutline(topShape.createOutline(Size(big, big), dir, this), colors.surfaceContainerLow)
-        }
-        translate(left = -medium * 0.42f, top = h - medium * 0.55f) {
-            drawOutline(bottomShape.createOutline(Size(medium, medium), dir, this), colors.surfaceContainer)
-        }
-        translate(left = w - small * 0.55f, top = h * 0.42f) {
-            drawOutline(accentShape.createOutline(Size(small, small), dir, this), colors.primaryContainer)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 private fun SettingCard(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -3324,32 +3272,28 @@ private fun SettingCard(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val press = remember { Animatable(1f) }
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            press.animateTo(0.965f, tween(durationMillis = 90, easing = StrongEaseOut))
-        } else {
-            press.animateTo(1f, spring(dampingRatio = 0.58f, stiffness = 620f))
-        }
-    }
+    val press = rememberPressScale(interaction, enabled = enabled && onClick != null, pressedScale = 0.965f)
+    val base = if (enabled) color else colors.surfaceContainerLow
+    val baseColor by
+        animateColorAsState(
+            targetValue = base,
+            animationSpec = tween(durationMillis = 150, easing = MdmEaseOut),
+            label = "settingCardColor",
+        )
     val pulse = remember { Animatable(0f) }
     val active = rowKey != null && scope?.tracker?.highlightKey == rowKey
     val highlightTick = scope?.tracker?.highlightTick ?: 0
     LaunchedEffect(active, highlightTick) {
         if (active) {
             pulse.snapTo(1f)
-            pulse.animateTo(0f, tween(durationMillis = 1200, easing = FastOutSlowInEasing))
+            pulse.animateTo(0f, tween(durationMillis = 800, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)))
             if (rowKey != null) {
                 scope?.tracker?.clear(rowKey)
             }
         } else if (pulse.value > 0f) {
-            pulse.animateTo(0f, tween(durationMillis = 160, easing = StrongEaseOut))
+            pulse.animateTo(0f, tween(durationMillis = 160, easing = MdmEaseOut))
         }
     }
-    val pulseValue = pulse.value
-    val baseColor = if (enabled) color else colors.surfaceContainerLow
-    val fill = if (pulseValue > 0f) lerp(baseColor, colors.secondaryContainer, pulseValue.coerceIn(0f, 1f)) else baseColor
     val trackKey = rowKey
     val trackScope = scope
     val tracking =
@@ -3362,9 +3306,14 @@ private fun SettingCard(
         modifier
             .then(tracking)
             .graphicsLayer {
-                val s = press.value * (1f + 0.014f * pulseValue)
+                val s = press.value * (1f + 0.014f * pulse.value)
                 scaleX = s
                 scaleY = s
+            }
+            .drawBehind {
+                val t = pulse.value.coerceIn(0f, 1f)
+                val fill = if (t > 0f) lerp(baseColor, colors.secondaryContainer, t) else baseColor
+                drawOutline(shape.createOutline(size, layoutDirection, this), fill)
             }
     val row: @Composable () -> Unit = {
         Row(
@@ -3385,12 +3334,12 @@ private fun SettingCard(
             modifier = animatedModifier,
             enabled = enabled,
             shape = shape,
-            color = fill,
+            color = Color.Transparent,
             contentColor = colors.onSurface,
             interactionSource = interaction,
         ) { row() }
     } else {
-        Surface(modifier = animatedModifier, shape = shape, color = fill, contentColor = colors.onSurface) { row() }
+        Surface(modifier = animatedModifier, shape = shape, color = Color.Transparent, contentColor = colors.onSurface) { row() }
     }
 }
 
@@ -3440,12 +3389,15 @@ private fun SettingsDialogTitle(@DrawableRes icon: Int, text: String) {
 @Composable
 private fun DialogConfirmButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
+        modifier = Modifier.mdmPressBounce(interaction, enabled = enabled, pressedScale = 0.96f),
         enabled = enabled,
+        interactionSource = interaction,
         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
     ) {
@@ -3629,23 +3581,16 @@ private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean, onCli
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            targetValue = if (pressed) 0.94f else 1f,
-            animationSpec = spring(dampingRatio = 0.6f, stiffness = 650f),
-            label = "chipPress",
-        )
     val bg by
         animateColorAsState(
             targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            animationSpec = tween(durationMillis = 140, easing = MdmEaseOut),
             label = "chipBg",
         )
     val fg by
         animateColorAsState(
             targetValue = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            animationSpec = tween(durationMillis = 140, easing = MdmEaseOut),
             label = "chipFg",
         )
     Surface(
@@ -3655,10 +3600,7 @@ private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean, onCli
                 onClick()
             }
         },
-        modifier = Modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
+        modifier = Modifier.mdmPressBounce(interaction, enabled = enabled, pressedScale = 0.94f),
         enabled = enabled,
         shape = RoundedCornerShape(percent = 50),
         color = bg,

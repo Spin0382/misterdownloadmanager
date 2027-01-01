@@ -4,13 +4,14 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,7 +57,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -204,22 +203,6 @@ private fun HapticFeedback.tick() {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Modifier.pressBounce(interaction: MutableInteractionSource, pressedScale: Float = 0.96f): Modifier {
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            targetValue = if (pressed) pressedScale else 1f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "queuePress",
-        )
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 private fun QueueButton(
     label: String,
     onClick: () -> Unit,
@@ -235,7 +218,7 @@ private fun QueueButton(
             haptics.tick()
             onClick()
         },
-        modifier = modifier.pressBounce(interaction),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.96f),
         enabled = enabled,
         colors = colors ?: ButtonDefaults.buttonColors(),
         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
@@ -275,7 +258,7 @@ private fun QueueOutlinedButton(
             haptics.tick()
             onClick()
         },
-        modifier = modifier.pressBounce(interaction),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.96f),
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor ?: colors.primary),
         border = BorderStroke(1.dp, borderColor ?: colors.outline),
@@ -294,43 +277,6 @@ private fun QueueOutlinedButton(
             softWrap = false,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun QueueBackdrop(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val edge = if (rtl) -1f else 1f
-    val cookie = MaterialShapes.Cookie9Sided.toShape()
-    val clover = MaterialShapes.Clover4Leaf.toShape()
-    val burst = MaterialShapes.SoftBurst.toShape()
-    Box(modifier = modifier.clipToBounds()) {
-        MdmMorphBox(
-            shape = cookie,
-            color = colors.surfaceContainer,
-            modifier =
-                Modifier.size(240.dp)
-                    .align(Alignment.TopEnd)
-                    .offset(x = 96.dp * edge, y = (-84).dp),
-        ) {}
-        MdmMorphBox(
-            shape = clover,
-            color = colors.surfaceContainerLow,
-            modifier =
-                Modifier.size(200.dp)
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-76).dp * edge, y = 84.dp),
-        ) {}
-        MdmMorphBox(
-            shape = burst,
-            color = colors.surfaceContainerLow,
-            modifier =
-                Modifier.size(116.dp)
-                    .align(Alignment.TopStart)
-                    .offset(x = (-38).dp * edge, y = 188.dp),
-        ) {}
     }
 }
 
@@ -376,82 +322,104 @@ fun MdmQueuesScreen(
         isBackEnabled = open != null,
         onBackCompleted = { openName = null },
     )
-    if (open != null) {
-        QueuePage(
-            queue = open,
-            onBack = { openName = null },
-            onTab = onTab,
-            onStart = { onStart(open) },
-            onStop = { onStop(open) },
-            onUpdate = { patch -> onUpdateQueue(open.name, patch) },
-            onRemoveMember = { id -> onRemoveMember(open.name, id) },
-            onDelete = {
-                deleteAsk = open
-            },
-            exactAlarmsAllowed = exactAlarmsAllowed,
-            onAllowExactAlarms = onAllowExactAlarms,
-            modifier =
-                Modifier.graphicsLayer {
-                    val transition = queueBack.transitionState
-                    val progress =
-                        (transition as? NavigationEventTransitionState.InProgress)?.latestEvent?.progress ?: 0f
-                    val scale = 1f - progress * 0.06f
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = 1f - progress * 0.35f
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AnimatedContent(
+        targetState = openName,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            val forward = targetState != null
+            val dir = if (rtl) -1 else 1
+            if (forward) {
+                (slideInHorizontally(tween(200, easing = MdmEaseOut)) { it / 4 * dir } +
+                    fadeIn(tween(160, easing = MdmEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = MdmEaseOut)) { -it / 8 * dir } +
+                        fadeOut(tween(120, easing = MdmEaseOut)))
+            } else {
+                (slideInHorizontally(tween(200, easing = MdmEaseOut)) { -it / 4 * dir } +
+                    fadeIn(tween(160, easing = MdmEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = MdmEaseOut)) { it / 8 * dir } +
+                        fadeOut(tween(120, easing = MdmEaseOut)))
+            }
+        },
+        label = "queuePage",
+    ) { name ->
+        val shown = name?.let { n -> queues.firstOrNull { it.name == n } }
+        if (shown != null) {
+            QueuePage(
+                queue = shown,
+                onBack = { openName = null },
+                onTab = onTab,
+                onStart = { onStart(shown) },
+                onStop = { onStop(shown) },
+                onUpdate = { patch -> onUpdateQueue(shown.name, patch) },
+                onRemoveMember = { id -> onRemoveMember(shown.name, id) },
+                onDelete = {
+                    deleteAsk = shown
                 },
-        )
-    } else {
-        MdmShell(
-            tab = MdmTab.Queues,
-            onTab = onTab,
-            notice = notice,
-        ) { inner ->
-            Box(modifier = Modifier.fillMaxSize().padding(inner)) {
-                QueueBackdrop(Modifier.matchParentSize())
-                if (queues.isEmpty()) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .padding(bottom = LocalMdmFloatingNavInset.current)
-                                .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(modifier = Modifier.widthIn(max = 560.dp)) {
-                            EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+                exactAlarmsAllowed = exactAlarmsAllowed,
+                onAllowExactAlarms = onAllowExactAlarms,
+                modifier =
+                    Modifier.graphicsLayer {
+                        val transition = queueBack.transitionState
+                        val progress =
+                            (transition as? NavigationEventTransitionState.InProgress)?.latestEvent?.progress ?: 0f
+                        val scale = 1f - progress * 0.06f
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = 1f - progress * 0.35f
+                    },
+            )
+        } else {
+            MdmShell(
+                tab = MdmTab.Queues,
+                onTab = onTab,
+                notice = notice,
+            ) { inner ->
+                Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
+                    if (queues.isEmpty()) {
+                        Box(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .padding(bottom = LocalMdmFloatingNavInset.current)
+                                    .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(modifier = Modifier.widthIn(max = 560.dp)) {
+                                EmptyQueues(onAddLink = onAddLink, onNewQueue = { openNewQueue() })
+                            }
                         }
-                    }
-                } else {
-                    Column(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp)
-                    ) {
+                    } else {
                         Column(
                             modifier =
-                                Modifier.fillMaxWidth()
-                                    .widthIn(max = 560.dp)
-                                    .align(Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                Modifier.fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp)
                         ) {
-                            Spacer(Modifier.height(4.dp))
-                            queues.forEach { queue ->
-                                QueueCard(
-                                    queue = queue,
-                                    onOpen = { openName = queue.name },
-                                    onStart = { onStart(queue) },
-                                    onStop = { onStop(queue) },
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .widthIn(max = 560.dp)
+                                        .align(Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Spacer(Modifier.height(4.dp))
+                                queues.forEach { queue ->
+                                    QueueCard(
+                                        queue = queue,
+                                        onOpen = { openName = queue.name },
+                                        onStart = { onStart(queue) },
+                                        onStop = { onStop(queue) },
+                                    )
+                                }
+                                QueueButton(
+                                    label = tr("New queue"),
+                                    onClick = { openNewQueue() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    icon = R.drawable.glyph_add,
+                                    colors = ButtonDefaults.filledTonalButtonColors(),
                                 )
+                                Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                             }
-                            QueueButton(
-                                label = tr("New queue"),
-                                onClick = { openNewQueue() },
-                                modifier = Modifier.fillMaxWidth(),
-                                icon = R.drawable.glyph_add,
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                            )
-                            Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                         }
                     }
                 }
@@ -504,7 +472,7 @@ fun MdmQueuesScreen(
                             haptics.tick()
                             showNewQueue = false
                         },
-                        modifier = Modifier.pressBounce(closeInteraction, 0.9f),
+                        modifier = Modifier.mdmPressBounce(closeInteraction, pressedScale = 0.9f),
                         interactionSource = closeInteraction,
                     ) {
                         Icon(
@@ -600,13 +568,13 @@ private fun QueueBadge(running: Boolean, size: Int, iconSize: Int) {
     val container by
         animateColorAsState(
             targetValue = if (running) colors.primary else colors.secondaryContainer,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "queueBadge",
         )
     val content by
         animateColorAsState(
             targetValue = if (running) colors.onPrimary else colors.onSecondaryContainer,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "queueBadgeContent",
         )
     MdmMorphBox(
@@ -636,7 +604,7 @@ private fun QueueCard(
     val cardColor by
         animateColorAsState(
             targetValue = if (queue.running) colors.surfaceContainerHigh else colors.surfaceContainer,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "queueCardColor",
         )
     val effects: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastEffectsSpec()
@@ -839,8 +807,7 @@ private fun QueuePage(
         screenTitle = queueDisplayName(queue),
         modifier = modifier,
     ) { inner ->
-        Box(modifier = Modifier.fillMaxSize().padding(inner)) {
-            QueueBackdrop(Modifier.matchParentSize())
+        Box(modifier = Modifier.fillMaxSize().padding(inner).mdmShapeBackdrop()) {
             Column(
                 modifier =
                     Modifier.fillMaxSize()
@@ -1413,13 +1380,13 @@ private fun DayChip(
     val containerColor by
         animateColorAsState(
             targetValue = if (checked) colors.primary else colors.surfaceContainerHigh,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "dayChipContainer",
         )
     val labelColor by
         animateColorAsState(
             targetValue = if (checked) colors.onPrimary else colors.onSurfaceVariant,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "dayChipLabel",
         )
     MdmMorphBox(
@@ -1428,7 +1395,7 @@ private fun DayChip(
         modifier =
             modifier
                 .height(48.dp)
-                .pressBounce(interaction, 0.92f)
+                .mdmPressBounce(interaction, pressedScale = 0.92f)
                 .toggleable(
                     value = checked,
                     interactionSource = interaction,

@@ -1,6 +1,11 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,7 +117,7 @@ fun MdmHomeScreen(
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .mdmBackdrop()
+                    .mdmShapeBackdrop()
                     .padding(inner)
                     .padding(horizontal = 16.dp)
         ) {
@@ -124,10 +129,19 @@ fun MdmHomeScreen(
                         .padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (state.allDone) {
-                    IdleCard(onAddLink = onAddLink)
-                } else {
-                    DownloadingCard(state = state, onPauseAll = onPauseAll)
+                AnimatedContent(
+                    targetState = state.allDone,
+                    transitionSpec = {
+                        fadeIn(tween(180, easing = MdmEaseOut)) togetherWith
+                            fadeOut(tween(120, easing = MdmEaseOut))
+                    },
+                    label = "homeCard",
+                ) { done ->
+                    if (done) {
+                        IdleCard(onAddLink = onAddLink)
+                    } else {
+                        DownloadingCard(state = state, onPauseAll = onPauseAll)
+                    }
                 }
                 CountsSection(state = state, onOpenDownloads = onOpenDownloads)
                 FactsSection(state = state)
@@ -235,7 +249,7 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onPauseAll()
                 },
-                modifier = Modifier.fillMaxWidth().mdmPressBounce(pauseInteraction, 0.97f),
+                modifier = Modifier.fillMaxWidth().mdmPressBounce(pauseInteraction, pressedScale = 0.97f),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 interactionSource = pauseInteraction,
@@ -314,7 +328,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: (String) -> Unit
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onOpenDownloads(row.filter)
                 },
-                modifier = Modifier.fillMaxWidth().mdmPressBounce(interaction, 0.97f),
+                modifier = Modifier.fillMaxWidth().mdmPressBounce(interaction, pressedScale = 0.97f),
                 shape = shape,
                 color = colors.surfaceContainer,
                 interactionSource = interaction,

@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -80,6 +79,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -138,8 +138,14 @@ fun MdmGroupedColumn(
     }
 }
 
+/** Strong ease-out for UI entrances and press feedback: immediate movement, soft landing. */
+val MdmEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+/** Quick ease-in for UI exits: starts at once and leaves. */
+val MdmEaseIn = CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
+
 /** Strong ease-out for press contraction: immediate movement, soft landing. */
-private val MdmPressEase = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+private val MdmPressEase = MdmEaseOut
 
 /** Release spring for press feedback: a small visible overshoot, never past ~1.02. */
 private val MdmReleaseSpring: FiniteAnimationSpec<Float> =
@@ -192,10 +198,7 @@ fun rememberPressScale(
  * `IconButton`, `FloatingActionButton`, `Switch`, or `Modifier.clickable(interactionSource = ...)`).
  * The scale is applied in the draw phase, so holding or releasing never recomposes the content.
  *
- * Reviewers: use this on screen buttons in MdmShell, MdmDownloadsScreen, MdmOtherScreens,
- * MdmSettingsScreen and M3eActivity in place of the per-screen `collectIsPressedAsState` +
- * `animateFloatAsState` scale pairs. Pass [hapticFeedback] = true only where the click does not
- * already fire its own haptic.
+ * Pass [hapticFeedback] = true only where the click does not already fire its own haptic.
  */
 @Composable
 fun Modifier.mdmPressBounce(
@@ -210,6 +213,28 @@ fun Modifier.mdmPressBounce(
         scaleX = s
         scaleY = s
     }
+}
+
+/** The app's text button: the shared press bounce, a light tick and the theme's text button look. */
+@Composable
+fun MdmTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        modifier = modifier.mdmPressBounce(interaction, enabled = enabled, pressedScale = 0.94f),
+        enabled = enabled,
+        interactionSource = interaction,
+        content = content,
+    )
 }
 
 /** The compact tonal card the redesigned lists use: one row, tight padding, one 28dp shape. */
@@ -272,19 +297,23 @@ class MdmMorphShape(private val morph: Morph, private val progress: () -> Float)
     private val path = Path()
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        morphOutline(morph, progress(), 0f, size, matrix, path)
+        morphOutline(morph, progress(), size, matrix, path)
 }
+
+/** Eased in the middle but never stopped at the ends, so one shape flows straight into the next. */
+private val MdmMorphEase = CubicBezierEasing(0.4f, 0.2f, 0.6f, 0.8f)
 
 /**
  * A shape that keeps flowing from one Material shape to the next while turning slowly. The morph
  * and the rotation are read in the draw phase and share one cached [Path] and [Matrix], so the
- * cycle never recomposes and allocates nothing per frame.
+ * cycle never recomposes and allocates nothing per frame. [MdmMorphBox] turns the canvas instead
+ * of the path, which keeps the icon inside upright and the draw cheap.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private class MdmCyclingMorphShape(
     private val morphs: List<Morph>,
     private val progress: () -> Float,
-    private val rotationDegrees: () -> Float,
+    private val rotation: () -> Float,
 ) : Shape {
     private val matrix = Matrix()
     private val path = Path()
@@ -296,35 +325,22 @@ private class MdmCyclingMorphShape(
         val value = raw - count * kotlin.math.floor(raw / count)
         val index = value.toInt().coerceIn(0, count - 1)
         val local = (value - index).coerceIn(0f, 1f)
-        return morphOutline(
-            morphs[index],
-            FastOutSlowInEasing.transform(local),
-            rotationDegrees(),
-            size,
-            matrix,
-            path,
-        )
+        return morphOutline(morphs[index], MdmMorphEase.transform(local), size, matrix, path)
     }
+
+    fun rotationDegrees(): Float = rotation()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun morphOutline(
     morph: Morph,
     progress: Float,
-    rotationDegrees: Float,
     size: Size,
     matrix: Matrix,
     path: Path,
 ): Outline {
     morph.toPath(progress = progress, path = path)
     matrix.reset()
-    if (rotationDegrees != 0f) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        matrix.translate(cx, cy)
-        matrix.rotateZ(rotationDegrees)
-        matrix.translate(-cx, -cy)
-    }
     matrix.scale(size.width, size.height)
     path.transform(matrix)
     return Outline.Generic(path)
@@ -345,7 +361,13 @@ fun MdmMorphBox(
     Box(
         modifier =
             modifier.drawBehind {
-                drawOutline(shape.createOutline(size, layoutDirection, this), color)
+                val outline = shape.createOutline(size, layoutDirection, this)
+                val degrees = (shape as? MdmCyclingMorphShape)?.rotationDegrees() ?: 0f
+                if (degrees != 0f) {
+                    rotate(degrees = degrees, pivot = center) { drawOutline(outline, color) }
+                } else {
+                    drawOutline(outline, color)
+                }
             },
         contentAlignment = contentAlignment,
         content = content,
@@ -353,22 +375,14 @@ fun MdmMorphBox(
 }
 
 /**
- * Soft Material shapes floating behind a screen's content, like the expressive backdrop of the
- * reference page: a large cookie at the top start, a tilted pill, a clover at the bottom end and a
- * faint primaryContainer cookie. Paths are cached in [drawWithCache] and use only theme roles
- * ([MaterialTheme.colorScheme.surfaceContainer],
- * [MaterialTheme.colorScheme.surfaceContainerHigh], and a low-presence
- * [MaterialTheme.colorScheme.primaryContainer] wash), so nothing recomposes per frame and screens
- * add no raw colors.
+ * Soft Material shapes floating behind a screen's content: a large cookie at the top end, a clover
+ * at the bottom start and a small primaryContainer cookie at the end. Paths are cached in
+ * [drawWithCache] and use only theme roles ([MaterialTheme.colorScheme.surfaceContainerLow] and
+ * [MaterialTheme.colorScheme.primaryContainer]), so nothing recomposes per frame and screens add
+ * no raw colors.
  *
- * Reviewers: wrap the root of Settings, Home and Queues with it (or add
- * `Modifier.mdmShapeBackdrop()` before padding/scroll on the root container):
- * ```kotlin
- * MdmShapeBackdrop(Modifier.fillMaxSize()) {
- *     Column(Modifier.fillMaxSize().padding(inner).verticalScroll(scroll)) { ... }
- * }
- * ```
- * Keep dialogs and bottom sheets on their own surfaces.
+ * Apply [mdmShapeBackdrop] before padding or scrolling on the root container (or wrap it with
+ * [MdmShapeBackdrop]); keep dialogs and bottom sheets on their own surfaces.
  */
 @Composable
 fun MdmShapeBackdrop(
@@ -386,29 +400,27 @@ fun MdmShapeBackdrop(
 @Composable
 fun Modifier.mdmShapeBackdrop(): Modifier {
     val colors = MaterialTheme.colorScheme
-    val cookie = MaterialShapes.Cookie9Sided.toPath()
-    val clover = MaterialShapes.Clover4Leaf.toPath()
-    val pill = MaterialShapes.Pill.toPath()
-    val accent = MaterialShapes.Cookie4Sided.toPath()
-    val low = colors.surfaceContainer
-    val high = colors.surfaceContainerHigh
-    val glow = colors.primaryContainer.copy(alpha = 0.10f)
+    val top = remember { MaterialShapes.Cookie12Sided.toPath() }
+    val bottom = remember { MaterialShapes.Clover4Leaf.toPath() }
+    val accent = remember { MaterialShapes.Cookie9Sided.toPath() }
+    val low = colors.surfaceContainerLow
+    val accentColor = colors.primaryContainer
     return drawWithCache {
         val w = size.width
         val h = size.height
-        val base = minOf(w, h)
-        if (base <= 0f) {
+        if (w <= 0f || h <= 0f) {
             onDrawBehind {}
         } else {
-            val topBlob = backdropPath(cookie, w * 0.04f, h * 0.03f, base * 1.18f, base * 1.18f, 14f)
-            val topPill = backdropPath(pill, w * 0.88f, h * 0.19f, base * 1.42f, base * 0.46f, -30f)
-            val bottomBlob = backdropPath(clover, w * 1.02f, h * 0.94f, base * 0.96f, base * 0.96f, -12f)
-            val accentBlob = backdropPath(accent, w * 0.10f, h * 0.80f, base * 0.50f, base * 0.50f, 22f)
+            val topSize = 260.dp.toPx()
+            val bottomSize = 232.dp.toPx()
+            val accentSize = 88.dp.toPx()
+            val topBlob = backdropPath(top, w - topSize * 0.58f, -topSize * 0.32f, topSize, topSize)
+            val bottomBlob = backdropPath(bottom, -bottomSize * 0.36f, h - bottomSize * 0.58f, bottomSize, bottomSize)
+            val accentBlob = backdropPath(accent, w - accentSize * 0.55f, h * 0.42f, accentSize, accentSize)
             onDrawBehind {
                 drawPath(topBlob, low)
-                drawPath(topPill, high)
                 drawPath(bottomBlob, low)
-                drawPath(accentBlob, glow)
+                drawPath(accentBlob, accentColor)
             }
         }
     }
@@ -416,25 +428,21 @@ fun Modifier.mdmShapeBackdrop(): Modifier {
 
 private fun backdropPath(
     unitPath: Path,
-    centerX: Float,
-    centerY: Float,
+    left: Float,
+    top: Float,
     width: Float,
     height: Float,
-    rotationDegrees: Float,
 ): Path {
-    val bounds = unitPath.getBounds()
-    val cx = bounds.center.x
-    val cy = bounds.center.y
     val matrix = Matrix()
-    matrix.translate(centerX, centerY)
-    if (rotationDegrees != 0f) matrix.rotateZ(rotationDegrees)
-    matrix.translate(-cx * width, -cy * height)
+    matrix.translate(left, top)
     matrix.scale(width, height)
     val path = Path()
     path.addPath(unitPath)
     path.transform(matrix)
     return path
 }
+
+private class MdmShapeTarget(var value: RoundedPolygon)
 
 /** A shape that springs from the previous [target] to the new one when the target changes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -443,24 +451,23 @@ internal fun rememberMorphShape(
     target: RoundedPolygon,
     spec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastSpatialSpec(),
 ): Shape {
-    val previous = remember { mutableStateOf(target) }
+    val previous = remember { MdmShapeTarget(target) }
     val morph = remember(target) { Morph(previous.value, target) }
-    val progress = remember { Animatable(1f) }
-    LaunchedEffect(target) {
+    val progress = remember(target) { Animatable(0f) }
+    LaunchedEffect(morph) {
         if (previous.value != target) {
-            progress.snapTo(0f)
-            progress.animateTo(1f, spec)
             previous.value = target
+            progress.animateTo(1f, spec)
         }
     }
     return remember(morph) { MdmMorphShape(morph) { progress.value } }
 }
 
 /** Duration of one continuous morph between two consecutive shapes. */
-private const val MdmMorphStepMillis = 2600
+private const val MdmMorphStepMillis = 2400
 
 /** One slow full turn of a cycling shape. */
-private const val MdmMorphRotationMillis = 20_000
+private const val MdmMorphRotationMillis = 18_000
 
 /**
  * A shape that keeps flowing from one Material shape to the next, with no hold at each shape,
@@ -512,7 +519,7 @@ fun rememberCyclingMorphShape(
         MdmCyclingMorphShape(
             morphs = morphs,
             progress = { progress.value },
-            rotationDegrees = { rotation?.value ?: 0f },
+            rotation = { rotation?.value ?: 0f },
         )
     }
 }
@@ -798,6 +805,7 @@ fun MdmChoiceDialog(
     onPick: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface) },
@@ -825,7 +833,10 @@ fun MdmChoiceDialog(
                             label = "choiceTick",
                         )
                     Surface(
-                        onClick = { onPick(i) },
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onPick(i)
+                        },
                         modifier = Modifier.fillMaxWidth().mdmPressBounce(interaction, pressedScale = 0.97f),
                         shape = RoundedCornerShape(14.dp),
                         color = container,
@@ -857,6 +868,6 @@ fun MdmChoiceDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+        confirmButton = { MdmTextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

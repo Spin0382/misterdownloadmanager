@@ -24,13 +24,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -74,7 +75,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.toShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -118,7 +118,6 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.animateColorAsState
@@ -129,6 +128,8 @@ import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import com.misterdownloadmanager.android.m3e.ui.LocalMdmPersistentNav
 import com.misterdownloadmanager.android.m3e.ui.MdmBackGuard
 import com.misterdownloadmanager.android.m3e.ui.MdmDialog
+import com.misterdownloadmanager.android.m3e.ui.MdmEaseIn
+import com.misterdownloadmanager.android.m3e.ui.MdmEaseOut
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -146,6 +147,8 @@ import com.misterdownloadmanager.android.m3e.ui.MdmSwitch
 import com.misterdownloadmanager.android.m3e.ui.MdmTextField
 import com.misterdownloadmanager.android.m3e.ui.tr
 import com.misterdownloadmanager.android.m3e.ui.MdmTab
+import com.misterdownloadmanager.android.m3e.ui.MdmTextButton
+import com.misterdownloadmanager.android.m3e.ui.mdmPressBounce
 import com.misterdownloadmanager.android.m3e.ui.rememberCyclingMorphShape
 import com.misterdownloadmanager.android.m3e.ui.mdmFileTypeIcon
 import com.misterdownloadmanager.android.m3e.ui.mdmGroupedShape
@@ -203,7 +206,11 @@ private object MdmFormats {
 }
 
 /** Strong ease-out shared by the shell's tab transition and the browser-opening motion. */
-private val MdmTabEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+private val MdmRevealEnter =
+    expandVertically(tween(180, easing = MdmEaseOut)) + fadeIn(tween(140, easing = MdmEaseOut))
+
+private val MdmRevealExit =
+    shrinkVertically(tween(140, easing = MdmEaseOut)) + fadeOut(tween(90, easing = MdmEaseIn))
 
 /** Only the engine's two default queues are built-ins; user queues may share any other name. */
 private fun isBuiltinQueueName(name: String): Boolean =
@@ -1015,12 +1022,12 @@ class M3eActivity : ComponentActivity() {
             if (showNavBar) {
                 navHidden.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f, visibilityThreshold = 0.001f),
+                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 440f, visibilityThreshold = 0.001f),
                 )
             } else {
                 navHidden.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 230, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)),
+                    animationSpec = tween(durationMillis = 180, easing = MdmEaseIn),
                 )
             }
         }
@@ -1028,15 +1035,15 @@ class M3eActivity : ComponentActivity() {
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
-                (fadeIn(tween(170, easing = MdmTabEaseOut)) +
+                (fadeIn(tween(160, easing = MdmEaseOut)) +
                     scaleIn(
-                        animationSpec = tween(220, easing = MdmTabEaseOut),
+                        animationSpec = tween(200, easing = MdmEaseOut),
                         initialScale = 0.98f,
                         transformOrigin = TransformOrigin(0.5f, 0f),
                     )) togetherWith
-                    (fadeOut(tween(120, easing = MdmTabEaseOut)) +
+                    (fadeOut(tween(110, easing = MdmEaseOut)) +
                         scaleOut(
-                            animationSpec = tween(170, easing = MdmTabEaseOut),
+                            animationSpec = tween(150, easing = MdmEaseOut),
                             targetScale = 0.99f,
                             transformOrigin = TransformOrigin(0.5f, 0f),
                         ))
@@ -1225,11 +1232,11 @@ class M3eActivity : ComponentActivity() {
             AnimatedVisibility(
                 visible = trash != null,
                 enter =
-                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } +
-                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    slideInVertically(tween(200, easing = MdmEaseOut)) { it } +
+                        fadeIn(tween(140, easing = MdmEaseOut)),
                 exit =
-                    slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    slideOutVertically(tween(150, easing = MdmEaseIn)) { it } +
+                        fadeOut(tween(100, easing = MdmEaseIn)),
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .navigationBarsPadding()
@@ -1758,32 +1765,6 @@ class M3eActivity : ComponentActivity() {
         }
 }
 
-@Composable
-private fun rememberPressScale(interaction: MutableInteractionSource, pressedScale: Float = 0.95f): Float {
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            targetValue = if (pressed) pressedScale else 1f,
-            animationSpec =
-                if (pressed) {
-                    tween(durationMillis = 90)
-                } else {
-                    spring(dampingRatio = 0.42f, stiffness = 640f)
-                },
-            label = "pressScale",
-        )
-    return scale
-}
-
-@Composable
-private fun Modifier.mdmPress(interaction: MutableInteractionSource, pressedScale: Float = 0.95f): Modifier {
-    val scale = rememberPressScale(interaction, pressedScale)
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MdmPrimaryButton(
@@ -1801,7 +1782,7 @@ private fun MdmPrimaryButton(
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
-        modifier = modifier.mdmPress(interaction, 0.96f),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.96f),
         enabled = enabled,
         interactionSource = interaction,
         shapes = ButtonDefaults.shapesFor(height),
@@ -1827,32 +1808,11 @@ private fun MdmOutlinedButton(
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
-        modifier = modifier.mdmPress(interaction, 0.96f),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.96f),
         enabled = enabled,
         interactionSource = interaction,
         shapes = ButtonDefaults.shapesFor(height),
         contentPadding = ButtonDefaults.contentPaddingFor(height),
-        content = content,
-    )
-}
-
-@Composable
-private fun MdmTextButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val interaction = remember { MutableInteractionSource() }
-    TextButton(
-        onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onClick()
-        },
-        modifier = modifier.mdmPress(interaction, 0.94f),
-        enabled = enabled,
-        interactionSource = interaction,
         content = content,
     )
 }
@@ -1874,7 +1834,7 @@ private fun MdmClickSurface(
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
-        modifier = modifier.mdmPress(interaction, 0.97f),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.97f),
         enabled = enabled,
         shape = shape,
         color = color,
@@ -2005,7 +1965,16 @@ private fun MdmSheetHeader(
             }
         }
         if (trailing != null) trailing()
-        IconButton(onClick = onClose) {
+        val haptics = LocalHapticFeedback.current
+        val closeInteraction = remember { MutableInteractionSource() }
+        IconButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClose()
+            },
+            modifier = Modifier.mdmPressBounce(closeInteraction, pressedScale = 0.88f),
+            interactionSource = closeInteraction,
+        ) {
             Icon(
                 painterResource(M3eR.drawable.glyph_close),
                 contentDescription = tr("Close"),
@@ -2102,7 +2071,6 @@ private fun MdmChip(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val scale = rememberPressScale(interaction, 0.94f)
     val container by
         animateColorAsState(
             targetValue = if (selected) selectedContainer else colors.surfaceContainerHigh,
@@ -2121,10 +2089,7 @@ private fun MdmChip(
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
-        modifier = modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.94f),
         shape = shape,
         color = container,
         contentColor = contentColor,
@@ -2133,14 +2098,26 @@ private fun MdmChip(
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (selected) {
-                Icon(
-                    painterResource(M3eR.drawable.glyph_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
+            AnimatedVisibility(
+                visible = selected,
+                enter =
+                    fadeIn(tween(120, easing = MdmEaseOut)) +
+                        expandHorizontally(tween(160, easing = MdmEaseOut)),
+                exit =
+                    fadeOut(tween(80)) +
+                        shrinkHorizontally(tween(120, easing = MdmEaseOut)),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(M3eR.drawable.glyph_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
             }
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
@@ -2562,8 +2539,8 @@ private fun DownloadPropertiesSheet(
             }
             AnimatedVisibility(
                 visible = moreOpen,
-                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                enter = MdmRevealEnter,
+                exit = MdmRevealExit,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (moreRows.isNotEmpty()) {
@@ -2727,8 +2704,8 @@ private fun DownloadPropertiesSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AnimatedVisibility(
                         visible = showInfo,
-                        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        enter = MdmRevealEnter,
+                        exit = MdmRevealExit,
                     ) {
                         Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHigh) {
                             Row(
@@ -3121,7 +3098,7 @@ private fun AddLinkDialog(
                     .imePadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp)
-                    .animateContentSize(),
+                    .animateContentSize(animationSpec = tween(200, easing = MdmEaseOut)),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             MdmSheetHeader(
@@ -3143,7 +3120,16 @@ private fun AddLinkDialog(
                     )
                 },
                 trailingIcon = {
-                    IconButton(onClick = { pasteLink() }) {
+                    val haptics = LocalHapticFeedback.current
+                    val pasteInteraction = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            pasteLink()
+                        },
+                        modifier = Modifier.mdmPressBounce(pasteInteraction, pressedScale = 0.88f),
+                        interactionSource = pasteInteraction,
+                    ) {
                         Icon(
                             painterResource(M3eR.drawable.glyph_paste),
                             contentDescription = tr("Paste"),
@@ -3246,8 +3232,8 @@ private fun AddLinkDialog(
             }
             AnimatedVisibility(
                 visible = moreOpen,
-                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                enter = MdmRevealEnter,
+                exit = MdmRevealExit,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -4604,8 +4590,8 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(
                     visible = showInfo,
-                    enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    enter = MdmRevealEnter,
+                    exit = MdmRevealExit,
                 ) {
                     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHigh) {
                         Row(
@@ -5089,6 +5075,9 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
 @Composable
 private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val languageInteraction = remember { MutableInteractionSource() }
+    val startInteraction = remember { MutableInteractionSource() }
     var step by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         for (i in 1..3) {
@@ -5151,12 +5140,12 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    features.forEach { (icon, title, body) ->
+                    features.forEachIndexed { index, (icon, title, body) ->
                         AnimatedVisibility(
                             visible = step >= 1,
                             enter =
-                                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 4 },
+                                fadeIn(tween(160, easing = MdmEaseOut, delayMillis = index * 45)) +
+                                    slideInVertically(tween(220, easing = MdmEaseOut, delayMillis = index * 45)) { it / 4 },
                         ) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
@@ -5199,26 +5188,34 @@ private fun WelcomeScreen(onDone: () -> Unit, onLanguage: () -> Unit) {
             AnimatedVisibility(
                 visible = step >= 2,
                 enter =
-                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                        slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 3 },
+                    fadeIn(tween(160, easing = MdmEaseOut)) +
+                        slideInVertically(tween(220, easing = MdmEaseOut)) { it / 3 },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = onLanguage,
-                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onLanguage()
+                        },
+                        modifier = Modifier.fillMaxWidth().mdmPressBounce(languageInteraction, pressedScale = 0.96f),
                         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        interactionSource = languageInteraction,
                     ) {
                         Icon(painterResource(M3eR.drawable.glyph_globe), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(tr("Language"))
                     }
                     Button(
-                        onClick = onDone,
-                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onDone()
+                        },
+                        modifier = Modifier.fillMaxWidth().mdmPressBounce(startInteraction, pressedScale = 0.96f),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                         shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                        interactionSource = startInteraction,
                     ) {
                         Text(tr("Get started"), style = MaterialTheme.typography.labelLargeEmphasized, color = colors.onPrimary)
                         Spacer(Modifier.width(8.dp))

@@ -1,18 +1,21 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,7 +78,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,9 +86,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -147,51 +146,6 @@ private val MdmSortOptions =
         "fastest" to "Fastest first",
         "status" to "Status",
     )
-
-/**
- * Press feedback: a short contraction on touch and a springy settle on release. Kept here for
- * Home and Downloads until the shared press modifier lands in MdmCards.kt; unify then.
- */
-@Composable
-internal fun Modifier.mdmPressBounce(
-    interaction: MutableInteractionSource,
-    pressedScale: Float = 0.96f,
-): Modifier {
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            targetValue = if (pressed) pressedScale else 1f,
-            animationSpec =
-                if (pressed) tween(durationMillis = 90)
-                else spring(dampingRatio = 0.55f, stiffness = 600f),
-            label = "pressBounce",
-        )
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
-
-/** Subtle organic shapes peeking from the corners behind a screen's content. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun Modifier.mdmBackdrop(): Modifier {
-    val color = MaterialTheme.colorScheme.surfaceContainerLow
-    val topShape = MaterialShapes.Cookie12Sided.toShape()
-    val bottomShape = MaterialShapes.Clover4Leaf.toShape()
-    return drawBehind {
-        val topSize = Size(260.dp.toPx(), 260.dp.toPx())
-        val bottomSize = Size(232.dp.toPx(), 232.dp.toPx())
-        clipRect {
-            translate(left = size.width - topSize.width * 0.58f, top = -topSize.height * 0.32f) {
-                drawOutline(topShape.createOutline(topSize, layoutDirection, this), color)
-            }
-            translate(left = -bottomSize.width * 0.36f, top = size.height - bottomSize.height * 0.58f) {
-                drawOutline(bottomShape.createOutline(bottomSize, layoutDirection, this), color)
-            }
-        }
-    }
-}
 
 /**
  * Optical nudge for glyphs whose paths sit off the 24-unit grid center (measured from their
@@ -341,9 +295,15 @@ fun MdmDownloadsScreen(
                             (if (grabberAction != null) 1 else 0)
                     if (moreCount > 0) {
                         Box {
+                            val moreInteraction = remember { MutableInteractionSource() }
+                            val menuHaptics = LocalHapticFeedback.current
                             IconButton(
-                                onClick = { moreOpen = true },
-                                modifier = Modifier.size(48.dp),
+                                onClick = {
+                                    menuHaptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    moreOpen = true
+                                },
+                                modifier = Modifier.size(48.dp).mdmPressBounce(moreInteraction, pressedScale = 0.9f),
+                                interactionSource = moreInteraction,
                             ) {
                                 Icon(
                                     painterResource(R.drawable.glyph_more),
@@ -404,12 +364,18 @@ fun MdmDownloadsScreen(
             if (!selecting && items.isNotEmpty()) {
                 {
                     Box {
+                        val sortInteraction = remember { MutableInteractionSource() }
+                        val sortHaptics = LocalHapticFeedback.current
                         Surface(
-                            onClick = { sortOpen = true },
-                            modifier = Modifier.size(48.dp),
+                            onClick = {
+                                sortHaptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                sortOpen = true
+                            },
+                            modifier = Modifier.size(48.dp).mdmPressBounce(sortInteraction, pressedScale = 0.9f),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            interactionSource = sortInteraction,
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
@@ -485,7 +451,7 @@ fun MdmDownloadsScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .padding(inner)
-                        .mdmBackdrop()
+                        .mdmShapeBackdrop()
                         .padding(bottom = LocalMdmFloatingNavInset.current)
                         .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -505,7 +471,7 @@ fun MdmDownloadsScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .padding(inner)
-                        .mdmBackdrop()
+                        .mdmShapeBackdrop()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
             ) {
@@ -576,7 +542,7 @@ fun MdmDownloadsScreen(
                                     },
                                     modifier =
                                         Modifier.bringIntoViewRequester(bringIntoView)
-                                            .mdmPressBounce(chipInteraction, 0.94f),
+                                            .mdmPressBounce(chipInteraction, pressedScale = 0.94f),
                                     interactionSource = chipInteraction,
                                     label = {
                                         Text(
@@ -614,7 +580,7 @@ fun MdmDownloadsScreen(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                             )
                             if (query.isNotBlank()) {
-                                TextButton(onClick = { query = "" }) { Text(tr("Clear search")) }
+                                MdmTextButton(onClick = { query = "" }) { Text(tr("Clear search")) }
                             }
                         }
                     } else {
@@ -669,6 +635,28 @@ fun MdmDownloadsScreen(
 }
 
 @Composable
+private fun RowTextButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.94f),
+        interactionSource = interaction,
+        contentPadding = contentPadding,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
 private fun SelectionAction(
     label: String,
     onClick: () -> Unit,
@@ -683,7 +671,7 @@ private fun SelectionAction(
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
-        modifier = modifier.mdmPressBounce(interaction, 0.94f),
+        modifier = modifier.mdmPressBounce(interaction, pressedScale = 0.94f),
         enabled = enabled,
         colors =
             if (contentColor != null) ButtonDefaults.textButtonColors(contentColor = contentColor)
@@ -714,10 +702,19 @@ private fun SelectionBar(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     var more by remember { mutableStateOf(false) }
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        appear.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 480f, visibilityThreshold = 0.001f))
+    }
     Surface(
         color = colors.surfaceContainer,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth().graphicsLayer {
+                val v = appear.value
+                translationY = (1f - v) * size.height
+                alpha = v.coerceIn(0f, 1f)
+            },
     ) {
         Row(
             modifier =
@@ -750,7 +747,7 @@ private fun SelectionBar(
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         more = true
                     },
-                    modifier = Modifier.mdmPressBounce(moreInteraction, 0.9f),
+                    modifier = Modifier.mdmPressBounce(moreInteraction, pressedScale = 0.9f),
                     interactionSource = moreInteraction,
                 ) {
                     Icon(painterResource(R.drawable.glyph_more), contentDescription = tr("More options"))
@@ -818,6 +815,7 @@ private fun DeleteDownloadsDialog(
 ) {
     var files by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val n = items.size
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -877,16 +875,35 @@ private fun DeleteDownloadsDialog(
             MdmGroupedColumn(count = options.size) { index, shape ->
                 val (value, label) = options[index]
                 val chosen = files == value
+                val optionInteraction = remember { MutableInteractionSource() }
+                val optionContainer by
+                    animateColorAsState(
+                        targetValue = if (chosen) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "deleteOptionContainer",
+                    )
+                val check by
+                    animateFloatAsState(
+                        targetValue = if (chosen) 1f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "deleteOptionCheck",
+                    )
                 Surface(
-                    onClick = { files = value },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        files = value
+                    },
                     modifier =
-                        Modifier.fillMaxWidth().semantics {
-                            role = Role.RadioButton
-                            selected = chosen
-                        },
+                        Modifier.fillMaxWidth()
+                            .mdmPressBounce(optionInteraction, pressedScale = 0.97f)
+                            .semantics {
+                                role = Role.RadioButton
+                                selected = chosen
+                            },
                     shape = shape,
-                    color = if (chosen) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    color = optionContainer,
                     border = if (chosen) BorderStroke(1.dp, colors.primary) else null,
+                    interactionSource = optionInteraction,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -900,14 +917,20 @@ private fun DeleteDownloadsDialog(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        if (chosen) {
-                            Icon(
-                                painterResource(R.drawable.glyph_check),
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        Icon(
+                            painterResource(R.drawable.glyph_check),
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer {
+                                    val t = check
+                                    alpha = t.coerceIn(0f, 1f)
+                                    val s = 0.6f + 0.4f * t
+                                    scaleX = s
+                                    scaleY = s
+                                },
+                        )
                     }
                 }
             }
@@ -916,15 +939,24 @@ private fun DeleteDownloadsDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val cancelInteraction = remember { MutableInteractionSource() }
+                val deleteInteraction = remember { MutableInteractionSource() }
                 OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f).mdmPressBounce(cancelInteraction, pressedScale = 0.96f),
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    interactionSource = cancelInteraction,
                 ) { Text(tr("Cancel")) }
                 Button(
-                    onClick = { onConfirm(files) },
-                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onConfirm(files)
+                    },
+                    modifier = Modifier.weight(1f).mdmPressBounce(deleteInteraction, pressedScale = 0.96f),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = colors.error,
@@ -932,6 +964,7 @@ private fun DeleteDownloadsDialog(
                         ),
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
                     contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    interactionSource = deleteInteraction,
                 ) { Text(tr("Delete")) }
             }
         }
@@ -1283,13 +1316,13 @@ private fun DownloadRow(
     val tileColor by
         animateColorAsState(
             targetValue = tileColors.first,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "downloadTile",
         )
     val tileContent by
         animateColorAsState(
             targetValue = tileColors.second,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "downloadTileContent",
         )
     val icon = if (selected) R.drawable.glyph_check_filled else mdmFileTypeIcon(item)
@@ -1307,8 +1340,8 @@ private fun DownloadRow(
     Surface(
         modifier =
             Modifier.fillMaxWidth()
-                .mdmPressBounce(interaction, 0.96f)
-                .animateContentSize()
+                .mdmPressBounce(interaction, pressedScale = 0.96f)
+                .animateContentSize(animationSpec = tween(180, easing = MdmEaseOut))
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
@@ -1362,7 +1395,7 @@ private fun DownloadRow(
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             onAction()
                         },
-                        modifier = Modifier.size(40.dp).mdmPressBounce(actionInteraction, 0.9f),
+                        modifier = Modifier.size(40.dp).mdmPressBounce(actionInteraction, pressedScale = 0.9f),
                         shapes = IconButtonDefaults.shapes(),
                         interactionSource = actionInteraction,
                     ) {
@@ -1429,17 +1462,17 @@ private fun DownloadRow(
                             item.detail != primary &&
                             item.detail != FRIENDLY_DNS_ERROR
                     if (hasRawDetail) {
-                        TextButton(
+                        RowTextButton(
+                            label = if (showErrorDetail) tr("Hide details") else tr("Show details"),
                             onClick = { showErrorDetail = !showErrorDetail },
                             modifier = Modifier.heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                        )
+                        AnimatedVisibility(
+                            visible = showErrorDetail,
+                            enter = fadeIn(tween(140, easing = MdmEaseOut)),
+                            exit = fadeOut(tween(90, easing = MdmEaseIn)),
                         ) {
-                            Text(
-                                if (showErrorDetail) tr("Hide details") else tr("Show details"),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                        if (showErrorDetail) {
                             Text(
                                 item.detail.ltrIsolated(),
                                 style = MaterialTheme.typography.bodySmall,
@@ -1485,32 +1518,18 @@ private fun DownloadRow(
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     if (onChangeFolder != null) {
-                        TextButton(
+                        RowTextButton(
+                            label = tr("Change folder"),
                             onClick = { onChangeFolder(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        ) {
-                            Text(
-                                tr("Change folder"),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                        )
                     }
                     if (onFreeUpSpace != null) {
-                        TextButton(
+                        RowTextButton(
+                            label = tr("Free up space"),
                             onClick = { onFreeUpSpace(item) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        ) {
-                            Text(
-                                tr("Free up space"),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -1542,7 +1561,7 @@ private fun DownloadMoreMenu(
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onMenuOpenChange(true)
                 },
-                modifier = Modifier.size(40.dp).mdmPressBounce(interaction, 0.9f),
+                modifier = Modifier.size(40.dp).mdmPressBounce(interaction, pressedScale = 0.9f),
                 shapes = IconButtonDefaults.shapes(),
                 interactionSource = interaction,
             ) {
