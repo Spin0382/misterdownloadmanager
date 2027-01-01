@@ -482,6 +482,10 @@ private const val SPANISH_PREVIEW_TSV =
     "\tDNS mode\tModo DNS\n" +
     "\tEncryption\tCifrado\n" +
     "\tWhere extracted files go\tDónde se guardan los archivos extraídos\n" +
+    "\tExtract archives when their download completes\tExtraer archivos cuando finalice su descarga\n" +
+    "\tTest archives when their download completes\tComprobar archivos al finalizar la descarga\n" +
+    "\tTest archives up to\tComprobar archivos hasta\n" +
+    "\tInto a folder named after it, when it holds several things\tEn una carpeta con su nombre, si contiene varias cosas\n" +
     "\tUser-Agent for manually added downloads\tUser-Agent para descargas añadidas manualmente\n" +
     "\tUse the proxy for\tUsar el proxy para\n" +
     "\tSections\tSecciones\n" +
