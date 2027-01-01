@@ -1852,7 +1852,7 @@ private fun MdmDialogHeader(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val blobShape = remember { MaterialShapes.Cookie12Sided.toShape() }
+    val blobShape = MaterialShapes.Cookie12Sided.toShape()
     val blobColor = colors.surfaceContainerLow
     Box(
         modifier =
@@ -2064,8 +2064,8 @@ private fun MdmChip(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Modifier.mdmCornerShapes(color: Color): Modifier {
-    val topShape = remember { MaterialShapes.Cookie9Sided.toShape() }
-    val bottomShape = remember { MaterialShapes.Cookie12Sided.toShape() }
+    val topShape = MaterialShapes.Cookie9Sided.toShape()
+    val bottomShape = MaterialShapes.Cookie12Sided.toShape()
     return drawBehind {
         val blob = 132.dp.toPx()
         val blobSize = Size(blob, blob)
