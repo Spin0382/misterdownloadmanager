@@ -1,12 +1,14 @@
 package com.misterdownloadmanager.android.m3e.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,10 +26,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,10 +75,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -88,6 +105,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
@@ -129,6 +147,66 @@ private val MdmSortOptions =
         "fastest" to "Fastest first",
         "status" to "Status",
     )
+
+/**
+ * Press feedback: a short contraction on touch and a springy settle on release. Kept here for
+ * Home and Downloads until the shared press modifier lands in MdmCards.kt; unify then.
+ */
+@Composable
+internal fun Modifier.mdmPressBounce(
+    interaction: MutableInteractionSource,
+    pressedScale: Float = 0.96f,
+): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed) pressedScale else 1f,
+            animationSpec =
+                if (pressed) tween(durationMillis = 90)
+                else spring(dampingRatio = 0.55f, stiffness = 600f),
+            label = "pressBounce",
+        )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/** Subtle organic shapes peeking from the corners behind a screen's content. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun Modifier.mdmBackdrop(): Modifier {
+    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    val topShape = MaterialShapes.Cookie12Sided.toShape()
+    val bottomShape = MaterialShapes.Clover4Leaf.toShape()
+    return drawBehind {
+        val topSize = Size(260.dp.toPx(), 260.dp.toPx())
+        val bottomSize = Size(232.dp.toPx(), 232.dp.toPx())
+        clipRect {
+            translate(left = size.width - topSize.width * 0.58f, top = -topSize.height * 0.32f) {
+                drawOutline(topShape.createOutline(topSize, layoutDirection, this), color)
+            }
+            translate(left = -bottomSize.width * 0.36f, top = size.height - bottomSize.height * 0.58f) {
+                drawOutline(bottomShape.createOutline(bottomSize, layoutDirection, this), color)
+            }
+        }
+    }
+}
+
+/**
+ * Optical nudge for glyphs whose paths sit off the 24-unit grid center (measured from their
+ * stroke bounds at 20dp), so every badge icon shares the same optical axis.
+ */
+private fun glyphNudge(@DrawableRes icon: Int): DpOffset =
+    when (icon) {
+        R.drawable.glyph_file,
+        R.drawable.glyph_file_doc,
+        R.drawable.glyph_file_pdf -> DpOffset(0.42.dp, 0.dp)
+        R.drawable.glyph_file_archive -> DpOffset(0.dp, (-0.42).dp)
+        R.drawable.glyph_file_torrent -> DpOffset(0.dp, 0.62.dp)
+        R.drawable.glyph_file_music -> DpOffset((-1.25).dp, 1.25.dp)
+        else -> DpOffset.Zero
+    }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -407,6 +485,7 @@ fun MdmDownloadsScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .padding(inner)
+                        .mdmBackdrop()
                         .padding(bottom = LocalMdmFloatingNavInset.current)
                         .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -426,6 +505,7 @@ fun MdmDownloadsScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .padding(inner)
+                        .mdmBackdrop()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
             ) {
@@ -437,8 +517,32 @@ fun MdmDownloadsScreen(
                 ) {
                     Spacer(Modifier.height(4.dp))
                     val colors = MaterialTheme.colorScheme
+                    val haptics = LocalHapticFeedback.current
                     val filterScroll = rememberScrollState()
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                    val chipFade = 36.dp
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    if (filterScroll.canScrollForward) {
+                                        val fadeWidth = chipFade.toPx()
+                                        drawRect(
+                                            brush =
+                                                Brush.horizontalGradient(
+                                                    0f to Color.Transparent,
+                                                    1f to colors.surface,
+                                                    startX = size.width - fadeWidth,
+                                                    endX = size.width,
+                                                ),
+                                            topLeft = Offset(size.width - fadeWidth, 0f),
+                                            size = Size(fadeWidth, size.height),
+                                            blendMode = BlendMode.DstOut,
+                                        )
+                                    }
+                                }
+                    ) {
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -446,9 +550,34 @@ fun MdmDownloadsScreen(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             chipFilters.forEach { (key, name, count) ->
+                                val selected = key == selectedFilter
+                                val chipInteraction = remember(key) { MutableInteractionSource() }
+                                val bringIntoView = remember(key) { BringIntoViewRequester() }
+                                LaunchedEffect(selected) {
+                                    if (selected) bringIntoView.bringIntoView()
+                                }
+                                val chipContainer by
+                                    animateColorAsState(
+                                        targetValue = if (selected) colors.primary else colors.surfaceContainer,
+                                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                        label = "chipContainer",
+                                    )
+                                val chipContent by
+                                    animateColorAsState(
+                                        targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                        label = "chipContent",
+                                    )
                                 FilterChip(
-                                    selected = key == selectedFilter,
-                                    onClick = { onFilterChange(key) },
+                                    selected = selected,
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        onFilterChange(key)
+                                    },
+                                    modifier =
+                                        Modifier.bringIntoViewRequester(bringIntoView)
+                                            .mdmPressBounce(chipInteraction, 0.94f),
+                                    interactionSource = chipInteraction,
                                     label = {
                                         Text(
                                             "${tr(name)} ($count)",
@@ -459,35 +588,20 @@ fun MdmDownloadsScreen(
                                     },
                                     shapes =
                                         FilterChipDefaults.shapes(
-                                            shape = CircleShape,
+                                            shape = MaterialTheme.shapes.medium,
                                             selectedShape = CircleShape,
-                                            pressedShape = CircleShape,
+                                            pressedShape = MaterialTheme.shapes.small,
                                         ),
                                     colors =
                                         FilterChipDefaults.filterChipColors(
-                                            containerColor = colors.surfaceContainer,
-                                            labelColor = colors.onSurfaceVariant,
-                                            selectedContainerColor = colors.primary,
-                                            selectedLabelColor = colors.onPrimary,
+                                            containerColor = chipContainer,
+                                            labelColor = chipContent,
+                                            selectedContainerColor = chipContainer,
+                                            selectedLabelColor = chipContent,
                                         ),
                                     border = null,
                                 )
                             }
-                        }
-                        if (filterScroll.canScrollForward) {
-                            Box(
-                                modifier =
-                                    Modifier.align(Alignment.CenterEnd)
-                                        .width(36.dp)
-                                        .height(44.dp)
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                0f to Color.Transparent,
-                                                0.55f to colors.surface.copy(alpha = 0.85f),
-                                                1f to colors.surface,
-                                            )
-                                        )
-                            )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -535,7 +649,7 @@ fun MdmDownloadsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(MdmFabClearance))
+                Spacer(Modifier.height(if (selecting) 16.dp else MdmFabClearance))
             }
         }
     }
@@ -551,6 +665,32 @@ fun MdmDownloadsScreen(
                 deleteAsk = null
             },
         )
+    }
+}
+
+@Composable
+private fun SelectionAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        modifier = modifier.mdmPressBounce(interaction, 0.94f),
+        enabled = enabled,
+        colors =
+            if (contentColor != null) ButtonDefaults.textButtonColors(contentColor = contentColor)
+            else ButtonDefaults.textButtonColors(),
+        interactionSource = interaction,
+    ) {
+        Text(label)
     }
 }
 
@@ -572,27 +712,47 @@ private fun SelectionBar(
     onVerifyChecksum: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     var more by remember { mutableStateOf(false) }
-    Surface(color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = colors.surfaceContainer,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .navigationBarsPadding()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (picked.size < allIds.size) {
-                TextButton(onClick = onSelectAll) { Text(tr("Select all")) }
+                SelectionAction(label = tr("Select all"), onClick = onSelectAll)
             }
             if (picked.any { it.status == MdmDownloadStatus.Active }) {
-                TextButton(onClick = onPause) { Text(tr("Pause")) }
+                SelectionAction(label = tr("Pause"), onClick = onPause)
             }
             if (picked.any { it.status != MdmDownloadStatus.Active && it.status != MdmDownloadStatus.Done }) {
-                TextButton(onClick = onResume) { Text(tr("Resume")) }
+                SelectionAction(label = tr("Resume"), onClick = onResume)
             }
-            TextButton(onClick = onDelete, enabled = picked.any { it.status != MdmDownloadStatus.Active }) {
-                Text(tr("Delete"), color = colors.error)
-            }
+            SelectionAction(
+                label = tr("Delete"),
+                onClick = onDelete,
+                enabled = picked.any { it.status != MdmDownloadStatus.Active },
+                contentColor = colors.error,
+            )
             Box {
-                IconButton(onClick = { more = true }) {
+                val moreInteraction = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        more = true
+                    },
+                    modifier = Modifier.mdmPressBounce(moreInteraction, 0.9f),
+                    interactionSource = moreInteraction,
+                ) {
                     Icon(painterResource(R.drawable.glyph_more), contentDescription = tr("More options"))
                 }
                 DropdownMenuPopup(expanded = more, onDismissRequest = { more = false }) {
@@ -1106,6 +1266,7 @@ private fun DownloadRow(
     onProperties: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     var showErrorDetail by remember(item.id) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val failed = item.status == MdmDownloadStatus.Failed
@@ -1142,27 +1303,21 @@ private fun DownloadRow(
             }
         )
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by
-        animateFloatAsState(
-            targetValue = if (pressed) 0.985f else 1f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "downloadPress",
-        )
     val contentPadding = PaddingValues(start = 8.dp, top = 2.dp, bottom = 12.dp, end = 4.dp)
     Surface(
         modifier =
             Modifier.fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
+                .mdmPressBounce(interaction, 0.96f)
                 .animateContentSize()
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
-                    onClick = onClick,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onClick()
+                    },
                     onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (item.status == MdmDownloadStatus.Done) onLongClick() else menuOpen = true
                     },
                 ),
@@ -1172,8 +1327,7 @@ private fun DownloadRow(
         Column(modifier = Modifier.fillMaxWidth().padding(contentPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier.size(48.dp),
@@ -1184,138 +1338,144 @@ private fun DownloadRow(
                         color = tileColor,
                         modifier = Modifier.size(40.dp),
                     ) {
+                        val nudge = glyphNudge(icon)
                         Icon(
                             painterResource(icon),
                             contentDescription = null,
                             tint = tileContent,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(20.dp).offset(x = nudge.x, y = nudge.y),
                         )
                     }
                 }
-                Column(
+                Spacer(Modifier.width(12.dp))
+                MiddleEllipsisText(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 2.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                    maxLines = 2,
+                )
+                Spacer(Modifier.width(12.dp))
+                if (item.status != MdmDownloadStatus.Done) {
+                    val actionInteraction = remember { MutableInteractionSource() }
+                    FilledTonalIconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onAction()
+                        },
+                        modifier = Modifier.size(40.dp).mdmPressBounce(actionInteraction, 0.9f),
+                        shapes = IconButtonDefaults.shapes(),
+                        interactionSource = actionInteraction,
                     ) {
-                        MiddleEllipsisText(
-                            text = item.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 2,
-                        )
-                        if (item.status != MdmDownloadStatus.Done) {
-                            FilledTonalIconButton(
-                                onClick = onAction,
-                                modifier = Modifier.size(40.dp),
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                when (item.status) {
-                                    MdmDownloadStatus.Active ->
-                                        Icon(
-                                            painterResource(R.drawable.glyph_pause),
-                                            contentDescription = tr("Pause {name}").replace("{name}", item.name),
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    MdmDownloadStatus.Queued,
-                                    MdmDownloadStatus.Paused ->
-                                        Icon(
-                                            painterResource(R.drawable.glyph_play),
-                                            contentDescription = tr("Start {name}").replace("{name}", item.name),
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    MdmDownloadStatus.Failed ->
-                                        Icon(
-                                            painterResource(R.drawable.glyph_retry),
-                                            contentDescription = tr("Retry {name}").replace("{name}", item.name),
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    MdmDownloadStatus.Done -> Unit
-                                }
-                            }
-                        }
-                        DownloadMoreMenu(
-                            item = item,
-                            showButton = item.status == MdmDownloadStatus.Done,
-                            menuOpen = menuOpen,
-                            onMenuOpenChange = { menuOpen = it },
-                            onAction = onAction,
-                            onOpen = onOpen,
-                            onShare = onShare,
-                            onOpenFolder = onOpenFolder,
-                            onDelete = onDelete,
-                            onVerifyChecksum = onVerifyChecksum,
-                            onProperties = onProperties,
-                        )
-                    }
-                    if (failed) {
-                        val dnsError = isDnsLookupError(item.detail)
-                        val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
-                        Text(
-                            primary.ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            color = colors.error,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        val hasRawDetail =
-                            dnsError &&
-                                item.detail.isNotBlank() &&
-                                item.detail != primary &&
-                                item.detail != FRIENDLY_DNS_ERROR
-                        if (hasRawDetail) {
-                            TextButton(
-                                onClick = { showErrorDetail = !showErrorDetail },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                            ) {
-                                Text(
-                                    if (showErrorDetail) tr("Hide details") else tr("Show details"),
-                                    style = MaterialTheme.typography.labelMedium,
+                        val iconModifier =
+                            Modifier.size(20.dp).offset(y = if (failed) 0.5.dp else 0.dp)
+                        when (item.status) {
+                            MdmDownloadStatus.Active ->
+                                Icon(
+                                    painterResource(R.drawable.glyph_pause),
+                                    contentDescription = tr("Pause {name}").replace("{name}", item.name),
+                                    modifier = iconModifier,
                                 )
-                            }
-                            if (showErrorDetail) {
-                                Text(
-                                    item.detail.ltrIsolated(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 4,
-                                    softWrap = true,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth(),
+                            MdmDownloadStatus.Queued,
+                            MdmDownloadStatus.Paused ->
+                                Icon(
+                                    painterResource(R.drawable.glyph_play),
+                                    contentDescription = tr("Start {name}").replace("{name}", item.name),
+                                    modifier = iconModifier,
                                 )
-                            }
+                            MdmDownloadStatus.Failed ->
+                                Icon(
+                                    painterResource(R.drawable.glyph_retry),
+                                    contentDescription = tr("Retry {name}").replace("{name}", item.name),
+                                    modifier = iconModifier,
+                                )
+                            MdmDownloadStatus.Done -> Unit
                         }
-                    } else {
-                        Text(
-                            downloadInfoLine(item).ltrIsolated(),
-                            style = MaterialTheme.typography.bodySmall.mdmTnum(),
-                            color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
-                    val showProgress =
-                        item.status == MdmDownloadStatus.Active ||
-                            ((item.status == MdmDownloadStatus.Paused || item.status == MdmDownloadStatus.Queued) &&
-                                item.progress > 0f)
-                    if (showProgress) {
-                        LinearWavyProgressIndicator(
-                            progress = { item.progress },
-                            modifier =
-                                Modifier.fillMaxWidth().semantics {
-                                    progressBarRangeInfo = ProgressBarRangeInfo(item.progress, 0f..1f)
-                                },
-                            color = if (item.status == MdmDownloadStatus.Active) colors.primary else colors.secondary,
-                            trackColor = colors.surfaceContainerHighest,
-                        )
+                }
+                DownloadMoreMenu(
+                    item = item,
+                    showButton = item.status == MdmDownloadStatus.Done,
+                    menuOpen = menuOpen,
+                    onMenuOpenChange = { menuOpen = it },
+                    onAction = onAction,
+                    onOpen = onOpen,
+                    onShare = onShare,
+                    onOpenFolder = onOpenFolder,
+                    onDelete = onDelete,
+                    onVerifyChecksum = onVerifyChecksum,
+                    onProperties = onProperties,
+                )
+            }
+            Spacer(Modifier.height(if (failed) 1.dp else 2.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(start = 60.dp),
+                verticalArrangement = Arrangement.spacedBy(if (failed) 1.dp else 2.dp),
+            ) {
+                if (failed) {
+                    val dnsError = isDnsLookupError(item.detail)
+                    val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
+                    Text(
+                        primary.ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        color = colors.error,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val hasRawDetail =
+                        dnsError &&
+                            item.detail.isNotBlank() &&
+                            item.detail != primary &&
+                            item.detail != FRIENDLY_DNS_ERROR
+                    if (hasRawDetail) {
+                        TextButton(
+                            onClick = { showErrorDetail = !showErrorDetail },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                        ) {
+                            Text(
+                                if (showErrorDetail) tr("Hide details") else tr("Show details"),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        if (showErrorDetail) {
+                            Text(
+                                item.detail.ltrIsolated(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 4,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
+                } else {
+                    Text(
+                        downloadInfoLine(item).ltrIsolated(),
+                        style = MaterialTheme.typography.bodySmall.mdmTnum(),
+                        color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                val showProgress =
+                    item.status == MdmDownloadStatus.Active ||
+                        ((item.status == MdmDownloadStatus.Paused || item.status == MdmDownloadStatus.Queued) &&
+                            item.progress > 0f)
+                if (showProgress) {
+                    LinearWavyProgressIndicator(
+                        progress = { item.progress },
+                        modifier =
+                            Modifier.fillMaxWidth().semantics {
+                                progressBarRangeInfo = ProgressBarRangeInfo(item.progress, 0f..1f)
+                            },
+                        color = if (item.status == MdmDownloadStatus.Active) colors.primary else colors.secondary,
+                        trackColor = colors.surfaceContainerHighest,
+                    )
                 }
             }
             if (lowSpace && hasSpaceAction) {
@@ -1373,17 +1533,23 @@ private fun DownloadMoreMenu(
     onProperties: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     Box {
         if (showButton) {
-            IconButton(
-                onClick = { onMenuOpenChange(true) },
-                modifier = Modifier.size(40.dp),
+            val interaction = remember { MutableInteractionSource() }
+            FilledTonalIconButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onMenuOpenChange(true)
+                },
+                modifier = Modifier.size(40.dp).mdmPressBounce(interaction, 0.9f),
                 shapes = IconButtonDefaults.shapes(),
+                interactionSource = interaction,
             ) {
                 Icon(
                     painterResource(R.drawable.glyph_more),
                     contentDescription = tr("More actions for {name}").replace("{name}", item.name),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

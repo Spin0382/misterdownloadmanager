@@ -1034,6 +1034,10 @@ class M3eActivity : ComponentActivity() {
                     notice = notice,
                     state = ui.home,
                     onTab = { next -> handleTab(next) },
+                    onOpenDownloads = { nextFilter ->
+                        filter = nextFilter
+                        handleTab(MdmTab.Downloads)
+                    },
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
