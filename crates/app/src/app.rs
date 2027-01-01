@@ -12456,7 +12456,10 @@ impl App {
         if ui && cmd.action.as_deref() == Some("import_settings") {
             let raw = cmd.url.as_deref().unwrap_or_default();
             match serde_json::from_str::<crate::settings::Settings>(raw) {
-                Ok(new_settings) => {
+                Ok(mut new_settings) => {
+                    // A settings file from before #2730: "No proxy/socks" with the browser's box
+                    // ticked went through the system's proxy, as a list or backup read does.
+                    new_settings.proxy_from_before_2730();
                     self.apply_ui_settings(new_settings, ctx);
                     return line(&ipc::api::ActAnswer::default());
                 }
@@ -12532,6 +12535,8 @@ impl App {
                 | "category_save"
                 | "category_delete"
                 | "set_language"
+                | "set_commit"
+                | "sign_in"
                 | "debrid_signin"
                 | "debrid_signin_reset"
                 | "delete_undoable"
@@ -13527,6 +13532,8 @@ impl App {
                 if ids.is_empty() {
                     return fail("no-such-download", "no such download");
                 }
+                // A delete still waiting goes for good first (as the egui phone's does).
+                self.ui_empty_trash();
                 self.ui_trash = Some((ids.clone(), files));
                 answer.done = ids;
             }
@@ -13534,11 +13541,7 @@ impl App {
                 self.ui_trash = None;
             }
             "finalize_delete" => {
-                if let Some((ids, files)) = self.ui_trash.take() {
-                    let act = if files { "delete" } else { "remove" };
-                    let _ = self.act(act, &ids);
-                    self.dirty = true;
-                }
+                self.ui_empty_trash();
             }
             "helper_install" => {
                 let name = cmd.url.as_deref().unwrap_or("").trim();
@@ -24326,11 +24329,24 @@ impl App {
         self.finish(Some(Instant::now() + within));
     }
 
+    /// The Compose UI's pending soft-delete (its Undo snackbar) goes for good: the downloads are
+    /// removed from the list (and their files, when chosen), so an ended process or a new delete
+    /// can't bring them back.
+    pub(crate) fn ui_empty_trash(&mut self) {
+        let Some((ids, files)) = self.ui_trash.take() else {
+            return;
+        };
+        let act = if files { "delete" } else { "remove" };
+        let _ = self.act(act, &ids);
+        self.dirty = true;
+    }
+
     /// The activity went to the background (`onStop`): commit any pending soft-delete so an
     /// abrupt process kill from Recents does not restore deleted items, and save if dirty.
     #[cfg(target_os = "android")]
     pub(crate) fn flush_background(&mut self) {
         self.phone_leave();
+        self.ui_empty_trash();
         if self.dirty {
             let _ = self.save_now();
         }
@@ -24444,6 +24460,7 @@ impl App {
         // Any phone soft-delete still waiting for its Undo snackbar goes for good before the
         // deleter finishes and the list is written.
         self.phone_empty_trash();
+        self.ui_empty_trash();
         // The files of downloads deleted just before (#1170), a little while: a disk that holds
         // them doesn't hold the end (they stay then).
         if !self.deleter.finish(left(Duration::from_secs(3))) {
@@ -26855,6 +26872,46 @@ mod add_checksum_tests {
             &ctx,
         );
         assert!(app.items.is_empty(), "finalizing removes it");
+    }
+
+    /// A pending Compose soft-delete goes for good when the activity goes to the background or
+    /// a new delete replaces its Undo snackbar: the download can't come back afterwards.
+    #[test]
+    fn a_ui_pending_delete_is_emptied_when_leaving_or_replaced() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        for name in ["a.bin", "b.bin"] {
+            app.answer_ui(
+                &ipc::Command {
+                    url: Some(format!("http://127.0.0.1:9/{name}")),
+                    later: true,
+                    ..Default::default()
+                },
+                &ctx,
+            );
+        }
+        let ids: Vec<u64> = app.items.iter().map(|i| i.id).collect();
+        assert_eq!(ids.len(), 2);
+        let delete = |app: &mut App, id: u64| {
+            app.answer_ui(
+                &ipc::Command {
+                    action: Some("delete_undoable".into()),
+                    ids: vec![id],
+                    url: Some("keep".into()),
+                    ..Default::default()
+                },
+                &ctx,
+            )
+        };
+        assert!(!delete(&mut app, ids[0]).contains("error"));
+        assert!(!delete(&mut app, ids[1]).contains("error"));
+        assert!(
+            app.items.iter().all(|i| i.id != ids[0]),
+            "the first delete went for good"
+        );
+        app.ui_empty_trash();
+        assert!(app.items.is_empty(), "leaving empties the pending delete");
+        assert!(app.ui_trash.is_none());
     }
 
     /// `set_setting` applies the change as the phone's Settings pages do, not only stores it:

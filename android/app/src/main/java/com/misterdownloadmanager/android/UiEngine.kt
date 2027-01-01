@@ -50,6 +50,12 @@ object UiEngine {
         runCatching { nativeDetached() }
     }
 
+    /** The screen goes to the background: a pending Undo goes for good and the list is saved. */
+    fun leaving() {
+        if (!running) return
+        runCatching { nativeLeaving() }
+    }
+
     /** A queue a due notice tapped starts on the next engine tick. */
     fun startQueue(name: String) {
         if (!running) return
@@ -77,6 +83,8 @@ object UiEngine {
     private external fun nativeDetached()
 
     private external fun nativeAttached()
+
+    private external fun nativeLeaving()
 
     private external fun nativeStartQueue(name: String)
 

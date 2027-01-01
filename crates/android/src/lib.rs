@@ -407,6 +407,16 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeAtt
     mdm_app::android::ui_attached();
 }
 
+/// `UiEngine.nativeLeaving()`: the Compose activity went to the background
+/// ([`mdm_app::android::ui_leaving`]): a pending Undo goes for good and the list is saved.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_UiEngine_nativeLeaving(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::ui_leaving();
+}
+
 /// `UiEngine.nativeStartQueue(name)`: a queue's due notice tapped
 /// ([`mdm_app::android::start_queue_asked`]).
 #[unsafe(no_mangle)]

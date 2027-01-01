@@ -1123,6 +1123,26 @@ static UI_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 #[cfg(target_os = "android")]
 static UI_DETACHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// `UiEngine.nativeLeaving`: the Compose activity went to the background (`onStop`). A delete
+/// still waiting on its Undo goes for good and the list is saved, so a process ended from
+/// Recents can't bring the downloads back. `background::visible` stays as it is: the Compose UI
+/// never calls `visible_changed`, and its hand-over of the browser's downloads expects that.
+#[cfg(target_os = "android")]
+pub fn ui_leaving() {
+    if let Some(app) = RUNNING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(std::sync::Weak::upgrade)
+    {
+        let _ = std::thread::Builder::new()
+            .name("ui-leaving".into())
+            .spawn(move || {
+                lock(&app).flush_background();
+            });
+    }
+}
+
 /// `UiEngine.nativeDetached`: the Compose activity is going while downloads run.
 #[cfg(target_os = "android")]
 pub fn ui_detached() {
@@ -1224,6 +1244,12 @@ pub fn ui_ask(line: &str) -> String {
             });
         }
     };
+    // The activity sends this as soon as the engine thread starts, before it is running: the
+    // build's commit is set here so the first ask isn't lost as engine-off.
+    if cmd.action.as_deref() == Some("set_commit") {
+        crate::help::set_commit(cmd.url.as_deref().unwrap_or("").trim());
+        return json_line(&mdm_ipc::api::ActAnswer::default());
+    }
     let app = RUNNING
         .lock()
         .unwrap_or_else(|e| e.into_inner())
