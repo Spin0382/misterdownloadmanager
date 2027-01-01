@@ -11,5 +11,5 @@
 - Usa la coma decimal y deja un espacio entre la cifra y la unidad. Emplea comillas angulares (« ») en texto corrido cuando sean necesarias; evita entrecomillar etiquetas de la interfaz sin motivo. (1,5 MB; El archivo «informe.zip» ya existe.)
 - Haz concordar los adjetivos y participios con el sustantivo al que se refieren, aunque esté implícito. No uses automáticamente el masculino por defecto. (Descarga pausada; Archivo eliminado)
 - Usa un orden de palabras natural en español y coloca los complementos junto a la palabra que modifican. Evita calcar el orden del inglés. (Descargar archivos automáticamente; Límite de velocidad de descarga)
-- Evita los préstamos innecesarios. Usa el término español establecido; conserva nombres de productos, siglas y términos técnicos sin traducir solo cuando sea lo habitual o necesario. (vínculo, no link; URL)
+- Evita los préstamos innecesarios. Usa el término español establecido; conserva nombres de productos, siglas y términos técnicos sin traducir solo cuando sea lo habitual o necesario. (enlace, no link; URL)
 - Mantén la terminología uniforme en toda la aplicación. Distingue entre una acción, su estado y el lugar donde se realiza. (Reanudar la descarga; Descarga reanudada)

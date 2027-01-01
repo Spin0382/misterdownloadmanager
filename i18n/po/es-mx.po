@@ -451,8 +451,8 @@ msgstr[1] "{n} descargando"
 msgctxt "@plural"
 msgid "{n} entry was left out (a link, a name leading outside the folder, or a file in its way)"
 msgid_plural "{n} entries were left out (links, names leading outside the folder, or files in their way)"
-msgstr[0] "Se omitió {n} entrada (un vínculo, un nombre que lleva fuera de la carpeta o un archivo en su camino)"
-msgstr[1] "Se omitieron {n} entradas (vínculos, nombres que llevan fuera de la carpeta o archivos en su camino)"
+msgstr[0] "Se omitió {n} entrada (un enlace, un nombre que lleva fuera de la carpeta o un archivo en su camino)"
+msgstr[1] "Se omitieron {n} entradas (enlaces, nombres que llevan fuera de la carpeta o archivos en su camino)"
 
 #. count in a dialog box; count in phone.rs
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
@@ -1309,7 +1309,7 @@ msgstr "Agregar un encabezado"
 
 #. window title in a dialog box
 msgid "Add a link"
-msgstr "Agregar un vínculo"
+msgstr "Agregar un enlace"
 
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
@@ -1395,7 +1395,7 @@ msgstr "Agregarlo con un nombre numerado"
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 msgid "Add link"
-msgstr "Agregar vínculo"
+msgstr "Agregar enlace"
 
 #. text in playlistdlg.rs; text in videophone.rs
 #. title of the question asked before a playlist adds many downloads
@@ -2052,7 +2052,7 @@ msgstr "Archivos"
 #. text in the Options window
 #. Options page title: extracting downloaded archives, and Link grabber
 msgid "Archives and Link grabber"
-msgstr "Archivos y extractor de vínculos"
+msgstr "Archivos y extractor de enlaces"
 
 #. text in a dialog box; text in phonekit.rs
 #. {name} = a file name (keep the braces as they are)
@@ -2250,7 +2250,7 @@ msgstr "Atrás"
 #. text in phonebrowser.rs
 #. the phone's browser: the button in the address bar that goes back to MDM's screen
 msgid "Back to MDM"
-msgstr ""
+msgstr "Volver a MDM"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -4300,7 +4300,7 @@ msgstr "Arrastrado fuera de la lista y movido a {folder}"
 #. message or event log entry in the main window
 #. in Import, where the addresses came from: dragged onto the window
 msgid "Dropped links"
-msgstr "Vínculos soltados"
+msgstr "Enlaces soltados"
 
 #. text in a dialog box
 #. window title: the question asked when an address added is already in the list of downloads
@@ -6797,7 +6797,7 @@ msgstr "Enlace magnet"
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Leave magnet links to another program"
 msgid "Magnet links from the browser and from other apps go to your other torrent program. .torrent files are not affected."
-msgstr "Los vínculos magnet del navegador y de otras aplicaciones se abrirán en tu otro programa de torrents. Los archivos .torrent no se verán afectados."
+msgstr "Los enlaces magnet del navegador y de otras aplicaciones se abrirán en tu otro programa de torrents. Los archivos .torrent no se verán afectados."
 
 #. message or event log entry in the main window
 msgid "Main download queue"
@@ -8274,7 +8274,7 @@ msgstr "no es una página web"
 #. message or event log entry in the main window
 #. a dropped internet shortcut's address isn't a web address at all; {item} is its file name
 msgid "Not added: the shortcut {item} doesn't point to a web address. MDM downloads only http, https, ftp and magnet links."
-msgstr "No se agregó: el acceso directo {item} no apunta a una dirección web. MDM solo descarga vínculos http, https, ftp y magnet."
+msgstr "No se agregó: el acceso directo {item} no apunta a una dirección web. MDM solo descarga enlaces http, https, ftp y magnet."
 
 #. message or event log entry in the main window
 #. a dropped internet shortcut (.url or .desktop file) has no address in it; {item} is its file name
@@ -8284,7 +8284,7 @@ msgstr "No se agregó: el acceso directo {item} no contiene ninguna dirección."
 #. message or event log entry in the main window
 #. a dropped internet shortcut points to an address MDM won't download; {item} is its file name, {scheme} the address's kind as written ("file:", "javascript:")
 msgid "Not added: the shortcut {item} points to a {scheme} address. MDM downloads only http, https, ftp and magnet links."
-msgstr "No se agregó: el acceso directo {item} apunta a una dirección {scheme}. MDM solo descarga vínculos http, https, ftp y magnet."
+msgstr "No se agregó: el acceso directo {item} apunta a una dirección {scheme}. MDM solo descarga enlaces http, https, ftp y magnet."
 
 #. message or event log entry in the main window
 #. a file dropped on MDM ends in .url or .desktop but is far bigger than a shortcut; {item} is its file name
@@ -8465,7 +8465,7 @@ msgstr "Aún no hay nada registrado en este período. Las descargas se contabili
 
 #. message or event log entry in the main window
 msgid "Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2)."
-msgstr "Nada que descargar en {item}: suelte vínculos, un archivo .torrent o una lista de direcciones (.txt, .ef2)."
+msgstr "Nada que descargar en {item}: suelte enlaces, un archivo .torrent o una lista de direcciones (.txt, .ef2)."
 
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: its title
@@ -8571,7 +8571,7 @@ msgstr "Desactivado: no verás cómo van las descargas y Android podría detener
 
 #. text in the Options window; text in phonesettings.rs; text in settingsnames.rs
 msgid "Offer to download links copied to the clipboard"
-msgstr "Ofrecer la descarga de vínculos copiados al Portapapeles"
+msgstr "Ofrecer la descarga de enlaces copiados al Portapapeles"
 
 #. text in phone.rs
 #. the phone's Home page: the phone has no network that reaches the internet
@@ -9140,7 +9140,7 @@ msgstr "Pegue un enlace magnet o elija un archivo .torrent, luego Buscar."
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
 msgid "Paste link"
-msgstr "Pegar vínculo"
+msgstr "Pegar enlace"
 
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
@@ -10189,7 +10189,7 @@ msgstr "Guardar archivo .torrent"
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
 msgid "Save .torrent links as a normal download"
-msgstr "Guardar vínculos .torrent como una descarga normal"
+msgstr "Guardar enlaces .torrent como una descarga normal"
 
 #. text in a dialog box
 msgid "Save As"
@@ -11883,7 +11883,7 @@ msgstr "Son más de 100,000 archivos: reduce el rango"
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
 msgid "That is the same address. Get a fresh link from the page."
-msgstr "Es la misma dirección. Obtén un vínculo nuevo de la página."
+msgstr "Es la misma dirección. Obtén un enlace nuevo de la página."
 
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
@@ -11893,12 +11893,12 @@ msgstr "Ese no es el programa de línea de comandos de 7-Zip (7z.exe)."
 #. message or event log entry in the main window
 #. error in the Refresh download address window when a video download gets a link that is neither its stream's new address nor its page
 msgid "That link is not this video's stream or page."
-msgstr "Ese vínculo no corresponde a la transmisión ni a la página de este video."
+msgstr "Ese enlace no corresponde a la transmisión ni a la página de este video."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
 msgid "That link leads to a web page, not the file."
-msgstr "Ese vínculo lleva a una página web, no al archivo."
+msgstr "Ese enlace lleva a una página web, no al archivo."
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
@@ -12051,7 +12051,7 @@ msgstr "Los cambios se aplicarán al hacer clic en Aceptar."
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
 msgid "The clipboard does not hold a valid download link."
-msgstr "El portapapeles no contiene un vínculo de descarga válido."
+msgstr "El portapapeles no contiene un enlace de descarga válido."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
@@ -12222,7 +12222,7 @@ msgstr "Se ha alcanzado el límite de descarga ({mb} MB cada {hours} horas)."
 
 #. text in errors.rs
 msgid "the download link has expired (refresh the download address)"
-msgstr "el vínculo de descarga ha caducado (actualice la dirección de descarga)"
+msgstr "el enlace de descarga ha caducado (actualice la dirección de descarga)"
 
 #. text in store.rs
 msgid "The download list can't be read. An earlier copy is open; changes aren't saved until it can be."
@@ -12725,7 +12725,7 @@ msgstr "El sitio retuvo la descarga"
 #. text in errors.rs
 #. why a download failed (#701): a file host answered with its own web page (a countdown before the link, a captcha, a sign-in) where the file was expected. The browser gets past it; MDM's browser extension then hands the real file back to MDM
 msgid "the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM"
-msgstr "el sitio envió una página web en lugar del archivo (una página de espera, un captcha o un inicio de sesión): abre el vínculo en tu navegador, termina allí y la descarga volverá a MDM"
+msgstr "el sitio envió una página web en lugar del archivo (una página de espera, un captcha o un inicio de sesión): abre el enlace en tu navegador, termina allí y la descarga volverá a MDM"
 
 #. text in the Download video window
 #. the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
@@ -13357,7 +13357,7 @@ msgstr "Este acceso directo ya está en uso"
 #. text in errors.rs
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 msgid "this site lets only browsers through; Alt+click the link"
-msgstr "este sitio solo permite el acceso a navegadores; haz clic en el vínculo mientras mantienes presionada la tecla Alt"
+msgstr "este sitio solo permite el acceso a navegadores; haz clic en el enlace mientras mantienes presionada la tecla Alt"
 
 #. text in the Download video window
 #. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
@@ -13456,7 +13456,7 @@ msgstr "la lista de archivos de este ZIP es demasiado grande para leerla desde e
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 msgid "this {site} link has expired or was deleted: ask whoever sent it for a new one"
-msgstr "este vínculo de {site} expiró o se eliminó: pide uno nuevo a quien lo envió"
+msgstr "este enlace de {site} expiró o se eliminó: pide uno nuevo a quien lo envió"
 
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
@@ -14064,7 +14064,7 @@ msgstr "Hasta que se reinicie MDM"
 #. text in phone.rs
 #. the phone's Browser page, under "The browser is coming soon"
 msgid "Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link."
-msgstr "Hasta entonces, comparte un vínculo desde cualquier navegador con Mister Download Manager, o cópialo y toca Agregar vínculo."
+msgstr "Hasta entonces, comparte un enlace desde cualquier navegador con Mister Download Manager, o cópialo y toca Agregar enlace."
 
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
@@ -14818,7 +14818,7 @@ msgstr "Qué inicios de sesión del navegador usa yt-dlp"
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
 msgid "Which sites may send links to MDM"
-msgstr "Qué sitios pueden enviar vínculos a MDM"
+msgstr "Qué sitios pueden enviar enlaces a MDM"
 
 #. text in phonesystem.rs
 #. the phone's Help page: a question
@@ -15883,7 +15883,7 @@ msgstr "{service} te pide que autorices primero este equipo: consulta su correo 
 
 #. text in errors.rs
 msgid "{service} can't get this torrent: nobody shares it, or its link can't be read"
-msgstr "{service} no puede obtener este torrent: nadie lo comparte o su vínculo no se puede leer"
+msgstr "{service} no puede obtener este torrent: nadie lo comparte o su enlace no se puede leer"
 
 #. text in errors.rs
 msgid "{service} can't reach this file host right now; MDM will try again later"
@@ -18042,7 +18042,7 @@ msgstr "Agregar descarga por &lotes"
 #. the trailing ... means it opens a window: keep it
 msgctxt "menu"
 msgid "Add &magnet link..."
-msgstr "Agregar vínculo &magnet..."
+msgstr "Agregar enlace &magnet..."
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -18224,7 +18224,7 @@ msgstr "Borrar todos los &filtros"
 #. menu command in the main window
 msgctxt "menu"
 msgid "Copy magnet link"
-msgstr "Copiar vínculo magnet"
+msgstr "Copiar enlace magnet"
 
 #. menu command in the main window
 msgctxt "menu"

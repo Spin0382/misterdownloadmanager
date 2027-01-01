@@ -2590,7 +2590,7 @@ msgstr "السابق"
 #. text in phonebrowser.rs
 #. the phone's browser: the button in the address bar that goes back to MDM's screen
 msgid "Back to MDM"
-msgstr ""
+msgstr "العودة إلى MDM"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)

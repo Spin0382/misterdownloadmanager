@@ -1470,6 +1470,10 @@
 #. button of the first start's setup window: the step before
 #, machine
 	Back	السابق
+#. text in phonebrowser.rs
+#. the phone's browser: the button in the address bar that goes back to MDM's screen
+#, machine
+	Back to MDM	العودة إلى MDM
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Bahamas	جزر البهاما
