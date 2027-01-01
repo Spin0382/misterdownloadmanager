@@ -466,7 +466,7 @@ class M3eActivity : ComponentActivity() {
             if (Picker.copyAtMost(this, uri, file, Picker.MAX_COPY)) {
                 UiEngine.addTorrent(file.absolutePath)
             } else {
-                Toast.makeText(this, "The torrent couldn't be read", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, uiText("The torrent couldn't be read"), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.w("mdm", "shared torrent", e)
@@ -653,11 +653,11 @@ class M3eActivity : ComponentActivity() {
 
     private fun openSystem(kind: String, path: String) {
         if (path.isBlank()) {
-            Toast.makeText(this, "Nothing to open", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, uiText("Nothing to open"), Toast.LENGTH_SHORT).show()
             return
         }
         runCatching { Opener.open(this, kind, path) }
-            .onFailure { Toast.makeText(this, it.message ?: "Can't open", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(this, it.message ?: uiText("Can't open"), Toast.LENGTH_SHORT).show() }
     }
 
     /** Opens Android's real storage settings (or Files/Downloads as a fallback) so space can be freed. */
@@ -685,7 +685,7 @@ class M3eActivity : ComponentActivity() {
                 // Try the next real system action.
             }
         }
-        Toast.makeText(this, "No storage app found", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, uiText("No storage app found"), Toast.LENGTH_SHORT).show()
     }
 
     /** Saves [folder] on the category that owns the failed download, falling back to General. */
@@ -745,7 +745,7 @@ class M3eActivity : ComponentActivity() {
         commands.execute {
             val links = readPageLinks(page)
             if (links.isEmpty()) {
-                main.post { Toast.makeText(this, "No files found on the page", Toast.LENGTH_SHORT).show() }
+                main.post { Toast.makeText(this, uiText("No files found on the page(s)"), Toast.LENGTH_SHORT).show() }
                 return@execute
             }
             var added = 0
@@ -760,7 +760,9 @@ class M3eActivity : ComponentActivity() {
                 if (err.isEmpty()) added++ else error = err
             }
             main.post {
-                val msg = if (added > 0) "Added $added link(s)" else error ?: "Nothing added"
+                val msg =
+                    if (added > 0) uiText("Added {n} link(s)").replace("{n}", added.toString())
+                    else error ?: uiText("Nothing added")
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 refreshNow()
             }
@@ -779,7 +781,7 @@ class M3eActivity : ComponentActivity() {
             val text = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
             val links = Regex("""(?:https?|ftp)://[^\s"'<>]+|magnet:\?[^\s"'<>]+""").findAll(text).map { it.value.trimEnd('.', ',', ';', ')', ']') }.toList()
             if (links.isEmpty()) {
-                main.post { Toast.makeText(this, "No links found in the file", Toast.LENGTH_SHORT).show() }
+                main.post { Toast.makeText(this, uiText("No links found in the file"), Toast.LENGTH_SHORT).show() }
                 return@execute
             }
             var added = 0
@@ -789,7 +791,9 @@ class M3eActivity : ComponentActivity() {
                 if (why == null) added++ else error = why
             }
             main.post {
-                val msg = if (added > 0) "Added $added link(s)" else error ?: "Nothing added"
+                val msg =
+                    if (added > 0) uiText("Added {n} link(s)").replace("{n}", added.toString())
+                    else error ?: uiText("Nothing added")
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 refreshNow()
             }
@@ -979,7 +983,7 @@ class M3eActivity : ComponentActivity() {
                     {
                         {
                             MdmNoticeBar(
-                                text = "You're offline. Downloads wait, and go on by themselves when you're connected again.",
+                                text = tr("You're offline. Downloads wait, and go on by themselves when you're connected again."),
                                 icon = M3eR.drawable.glyph_globe,
                             )
                         }
@@ -988,9 +992,9 @@ class M3eActivity : ComponentActivity() {
                     {
                         {
                             MdmNoticeBar(
-                                text = "Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.",
+                                text = tr("Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app."),
                                 icon = M3eR.drawable.glyph_warn,
-                                action = "Allow",
+                                action = tr("Allow"),
                                 onAction = { Opener.open(this@M3eActivity, "notifications", "") },
                                 onDismiss = { noticeDismissed.value = true },
                             )
@@ -1422,7 +1426,7 @@ class M3eActivity : ComponentActivity() {
                 },
                 onCopy = { text ->
                     getSystemService(ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("magnet", text))
-                    Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, uiText("Copied"), Toast.LENGTH_SHORT).show()
                 },
             )
         }
@@ -2691,7 +2695,16 @@ private fun DownloadPropertiesSheet(
                     icon = R.drawable.glyph_link,
                     title = tr("Refresh the address"),
                     trailing = {
-                        IconButton(onClick = { showInfo = !showInfo }) {
+                        val haptics = LocalHapticFeedback.current
+                        val infoInteraction = remember { MutableInteractionSource() }
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                showInfo = !showInfo
+                            },
+                            modifier = Modifier.mdmPressBounce(infoInteraction, pressedScale = 0.88f),
+                            interactionSource = infoInteraction,
+                        ) {
                             Icon(
                                 painterResource(M3eR.drawable.glyph_info),
                                 contentDescription = tr("Help"),
@@ -3461,11 +3474,13 @@ private fun MoveRenameDialog(
             MdmPrimaryButton(
                 enabled = if (single) name.isNotBlank() else dir.isNotBlank(),
                 onClick = {
-                    onConfirm(
-                        if (single) name.trim().takeIf { it != items[0].name } else null,
-                        dir.trim().takeIf { it.isNotBlank() && it != firstDir },
-                    )
-                    if (single && name.trim() == items[0].name && dir == firstDir) onDismiss()
+                    val nextName = if (single) name.trim().takeIf { it != items[0].name } else null
+                    val nextDir = dir.trim().takeIf { it.isNotBlank() && it != firstDir }
+                    if (nextName == null && nextDir == null) {
+                        onDismiss()
+                    } else {
+                        onConfirm(nextName, nextDir)
+                    }
                 },
             ) { Text(tr("Move")) }
         },
@@ -4577,7 +4592,16 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                 icon = M3eR.drawable.glyph_check,
                 title = tr("Verify checksum"),
                 trailing = {
-                    IconButton(onClick = { showInfo = !showInfo }) {
+                    val haptics = LocalHapticFeedback.current
+                    val infoInteraction = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            showInfo = !showInfo
+                        },
+                        modifier = Modifier.mdmPressBounce(infoInteraction, pressedScale = 0.88f),
+                        interactionSource = infoInteraction,
+                    ) {
                         Icon(
                             painterResource(M3eR.drawable.glyph_info),
                             contentDescription = tr("Help"),

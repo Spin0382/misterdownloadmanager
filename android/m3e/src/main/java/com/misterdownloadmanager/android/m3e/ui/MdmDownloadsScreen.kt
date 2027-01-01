@@ -486,6 +486,7 @@ fun MdmDownloadsScreen(
                     val haptics = LocalHapticFeedback.current
                     val filterScroll = rememberScrollState()
                     val chipFade = 36.dp
+                    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                     Box(
                         modifier =
                             Modifier.fillMaxWidth()
@@ -494,18 +495,33 @@ fun MdmDownloadsScreen(
                                     drawContent()
                                     if (filterScroll.canScrollForward) {
                                         val fadeWidth = chipFade.toPx()
-                                        drawRect(
-                                            brush =
-                                                Brush.horizontalGradient(
-                                                    0f to Color.Transparent,
-                                                    1f to colors.surface,
-                                                    startX = size.width - fadeWidth,
-                                                    endX = size.width,
-                                                ),
-                                            topLeft = Offset(size.width - fadeWidth, 0f),
-                                            size = Size(fadeWidth, size.height),
-                                            blendMode = BlendMode.DstOut,
-                                        )
+                                        if (rtl) {
+                                            drawRect(
+                                                brush =
+                                                    Brush.horizontalGradient(
+                                                        0f to colors.surface,
+                                                        1f to Color.Transparent,
+                                                        startX = 0f,
+                                                        endX = fadeWidth,
+                                                    ),
+                                                topLeft = Offset(0f, 0f),
+                                                size = Size(fadeWidth, size.height),
+                                                blendMode = BlendMode.DstOut,
+                                            )
+                                        } else {
+                                            drawRect(
+                                                brush =
+                                                    Brush.horizontalGradient(
+                                                        0f to Color.Transparent,
+                                                        1f to colors.surface,
+                                                        startX = size.width - fadeWidth,
+                                                        endX = size.width,
+                                                    ),
+                                                topLeft = Offset(size.width - fadeWidth, 0f),
+                                                size = Size(fadeWidth, size.height),
+                                                blendMode = BlendMode.DstOut,
+                                            )
+                                        }
                                     }
                                 }
                     ) {
@@ -1273,7 +1289,11 @@ private fun downloadInfoLine(item: MdmDownload): String {
         }
         MdmDownloadStatus.Paused -> parts.add(tr("Paused"))
         MdmDownloadStatus.Queued -> parts.add(tr("Waiting in queue"))
-        MdmDownloadStatus.Done -> if (size <= 0) parts.add(tr("Finished"))
+        MdmDownloadStatus.Done ->
+            if (size <= 0) {
+                val detail = tr(item.detail).trim()
+                if (detail.isNotEmpty()) parts.add(detail) else parts.add(tr("Finished"))
+            }
         MdmDownloadStatus.Failed -> Unit
     }
     if (parts.isEmpty()) return tr(item.detail)
@@ -1448,7 +1468,7 @@ private fun DownloadRow(
                     val dnsError = isDnsLookupError(item.detail)
                     val primary = if (dnsError) tr(FRIENDLY_DNS_ERROR) else tr(item.detail)
                     Text(
-                        primary.ltrIsolated(),
+                        primary,
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         color = colors.error,
                         maxLines = 2,
@@ -1474,7 +1494,7 @@ private fun DownloadRow(
                             exit = fadeOut(tween(90, easing = MdmEaseIn)),
                         ) {
                             Text(
-                                item.detail.ltrIsolated(),
+                                item.detail,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                                 maxLines = 4,
@@ -1486,7 +1506,7 @@ private fun DownloadRow(
                     }
                 } else {
                     Text(
-                        downloadInfoLine(item).ltrIsolated(),
+                        downloadInfoLine(item),
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         color = if (item.status == MdmDownloadStatus.Done) colors.primary else colors.onSurfaceVariant,
                         maxLines = 2,

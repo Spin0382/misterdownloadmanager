@@ -553,7 +553,6 @@ private fun EmptyQueues(onAddLink: () -> Unit, onNewQueue: () -> Unit) {
         onButtonClick = onNewQueue,
         secondaryButtonLabel = tr("Add link"),
         onSecondaryButtonClick = onAddLink,
-        emphasizedAction = true,
     )
 }
 
@@ -637,7 +636,7 @@ private fun QueueCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        queueLine(queue).ltrIsolated(),
+                        queueLine(queue),
                         style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                         color = colors.onSurfaceVariant,
                         maxLines = 2,
@@ -831,7 +830,7 @@ private fun QueuePage(
                             onClick = { renameOpen = true },
                         )
                     }
-                    SectionLabel(tr("Schedule"))
+                    SectionLabel(tr("Queue schedule"))
                     val scheduleRows =
                         buildList {
                             add("sync")
@@ -877,7 +876,7 @@ private fun QueuePage(
                                 }
                             "days" -> {
                                 val order = listOf(1, 2, 3, 4, 5, 6, 0)
-                                val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map { tr(it) }
+                                val labels = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su").map { tr(it) }
                                 MdmCompactCard(
                                     shape = shape,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
@@ -988,7 +987,7 @@ private fun QueuePage(
                             }
                         }
                     }
-                    SectionLabel(tr("Downloading"))
+                    SectionLabel(tr("Queue options"))
                     MdmGroupedColumn(count = 3) { index, shape ->
                         when (index) {
                             0 ->
@@ -1314,7 +1313,7 @@ private fun QueueRow(
         )
         if (value != null) {
             Text(
-                value.ltrIsolated(),
+                value,
                 style = MaterialTheme.typography.bodyMedium.mdmTnum(),
                 color = colors.onSurfaceVariant,
                 maxLines = 2,

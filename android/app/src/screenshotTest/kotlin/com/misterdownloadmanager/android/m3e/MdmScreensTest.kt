@@ -46,12 +46,16 @@ private const val BREAKPOINT_MOBILE_HEIGHT = 800
 
 private fun sampleHome(): MdmHomeState = MdmHomeState()
 
-private fun sampleCategories(): JSONArray =
-    JSONArray()
-        .put(JSONObject().put("key", "General").put("name", "General").put("folder", "Download/MisterDownloadManager").put("types", ""))
-        .put(JSONObject().put("key", "Videos").put("name", "Videos").put("folder", "Download/Videos").put("types", "mp4 mkv avi"))
-        .put(JSONObject().put("key", "Music").put("name", "Music").put("folder", "Download/Music").put("types", "mp3 flac ogg"))
-        .put(JSONObject().put("key", "Programs").put("name", "Programs").put("folder", "Download/Programs").put("types", "apk exe msi"))
+@Composable
+private fun sampleCategories(): JSONArray {
+    val map = LocalMdmStrings.current?.map ?: MdmStrings.map
+    fun name(source: String) = map[source] ?: source
+    return JSONArray()
+        .put(JSONObject().put("key", "General").put("name", name("General")).put("folder", "Download/MisterDownloadManager").put("types", ""))
+        .put(JSONObject().put("key", "Videos").put("name", name("Videos")).put("folder", "Download/Videos").put("types", "mp4 mkv avi"))
+        .put(JSONObject().put("key", "Music").put("name", name("Music")).put("folder", "Download/Music").put("types", "mp3 flac ogg"))
+        .put(JSONObject().put("key", "Programs").put("name", name("Programs")).put("folder", "Download/Programs").put("types", "apk exe msi"))
+}
 
 private fun sampleDownloads(): List<MdmDownload> =
     listOf(
@@ -161,6 +165,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tSynchronization queue\tCola de sincronización\n" +
     "\tMain\tPrincipal\n" +
     "\tMusic\tMúsica\n" +
+    "\tPrograms\tProgramas\n" +
     "\tBuilt-in queue\tCola integrada\n" +
     "\tA queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.\tUna cola descarga sus archivos de pocos en pocos, ahora o en un horario. Añade una descarga a una con Descargar más tarde.\n" +
     "\tDownloads added to this queue show here.\tLas descargas añadidas a esta cola se muestran aquí.\n" +
@@ -513,7 +518,403 @@ private const val SPANISH_PREVIEW_TSV =
     "\tCertificates you allowed\tCertificados que has permitido\n" +
     "\tUser names and passwords for servers/sites\tNombres de usuario y contraseñas para servidores/sitios\n" +
     "\tNot signed in\tSin iniciar sesión\n" +
-    "\tSelf-signed certificate\tCertificado autofirmado\n"
+    "\tSelf-signed certificate\tCertificado autofirmado\n" +
+    "\t\"{what}\" isn't an IP address.\t\"{what}\" no es una dirección IP.\n" +
+    "\t12-hour (9:41 PM)\t12 horas (9:41 PM)\n" +
+    "\t24-hour (21:41)\t24 horas (21:41)\n" +
+    "\tAM\ta. m.\n" +
+    "\tAccount\tCuenta\n" +
+    "\tActions\tAcciones\n" +
+    "\tAd blocking is off in Settings.\tEl bloqueo de anuncios está desactivado en la configuración.\n" +
+    "\tAd blocking starts once its lists have downloaded.\tEl bloqueo de anuncios se activa cuando se descargan las listas.\n" +
+    "\tAd blocking starts soon\tEl bloqueo de anuncios estará disponible pronto\n" +
+    "\tAdd .torrent\tAñadir .torrent\n" +
+    "\tAdd a password\tAñadir una contraseña\n" +
+    "\tAdd it and replace the file\tAñadir y reemplazar el archivo\n" +
+    "\tAdd it with a numbered name\tAñadir con un nombre numerado\n" +
+    "\tAdd new downloads without starting them\tAñadir descargas nuevas sin iniciarlas\n" +
+    "\tAdd peers\tAñadir pares\n" +
+    "\tAdd the page's files instead of the page\tAñadir los archivos de la página en lugar de la página\n" +
+    "\tAdd to MDM\tAñadir a MDM\n" +
+    "\tAdd trackers\tAñadir rastreadores\n" +
+    "\tAdded\tAñadido\n" +
+    "\tAdded {n} link(s)\tAñadidos {n} enlace(s)\n" +
+    "\tAddress\tDirección\n" +
+    "\tAddress pattern\tPatrón de dirección\n" +
+    "\tAddress with * (e.g. https://site/file*.zip)\tDirección con * (p. ej. https://site/file*.zip)\n" +
+    "\tAds and trackers blocked: {ads}\tAnuncios y rastreadores bloqueados: {ads}\n" +
+    "\tAllow more than {n} connections\tPermitir más de {n} conexiones\n" +
+    "\tAlready in your list\tYa está en tu lista\n" +
+    "\tAlways into a folder named after it\tSiempre en una carpeta con su nombre\n" +
+    "\tAn address\tUna dirección\n" +
+    "\tAndroid's notification settings\tConfiguración de notificaciones de Android\n" +
+    "\tApply chosen files\tAplicar archivos elegidos\n" +
+    "\tArchive password\tContraseña del archivo\n" +
+    "\tAs the system's region writes them\tComo los escribe la región del sistema\n" +
+    "\tAs {host} sent it just now, the site's own certificate first.\tTal como lo envió {host} hace un momento, primero el certificado del propio sitio.\n" +
+    "\tAsk each time\tPreguntar cada vez\n" +
+    "\tAverage speed\tVelocidad media\n" +
+    "\tBack to MDM\tVolver a MDM\n" +
+    "\tBad header: {line} (Name: value)\tCabecera incorrecta: {line} (Nombre: valor)\n" +
+    "\tBan\tBloquear\n" +
+    "\tBlock ads and trackers on this site\tBloquear anuncios y rastreadores en este sitio\n" +
+    "\tBrowse with the built-in browser\tNavegar con el navegador integrado\n" +
+    "\tBy kind\tPor tipo\n" +
+    "\tCan't open\tNo se puede abrir\n" +
+    "\tCategories\tCategorías\n" +
+    "\tCategory\tCategoría\n" +
+    "\tCertificate\tCertificado\n" +
+    "\tCertificate chain\tCadena de certificados\n" +
+    "\tCertificates: {n}\tCertificados: {n}\n" +
+    "\tChecking…\tComprobando…\n" +
+    "\tChecksum\tSuma de comprobación\n" +
+    "\tClear\tBorrar\n" +
+    "\tClear cookies and site data\tBorrar cookies y datos del sitio\n" +
+    "\tClear history\tBorrar historial\n" +
+    "\tCleared\tBorrado\n" +
+    "\tClose all\tCerrar todo\n" +
+    "\tClose private tabs\tCerrar pestañas privadas\n" +
+    "\tClose tab\tCerrar pestaña\n" +
+    "\tComplete\tCompletada\n" +
+    "\tConnect over uTP too\tConectar también por uTP\n" +
+    "\tConnected\tConectado\n" +
+    "\tConnection is not secure\tLa conexión no es segura\n" +
+    "\tConnection is secure\tLa conexión es segura\n" +
+    "\tConnections\tConexiones\n" +
+    "\tConnections: 1 to 64\tConexiones: de 1 a 64\n" +
+    "\tCopied\tCopiado\n" +
+    "\tCopy a link, tap Add link\tCopia un enlace, pulsa Añadir enlace\n" +
+    "\tCopy address\tCopiar dirección\n" +
+    "\tCopy link\tCopiar enlace\n" +
+    "\tCopy magnet\tCopiar enlace magnet\n" +
+    "\tCrash report\tInforme de errores\n" +
+    "\tDNS service\tServicio DNS\n" +
+    "\tDay, month, year\tDía, mes, año\n" +
+    "\tDefault folder\tCarpeta predeterminada\n" +
+    "\tDeleted \"{name}\" and its file\tSe eliminó «{name}» y su archivo\n" +
+    "\tDescription\tDescripción\n" +
+    "\tDesktop site\tSitio de escritorio\n" +
+    "\tDigits\tDígitos\n" +
+    "\tDirect\tDirecta\n" +
+    "\tDoes NOT match. The file's {algo} is {got}\tNo coincide. El {algo} del archivo es {got}\n" +
+    "\tDon't send\tNo enviar\n" +
+    "\tDownload\tDescargar\n" +
+    "\tDownload at most\tDescargar como máximo\n" +
+    "\tDownload complete\tDescarga completa\n" +
+    "\tDownload image\tDescargar imagen\n" +
+    "\tDownload it again over the file\tDescargar de nuevo sobre el archivo\n" +
+    "\tDownload it again with a new name\tDescargar de nuevo con un nombre nuevo\n" +
+    "\tDownload later\tDescargar más tarde\n" +
+    "\tDownload later, a few at a time, on a schedule.\tDescargar más tarde, de a pocos, en un horario.\n" +
+    "\tDownload link\tDescargar enlace\n" +
+    "\tDownload progress\tProgreso de descarga\n" +
+    "\tDownload this file\tDescargar este archivo\n" +
+    "\tDownload video\tDescargar vídeo\n" +
+    "\tDownloaded\tDescargado\n" +
+    "\tDownloading {name}\tDescargando {name}\n" +
+    "\tDownloading {percent}%\tDescargando {percent}%\n" +
+    "\tEdit\tEditar\n" +
+    "\tEdit tracker\tEditar tracker\n" +
+    "\tEmpty removes the tracker\tVacío quita el rastreador\n" +
+    "\tEnter a link\tEscribe un enlace\n" +
+    "\tError\tError\n" +
+    "\tEvent log\tRegistro de eventos\n" +
+    "\tExit\tSalir\n" +
+    "\tFast downloads that keep going, from any app or the web.\tDescargas rápidas y continuas, desde cualquier aplicación o la web.\n" +
+    "\tFastest first\tMás rápidas primero\n" +
+    "\tFile\tArchivo\n" +
+    "\tFile exists\tEl archivo existe\n" +
+    "\tFile name\tNombre de archivo\n" +
+    "\tFile priority\tPrioridad del archivo\n" +
+    "\tFile: {path}\tArchivo: {path}\n" +
+    "\tFind in page\tBuscar en la página\n" +
+    "\tFind peers on the local network\tBuscar pares en la red local\n" +
+    "\tFolder levels read\tNiveles de carpetas leídos\n" +
+    "\tFollow the phone\tSeguir la configuración del teléfono\n" +
+    "\tForward\tAvanzar\n" +
+    "\tFr\tVi\n" +
+    "\tFrom\tDesde\n" +
+    "\tFrom any app, Share a link and choose Mister Download Manager.\tDesde cualquier aplicación, comparte un enlace y elige Mister Download Manager.\n" +
+    "\tGet started\tEmpezar\n" +
+    "\tGrid\tCuadrícula\n" +
+    "\tHeaders\tEncabezados\n" +
+    "\tHeaders (Name: value, one per line)\tCabeceras (Nombre: valor, una por línea)\n" +
+    "\tHigh\tAlta\n" +
+    "\tHistory\tHistorial\n" +
+    "\tImport from a text file\tImportar desde un archivo de texto\n" +
+    "\tIn every\tEn cada\n" +
+    "\tInactive\tInactivo\n" +
+    "\tInfo hash\tHash de información\n" +
+    "\tIssued by\tEmitido por\n" +
+    "\tIssued to\tEmitido para\n" +
+    "\tIts downloads and videos come straight here, with ads blocked.\tSus descargas y vídeos llegan directamente aquí, con los anuncios bloqueados.\n" +
+    "\tKB/s\tKB/s\n" +
+    "\tKB/s (empty: none)\tKB/s (vacío: sin límite)\n" +
+    "\tKeep sharing torrents after they finish\tSeguir compartiendo torrents después de que terminen\n" +
+    "\tKeep the one in the list, resumed if unfinished\tMantener el de la lista, reanudado si no está terminado\n" +
+    "\tLargest first\tArchivos más grandes primero\n" +
+    "\tLetters A–Z instead of numbers\tLetras A–Z en lugar de números\n" +
+    "\tLimit\tLímite\n" +
+    "\tLimit how much is downloaded\tLimitar la cantidad descargada\n" +
+    "\tLimit uploading\tLimitar subida\n" +
+    "\tLink\tEnlace\n" +
+    "\tList\tLista\n" +
+    "\tLists not downloaded yet\tListas aún no descargadas\n" +
+    "\tLoading…\tCargando…\n" +
+    "\tLogin\tNombre de usuario\n" +
+    "\tLook\tAspecto\n" +
+    "\tLook links up when they arrive (name, size, online)\tBuscar enlaces cuando lleguen (nombre, tamaño, en línea)\n" +
+    "\tLooking up the video…\tBuscando el vídeo…\n" +
+    "\tManual proxy/socks configuration\tConfiguración manual de proxy/socks\n" +
+    "\tMatches ({algo})\tCoincide ({algo})\n" +
+    "\tMax\tMáx.\n" +
+    "\tMaximum\tMáxima\n" +
+    "\tMenu\tMenú\n" +
+    "\tMinutes idle\tMinutos inactivo\n" +
+    "\tMinutes sharing\tMinutos compartiendo\n" +
+    "\tMister Download Manager\tMister Download Manager\n" +
+    "\tMister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there.\tMister Download Manager se cerró inesperadamente la última vez. Enviar el informe ayuda a solucionarlo: abre el formulario de GitHub, ya rellenado, para que lo envíes allí.\n" +
+    "\tMo\tLu\n" +
+    "\tMobile data\tDatos móviles\n" +
+    "\tMonday\tLunes\n" +
+    "\tMonth, day, year\tMes, día, año\n" +
+    "\tMore\tMás\n" +
+    "\tMore qualities and formats\tMás calidades y formatos\n" +
+    "\tMove\tMover\n" +
+    "\tMove refused\tMovimiento rechazado\n" +
+    "\tMove to folder (optional)\tMover a carpeta (opcional)\n" +
+    "\tMove {n} downloads\tMover {n} descargas\n" +
+    "\tMove/Rename\tMover/Cambiar nombre\n" +
+    "\tName (A to Z)\tNombre (A a Z)\n" +
+    "\tName (Z to A)\tNombre (Z a A)\n" +
+    "\tNetwork\tRed\n" +
+    "\tNew address\tNueva dirección\n" +
+    "\tNew private tab\tNueva pestaña privada\n" +
+    "\tNew tab\tNueva pestaña\n" +
+    "\tNext\tSiguiente\n" +
+    "\tNo\tNo\n" +
+    "\tNo addresses match\tNinguna dirección coincide\n" +
+    "\tNo files found on the page(s)\tNo se encontraron archivos en la(s) página(s)\n" +
+    "\tNo language matches the search\tNingún idioma coincide con la búsqueda\n" +
+    "\tNo links found in the file\tNo se encontraron enlaces en el archivo\n" +
+    "\tNo matches\tSin coincidencias\n" +
+    "\tNo pages yet\tAún no hay páginas\n" +
+    "\tNo peers yet\tAún no hay pares\n" +
+    "\tNo proxy\tSin proxy\n" +
+    "\tNo proxy/socks\tSin proxy/socks\n" +
+    "\tNo storage app found\tNo se encontró ninguna aplicación de almacenamiento\n" +
+    "\tNo tabs\tSin pestañas\n" +
+    "\tNone: peers come from the DHT and other peers\tNinguno: los pares provienen de la DHT y de otros pares\n" +
+    "\tNormal\tNormal\n" +
+    "\tNot a checksum this can read\tNo es una suma de comprobación que se pueda leer\n" +
+    "\tNot downloaded yet\tAún no descargado\n" +
+    "\tNothing added\tNo se añadió nada\n" +
+    "\tNothing to open\tNo hay nada que abrir\n" +
+    "\tNotifications are off. You won't see how downloads go, and Android may stop them when you leave the app.\tLas notificaciones están desactivadas. No verás cómo van las descargas y Android puede detenerlas cuando salgas de la aplicación.\n" +
+    "\tOK\tAceptar\n" +
+    "\tOff (plain connections only)\tDesactivado (solo conexiones sin cifrar)\n" +
+    "\tOff: a changed file downloads again from the start\tDesactivado: un archivo modificado se descarga de nuevo desde el principio\n" +
+    "\tOff: you won't see how downloads go, and Android may stop them when you leave the app\tDesactivadas: no verás cómo van las descargas y Android puede detenerlas cuando salgas de la aplicación\n" +
+    "\tOffline\tSin conexión\n" +
+    "\tOn: how downloads go, and when they finish or fail\tActivadas: cómo van las descargas y cuándo finalizan o fallan\n" +
+    "\tOne per line, as Name: value\tUna por línea, como Nombre: valor\n" +
+    "\tOpen in another app\tAbrir en otra aplicación\n" +
+    "\tOpen in new tab\tAbrir en una pestaña nueva\n" +
+    "\tOpen in private tab\tAbrir en pestaña privada\n" +
+    "\tOpens it if it's finished, resumes it if not\tLo abre si está terminado, lo reanuda si no\n" +
+    "\tOrder added\tOrden de adición\n" +
+    "\tOther seeds\tOtras semillas\n" +
+    "\tPM\tp. m.\n" +
+    "\tPaste\tPegar\n" +
+    "\tPaste text or a link here\tPega texto o un enlace aquí\n" +
+    "\tPaste the checksum the site publishes (MD5, SHA-1, SHA-256, SHA-512 or CRC32). If it doesn't name the algorithm, its length tells it.\tPega la suma de comprobación que publica el sitio (MD5, SHA-1, SHA-256, SHA-512 o CRC32). Si no indica el algoritmo, se deduce por su longitud.\n" +
+    "\tPath\tRuta\n" +
+    "\tPaused\tPausada\n" +
+    "\tPeers\tPares\n" +
+    "\tPieces\tPiezas\n" +
+    "\tPlan with queues\tPlanificar con colas\n" +
+    "\tPrefer encrypted connections\tPreferir conexiones cifradas\n" +
+    "\tPrevious\tAnterior\n" +
+    "\tPrivate\tPrivado\n" +
+    "\tPrivate tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.\tPestaña privada: lo que ves aquí no se guarda en el historial y las cookies se olvidan cuando se cierra la última pestaña privada.\n" +
+    "\tPrivate tabs closed\tPestañas privadas cerradas\n" +
+    "\tProxy\tProxy\n" +
+    "\tProxy (empty: global)\tProxy (vacío: el global)\n" +
+    "\tProxy mode\tModo de proxy\n" +
+    "\tProxy type\tTipo de proxy\n" +
+    "\tPut a * in the address where the numbers go\tPon un * en la dirección donde van los números\n" +
+    "\tPut the video's thumbnail in the audio file as its cover\tPoner la miniatura del vídeo en el archivo de audio como portada\n" +
+    "\tQueue\tCola\n" +
+    "\tQueue schedule\tProgramación\n" +
+    "\tQueued\tEn cola\n" +
+    "\tRatio\tRelación\n" +
+    "\tRead page's files\tLeer los archivos de la página\n" +
+    "\tReading {n} page(s)…\tLeyendo {n} página(s)…\n" +
+    "\tReannounce\tVolver a anunciar\n" +
+    "\tRecheck\tComprobar de nuevo\n" +
+    "\tReferer\tReferente\n" +
+    "\tRefresh the address\tActualizar la dirección\n" +
+    "\tReload\tVolver a cargar\n" +
+    "\tRemove from list\tQuitar de la lista\n" +
+    "\tRemove with files\tQuitar con archivos\n" +
+    "\tRemoved \"{name}\"\tSe eliminó «{name}»\n" +
+    "\tRename file\tCambiar nombre del archivo\n" +
+    "\tRequest\tSolicitud\n" +
+    "\tRequests on this page: {n}\tSolicitudes en esta página: {n}\n" +
+    "\tRequire encrypted connections\tRequerir conexiones cifradas\n" +
+    "\tResumable\tReanudable\n" +
+    "\tRoute\tRuta\n" +
+    "\tSHA-256 fingerprint\tHuella digital SHA-256\n" +
+    "\tSa\tSá\n" +
+    "\tSaturday\tSábado\n" +
+    "\tSave every download in \"{category}\" category's folder\tGuardar todas las descargas en la carpeta de la categoría «{category}»\n" +
+    "\tSaved: checked when the download ends\tGuardada: se comprobará al terminar la descarga\n" +
+    "\tScheduler\tProgramador\n" +
+    "\tSearch or type an address\tBuscar o escribir una dirección\n" +
+    "\tSearch:\tBuscar:\n" +
+    "\tSegments\tSegmentos\n" +
+    "\tSend on GitHub\tEnviar a GitHub\n" +
+    "\tServer\tServidor\n" +
+    "\tShare a link to it\tCompartir un enlace\n" +
+    "\tShare limits\tLímites de compartición\n" +
+    "\tShare link\tCompartir enlace\n" +
+    "\tShare over Wi-Fi only\tCompartir solo por Wi-Fi\n" +
+    "\tShare ratio\tRelación de compartición\n" +
+    "\tShare ratio (e.g. 1.50)\tRelación de compartición (p. ej. 1,50)\n" +
+    "\tSharing time\tTiempo de compartición\n" +
+    "\tShield down for this site\tEscudo desactivado para este sitio\n" +
+    "\tShield up: {n} blocked on this page\tEscudo activado: {n} bloqueados en esta página\n" +
+    "\tShow download speeds in bits per second (Mbit/s)\tMostrar velocidades de descarga en bits por segundo (Mbit/s)\n" +
+    "\tShow its name, size and folder first\tMostrar primero su nombre, tamaño y carpeta\n" +
+    "\tShow warning before stopping downloads\tMostrar advertencia antes de detener las descargas\n" +
+    "\tShown while the torrent is downloading.\tSe muestra mientras se descarga el torrent.\n" +
+    "\tSigned in, try again\tSesión iniciada, reintentar\n" +
+    "\tSigns you out of sites, and forgets the history and the open tabs' pages.\tCierra tu sesión en los sitios y olvida el historial y las páginas de las pestañas abiertas.\n" +
+    "\tSize\tTamaño\n" +
+    "\tSmallest first\tArchivos más pequeños primero\n" +
+    "\tSource page\tPágina de origen\n" +
+    "\tSpeed limiter\tLimitador de velocidad\n" +
+    "\tStart all\tIniciar todo\n" +
+    "\tStart sharing\tIniciar compartición\n" +
+    "\tStart them from the list when you want\tIniciarlas desde la lista cuando quieras\n" +
+    "\tStatus\tEstado\n" +
+    "\tStop All\tDetener todo\n" +
+    "\tStop after a sharing time\tDetener después de un tiempo de compartición\n" +
+    "\tStop all\tDetener todo\n" +
+    "\tStop at a share ratio\tDetener al alcanzar una proporción de intercambio\n" +
+    "\tStop download\tParar\n" +
+    "\tStop once enough other seeds share it\tDetener cuando haya suficientes semillas compartiéndolo\n" +
+    "\tStop sharing\tDetener compartición\n" +
+    "\tStop the torrent engine when no torrent is running\tDetener el motor de torrents cuando no haya ningún torrent en ejecución\n" +
+    "\tStopped\tDetenido\n" +
+    "\tStraight into the archive's folder\tDirectamente en la carpeta del archivo\n" +
+    "\tSu\tDo\n" +
+    "\tSubtitles\tSubtítulos\n" +
+    "\tSummary\tResumen\n" +
+    "\tSunday\tDomingo\n" +
+    "\tTabs\tPestañas\n" +
+    "\tTap to start it now\tToca para iniciarla ahora\n" +
+    "\tTell a friend\tRecomendar a un amigo\n" +
+    "\tTh\tJu\n" +
+    "\tThe address you copied is filled in for you.\tLa dirección que has copiado se rellena automáticamente.\n" +
+    "\tThe block lists are EasyList and EasyPrivacy (easylist.to), downloaded by the app; the blocker is Brave's adblock-rust (MPL-2.0).\tLas listas de bloqueo son EasyList y EasyPrivacy (easylist.to), descargadas por la aplicación; el bloqueador es adblock-rust de Brave (MPL-2.0).\n" +
+    "\tThe block lists couldn't be downloaded. They are tried again later.\tNo se pudieron descargar las listas de bloqueo. Se intentará de nuevo más tarde.\n" +
+    "\tThe certificate has expired.\tEl certificado ha caducado.\n" +
+    "\tThe certificate is for another site.\tEl certificado es para otro sitio.\n" +
+    "\tThe certificate isn't from an authority this phone trusts.\tEl certificado no proviene de una entidad emisora en la que este teléfono confíe.\n" +
+    "\tThe certificate isn't valid yet.\tEl certificado aún no es válido.\n" +
+    "\tThe certificate isn't valid.\tEl certificado no es válido.\n" +
+    "\tThe certificate's dates aren't valid.\tLas fechas del certificado no son válidas.\n" +
+    "\tThe chain couldn't be read.\tNo se pudo leer la cadena.\n" +
+    "\tThe clipboard does not hold a valid download link.\tEl portapapeles no contiene un enlace de descarga válido.\n" +
+    "\tThe download continues from the new address; its size and checks must match.\tLa descarga continúa desde la nueva dirección; su tamaño y su suma de comprobación deben coincidir.\n" +
+    "\tThe download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.\tEl gestor de descargas que ya conoces, reconstruido para ser más rápido. Gratuito y de código abierto bajo la GNU GPL, versión 3 o posterior. yt-dlp encuentra los vídeos; librqbit gestiona los torrents.\n" +
+    "\tThe file couldn't be read\tNo se pudo leer el archivo\n" +
+    "\tThe file isn't finished; the checksum is kept for when it ends.\tEl archivo aún no está terminado; la suma de comprobación se guarda para cuando termine.\n" +
+    "\tThe file that's there is replaced\tEl archivo que está ahí se reemplaza\n" +
+    "\tThe file's own checksum\tSuma de comprobación del propio archivo\n" +
+    "\tThe new file gets a number: name (1)\tEl archivo nuevo obtiene un número: nombre (1)\n" +
+    "\tThe search engine's page\tPágina del motor de búsqueda\n" +
+    "\tThe server asks for a user name and password.\tEl servidor pide un nombre de usuario y una contraseña.\n" +
+    "\tThe site answered this check with another certificate than the page's: sites with several certificates do.\tEl sitio respondió a esta comprobación con un certificado distinto al de la página; suele ocurrir en sitios con varios certificados.\n" +
+    "\tThe torrent couldn't be read\tNo se pudo leer el torrent\n" +
+    "\tThe video couldn't be looked up.\tNo se pudo buscar el vídeo.\n" +
+    "\tThe video couldn't be started\tNo se pudo iniciar el vídeo\n" +
+    "\tThe video wasn't found\tNo se encontró el vídeo\n" +
+    "\tThis address is already in the list of downloads:\tEsta dirección ya está en la lista de descargas:\n" +
+    "\tThis page couldn't be loaded: {error}\tNo se pudo cargar esta página: {error}\n" +
+    "\tThis site's certificate isn't valid. The page wasn't loaded.\tEl certificado de este sitio no es válido. La página no se cargó.\n" +
+    "\tThrough account\tA través de la cuenta\n" +
+    "\tTime taken\tTiempo de descarga\n" +
+    "\tTo\tA\n" +
+    "\tTop speed for each download\tVelocidad máxima para cada descarga\n" +
+    "\tTorrent\tTorrent\n" +
+    "\tTracker address\tDirección del rastreador\n" +
+    "\tTrackers\tRastreadores\n" +
+    "\tTry again\tVolver a intentar\n" +
+    "\tTu\tMa\n" +
+    "\tType\tTipo\n" +
+    "\tUndo\tDeshacer\n" +
+    "\tUnknown\tDesconocido\n" +
+    "\tUpdate block lists\tActualizar listas de bloqueo\n" +
+    "\tUpdate now\tActualizar ahora\n" +
+    "\tUpdated {when}, {n} rules\tActualizado: {when}, {n} reglas\n" +
+    "\tUpdating…\tActualizando…\n" +
+    "\tUpload limit\tLímite de subida\n" +
+    "\tUploaded\tSubido\n" +
+    "\tUse Torrent settings\tUsar ajustes de torrents\n" +
+    "\tUse at most half of my upload speed\tUsar como máximo la mitad de mi velocidad de subida\n" +
+    "\tUse automatic configuration script\tUsar script de configuración automática\n" +
+    "\tUse system settings\tUsar configuración del sistema\n" +
+    "\tUse the one in the list\tUsar el de la lista\n" +
+    "\tUse the proxy\tUsar el proxy\n" +
+    "\tValid from\tVálido desde\n" +
+    "\tValid until\tVálido hasta\n" +
+    "\tVerify\tVerificar\n" +
+    "\tVersion {version}\tVersión {version}\n" +
+    "\tVideo\tVídeo\n" +
+    "\tVideo found\tVídeo encontrado\n" +
+    "\tView\tVer\n" +
+    "\tWe\tMi\n" +
+    "\tWelcome to Mister Download Manager\tTe damos la bienvenida a Mister Download Manager\n" +
+    "\tWhat were you doing? (optional)\t¿Qué estabas haciendo? (opcional)\n" +
+    "\tWhat you send and see here can be read or changed on its way: don't type a password or a card number on this site.\tLo que envías y ves aquí puede leerse o modificarse durante la transferencia: no introduzcas contraseñas ni números de tarjeta en este sitio.\n" +
+    "\tWhat you send and see here is encrypted on its way to and from this site.\tLo que envías y ves aquí se cifra durante la transferencia hacia y desde este sitio.\n" +
+    "\tWhen \"Ask before each download\" is off\tCuando «Preguntar antes de cada descarga» está desactivado\n" +
+    "\tWhen a limit is reached\tCuando se alcance un límite\n" +
+    "\tWhen a link is already in the list\tCuando un enlace ya está en la lista\n" +
+    "\tWith the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.\tCon las listas EasyList y EasyPrivacy. El escudo de cada sitio lo desactiva para ese sitio.\n" +
+    "\tWrite dates and times\tEscribir fechas y horas\n" +
+    "\tYear, month, day\tAño, mes, día\n" +
+    "\tYes\tSí\n" +
+    "\tYou're offline. Downloads wait, and go on by themselves when you're connected again.\tNo tienes conexión. Las descargas esperan y se reanudan solas cuando vuelvas a conectarte.\n" +
+    "\taddress:port, one per line\tdirección:puerto, uno por línea\n" +
+    "\thttp\thttp\n" +
+    "\thttps\thttps\n" +
+    "\tminutes\tminutos\n" +
+    "\tno app on this phone opens it\tninguna aplicación de este teléfono lo abre\n" +
+    "\tnone\tninguno\n" +
+    "\tnot a web page\tno es una página web\n" +
+    "\tpremium\tpremium\n" +
+    "\ttracker address, one per line\tdirección del rastreador, una por línea\n" +
+    "\t{ext} File\tArchivo {ext}\n" +
+    "\t{host} could not be found\tNo se pudo encontrar {host}\n" +
+    "\t{i} of {n}\t{i} de {n}\n" +
+    "\t{n} address(es)\t{n} dirección(es)\n" +
+    "\t{n} certificate\t{n} certificado\n" +
+    "\t{n} certificates\t{n} certificados\n" +
+    "\t{n} connected, {m} known\t{n} conectados, {m} conocidos\n" +
+    "\t{n} connections per download\t{n} conexiones por descarga\n" +
+    "\t{n} download and its file deleted\t{n} descargas y sus archivos eliminados\n" +
+    "\t{n} download removed\t{n} descargas eliminadas\n" +
+    "\t{n} downloading\t{n} descargando\n" +
+    "\t{n} h left\t{n} h restantes\n" +
+    "\t{n} link(s) found\t{n} enlace(s) encontrado(s)\n" +
+    "\t{n} min left\t{n} min restantes\n" +
+    "\t{n} of {m} picked\t{n} de {m} seleccionados\n" +
+    "\t{n} s left\t{n} s restantes\n" +
+    "\t{n} waiting\t{n} en espera\n" +
+    "\t{size} each\t{size} cada una\n"
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {

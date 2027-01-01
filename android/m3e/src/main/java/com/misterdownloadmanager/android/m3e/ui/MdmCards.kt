@@ -536,7 +536,6 @@ internal fun MdmEmptyState(
     modifier: Modifier = Modifier,
     secondaryButtonLabel: String? = null,
     onSecondaryButtonClick: (() -> Unit)? = null,
-    emphasizedAction: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current

@@ -15011,3 +15011,11 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Stop all	Detener todo
 	Stop download	Parar
 	Open folder with	Abrir carpeta con
+	Queue schedule	Programación
+	The torrent couldn't be read	No se pudo leer el torrent
+	Nothing to open	No hay nada que abrir
+	Can't open	No se puede abrir
+	No storage app found	No se encontró ninguna aplicación de almacenamiento
+	No links found in the file	No se encontraron enlaces en el archivo
+	Added {n} link(s)	Añadidos {n} enlace(s)
+	Nothing added	No se añadió nada

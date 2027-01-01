@@ -299,7 +299,16 @@ fun MdmShell(
                     },
                     navigationIcon = {
                         if (back != null) {
-                            IconButton(onClick = back) {
+                            val backHaptics = LocalHapticFeedback.current
+                            val backInteraction = remember { MutableInteractionSource() }
+                            IconButton(
+                                onClick = {
+                                    backHaptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    back()
+                                },
+                                modifier = Modifier.mdmPressBounce(backInteraction, pressedScale = 0.9f),
+                                interactionSource = backInteraction,
+                            ) {
                                 Icon(
                                     painterResource(R.drawable.glyph_back),
                                     contentDescription = tr("Back"),
@@ -426,7 +435,6 @@ fun MdmShell(
                     val fabInteraction = remember { MutableInteractionSource() }
                     val originX = if (rtl) 0f else 1f
                     Column(
-                        modifier = Modifier.padding(bottom = 8.dp),
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {

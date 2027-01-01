@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -119,15 +121,15 @@ fun MdmHomeScreen(
                 Modifier.fillMaxSize()
                     .mdmShapeBackdrop()
                     .padding(inner)
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
         ) {
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .align(Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AnimatedContent(
                     targetState = state.allDone,
@@ -146,6 +148,7 @@ fun MdmHomeScreen(
                 CountsSection(state = state, onOpenDownloads = onOpenDownloads)
                 FactsSection(state = state)
             }
+            Spacer(Modifier.height(MdmFabClearance))
         }
     }
 }
@@ -164,8 +167,8 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
         contentColor = colors.onPrimaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 tr("Downloading now"),
@@ -211,19 +214,18 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
             val summaryText = if (state.summary.isNotBlank()) tr(state.summary) else ""
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        runningText.ltrIsolated(),
+                        runningText,
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        pausedText.ltrIsolated(),
+                        pausedText,
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         modifier = Modifier.weight(1f),
                     )
@@ -233,12 +235,12 @@ private fun DownloadingCard(state: MdmHomeState, onPauseAll: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        queuedText.ltrIsolated(),
+                        queuedText,
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        summaryText.ltrIsolated(),
+                        summaryText,
                         style = MaterialTheme.typography.bodySmall.mdmTnum(),
                         modifier = Modifier.weight(1f),
                     )
@@ -315,7 +317,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: (String) -> Unit
                 "Failed",
             ),
         )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(tr("Downloads"),
             style = MaterialTheme.typography.titleLargeEmphasized,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
@@ -334,7 +336,7 @@ private fun CountsSection(state: MdmHomeState, onOpenDownloads: (String) -> Unit
                 interactionSource = interaction,
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -396,8 +398,8 @@ private fun FactsSection(state: MdmHomeState) {
         color = colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (pair in facts.chunked(2)) {
                 Row(
@@ -412,7 +414,7 @@ private fun FactsSection(state: MdmHomeState) {
                                 color = colors.onSurfaceVariant,
                             )
                             Text(
-                                fact.value.ltrIsolated(),
+                                fact.value,
                                 style = MaterialTheme.typography.titleSmall.mdmTnum(),
                             )
                         }

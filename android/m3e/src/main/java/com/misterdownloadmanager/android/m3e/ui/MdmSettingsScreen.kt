@@ -231,6 +231,7 @@ private val connectionGroups =
             null,
             listOf(
                 SettingSpec.Number("Connections per download", "max_connections", max = 64),
+                SettingSpec.Toggle("Allow more than {n} connections", "many_connections"),
             ),
         ),
         SpecGroup(
@@ -238,12 +239,6 @@ private val connectionGroups =
             listOf(
                 SettingSpec.Toggle("Limit the download speed", "speed_limit_on"),
                 SettingSpec.Number("Top speed for each download", "speed_limit_kb", unit = "KB/s", enabledBy = "speed_limit_on"),
-            ),
-        ),
-        SpecGroup(
-            null,
-            listOf(
-                SettingSpec.Toggle("Allow more than {n} connections", "many_connections"),
             ),
         ),
         SpecGroup(
@@ -740,17 +735,8 @@ fun MdmSettingsScreen(
     val containerCoords = remember { mutableMapOf<String, LayoutCoordinates>() }
     val colors = MaterialTheme.colorScheme
     val sectionBack = rememberNavigationEventState(NavigationEventInfo.None)
-    val searchBack = rememberNavigationEventState(NavigationEventInfo.None)
     val pop: () -> Unit = { sectionPath = sectionPath.substringBeforeLast('/', "") }
     NavigationBackHandler(state = sectionBack, isBackEnabled = sectionPath.isNotEmpty(), onBackCompleted = { pop() })
-    NavigationBackHandler(
-        state = searchBack,
-        isBackEnabled = sectionPath.isEmpty() && searchOpen,
-        onBackCompleted = {
-            searchOpen = false
-            query = ""
-        },
-    )
     val rootScroll = rememberScrollState()
     val sectionScrolls = remember { mutableMapOf<String, ScrollState>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -1319,8 +1305,10 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                     )
             }
         }
+        val am = tr("AM")
+        val pm = tr("PM")
         val sample =
-            remember(order, clock24) {
+            remember(order, clock24, am, pm) {
                 val now = java.util.Calendar.getInstance()
                 val day = now.get(java.util.Calendar.DAY_OF_MONTH)
                 val month = now.get(java.util.Calendar.MONTH) + 1
@@ -1337,7 +1325,7 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                     if (clock24) "%02d:%02d".format(hour, minute)
                     else {
                         val h = if (hour % 12 == 0) 12 else hour % 12
-                        "%d:%02d %s".format(h, minute, if (hour < 12) "AM" else "PM")
+                        "%d:%02d %s".format(h, minute, if (hour < 12) am else pm)
                     }
                 "$date $time"
             }
@@ -1521,7 +1509,7 @@ private fun ConnectionPage(
                     SettingRow(spec, settings, onSettingChange, shape, scope)
                 }
             }
-            if (group.heading == "Speed limiter") {
+            if (group.heading == "Download limits") {
                 ExceptionsEditor(settings, onSettingChange)
             }
             if (group.heading == "Network") {
@@ -1999,6 +1987,7 @@ private fun LoginsPage(
     scope: SettingsPageScope,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val logins = settings?.optJSONArray("site_logins") ?: JSONArray()
     var showDialog by remember { mutableStateOf(false) }
     var editIndex by remember { mutableStateOf(-1) }
@@ -2029,13 +2018,16 @@ private fun LoginsPage(
                         Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
                         if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
+                    val trashInteraction = remember(index) { MutableInteractionSource() }
                     IconButton(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             val next = JSONArray()
                             for (j in 0 until logins.length()) if (j != index) next.put(logins.get(j))
                             save(next)
                         },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(40.dp).mdmPressBounce(trashInteraction, pressedScale = 0.88f),
+                        interactionSource = trashInteraction,
                     ) {
                         Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete login"), tint = colors.error, modifier = Modifier.size(18.dp))
                     }
@@ -2146,6 +2138,7 @@ private fun AccountsPage(
                             save(next)
                         },
                     )
+                    val trashInteraction = remember(index) { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -2153,7 +2146,8 @@ private fun AccountsPage(
                             for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
                             save(next)
                         },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(40.dp).mdmPressBounce(trashInteraction, pressedScale = 0.88f),
+                        interactionSource = trashInteraction,
                     ) {
                         Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove account"), tint = colors.error, modifier = Modifier.size(18.dp))
                     }
@@ -2166,6 +2160,7 @@ private fun AccountsPage(
 @Composable
 private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val arr = settings?.optJSONArray("site_rules") ?: JSONArray()
     var editing by remember { mutableStateOf<JSONObject?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2188,13 +2183,16 @@ private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, Strin
                         if (o.optJSONArray("headers")?.length() ?: 0 > 0) parts.add(tr("headers"))
                         if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
+                    val trashInteraction = remember(index) { MutableInteractionSource() }
                     IconButton(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             val next = JSONArray()
                             for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
                             onSettingChange("site_rules", next.toString())
                         },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(40.dp).mdmPressBounce(trashInteraction, pressedScale = 0.88f),
+                        interactionSource = trashInteraction,
                     ) {
                         Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete rule"), tint = colors.error, modifier = Modifier.size(18.dp))
                     }
@@ -2294,6 +2292,7 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
 @Composable
 private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val arr = settings?.optJSONArray("allowed_certs") ?: JSONArray()
     var removing by remember { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2312,7 +2311,15 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
                         Text((if (port > 0) "$host:$port" else host).ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
                         if (problem.isNotBlank()) Text(tr(problem), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                    IconButton(onClick = { removing = index }, modifier = Modifier.size(40.dp)) {
+                    val trashInteraction = remember(index) { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            removing = index
+                        },
+                        modifier = Modifier.size(40.dp).mdmPressBounce(trashInteraction, pressedScale = 0.88f),
+                        interactionSource = trashInteraction,
+                    ) {
                         Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove certificate"), tint = colors.error, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -2402,7 +2409,7 @@ private fun InfoRow(
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
                 Text(
-                    supporting.ltrIsolated(),
+                    supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -3173,7 +3180,7 @@ private fun dnsFieldError(key: String, settings: JSONObject?): String? {
                             .map { it.trim() }
                             .filter { it.isNotEmpty() }
                             .firstOrNull { !looksLikeIpAddress(it) }
-                    if (bad != null) "\"$bad\" isn't an IP address." else null
+                    if (bad != null) tr("\"{what}\" isn't an IP address.").replace("{what}", bad) else null
                 }
             }
         }
@@ -3442,7 +3449,7 @@ private fun RootSectionCard(item: MdmSettingsSection, summary: String, shape: Sh
             Text(tr(item.title), style = MaterialTheme.typography.titleMediumEmphasized, color = colors.onSurface)
             if (summary.isNotBlank()) {
                 Text(
-                    summary.ltrIsolated(),
+                    summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -3492,7 +3499,7 @@ private fun SearchOptionCard(hit: OptionHit, shape: Shape, onClick: () -> Unit) 
             Text(hit.label, style = MaterialTheme.typography.bodyLargeEmphasized, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (hit.value.isNotBlank()) {
                 Text(
-                    hit.value.ltrIsolated(),
+                    hit.value,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
