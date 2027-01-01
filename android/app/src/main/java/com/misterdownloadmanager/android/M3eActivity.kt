@@ -4321,6 +4321,8 @@ private fun VideoDownloadDialog(
     var token by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf(0) }
     var sub by remember { mutableStateOf<String?>(null) }
+    var subAuto by remember { mutableStateOf(false) }
+    var subsOnly by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val lookingUpText = tr("Looking up the video…")
     val couldNotLookUpText = tr("The video couldn't be looked up.")
@@ -4460,9 +4462,16 @@ private fun VideoDownloadDialog(
                     val c = choices.optJSONObject(i) ?: continue
                     val label = c.optString("label")
                     val size = if (c.isNull("size")) "" else " · ${MdmFormats.bytes(c.optLong("size"))}"
-                    val selected = picked == i
+                    val selected = !subsOnly && picked == i
                     MdmClickSurface(
-                        onClick = { picked = i },
+                        onClick = {
+                            picked = i
+                            subsOnly = false
+                            if (subAuto) {
+                                sub = null
+                                subAuto = false
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
                         color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
@@ -4489,6 +4498,43 @@ private fun VideoDownloadDialog(
                         }
                     }
                 }
+                // #2731: saves the subtitles alone, no video, with a language picked at once
+                // when none was chosen (the engine's pick, mirrored in defaultSub).
+                if (a.optBoolean("subs_only")) {
+                    MdmClickSurface(
+                        onClick = {
+                            subsOnly = true
+                            if (sub == null) {
+                                sub = defaultSub(a.optJSONArray("subtitles"), a.optString("default_sub").takeUnless { it == "null" }.orEmpty())
+                                subAuto = sub != null
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (subsOnly) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (subsOnly) colors.onSecondaryContainer else colors.onSurface,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                tr("Subtitles only"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (subsOnly) {
+                                Icon(
+                                    painterResource(M3eR.drawable.glyph_check),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             val subtitles = a.optJSONArray("subtitles") ?: JSONArray()
             if (subtitles.length() > 0) {
@@ -4498,14 +4544,25 @@ private fun VideoDownloadDialog(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        MdmChip(label = tr("None"), selected = sub == null, onClick = { sub = null })
+                        MdmChip(
+                            label = tr("None"),
+                            selected = !subsOnly && sub == null,
+                            onClick = {
+                                sub = null
+                                subAuto = false
+                                subsOnly = false
+                            },
+                        )
                         for (i in 0 until subtitles.length()) {
                             val s = subtitles.optJSONObject(i) ?: continue
                             val code = s.optString("code")
                             MdmChip(
                                 label = s.optString("label").ifBlank { code },
                                 selected = sub == code,
-                                onClick = { sub = code },
+                                onClick = {
+                                    sub = code
+                                    subAuto = false
+                                },
                             )
                         }
                     }
@@ -4538,9 +4595,17 @@ private fun VideoDownloadDialog(
                     if (tok.isBlank()) {
                         message = notFoundText
                     } else {
-                        val pick = JSONObject().put("token", tok).put("choice", picked)
+                        val pick = JSONObject().put("token", tok)
+                        if (subsOnly) {
+                            // SUBS_ONLY_CHOICE (crates/ipc): names no quality; subs_only picks Subtitles only.
+                            pick.put("choice", 1 shl 20)
+                            pick.put("subs_only", true)
+                        } else {
+                            pick.put("choice", picked)
+                        }
                         if (sub != null) pick.put("sub_lang", sub)
                         val cmd = JSONObject().put("video_pick", pick).put("silent", true)
+                        if (request.optBoolean("private")) cmd.put("private", true)
                         val out = runCatching { JSONObject(UiEngine.ask(cmd.toString())) }.getOrNull()
                         val st = out?.optString("state").orEmpty()
                         if (st == "started" || st == "queued" || st == "sent") {
@@ -4561,6 +4626,29 @@ private fun VideoDownloadDialog(
     }
 }
 
+
+/**
+ * The subtitle "Subtitles only" starts with: the saved choice when the video has it
+ * ([default_sub]), else MDM's language, else the first listed.
+ */
+private fun defaultSub(subs: JSONArray?, preferred: String): String? {
+    if (subs == null) return null
+    val want = MdmStrings.locale.language.lowercase()
+    fun base(c: String) = c.substringBefore('-').substringBefore('_').lowercase()
+    var first: String? = null
+    var autoMatch: String? = null
+    for (i in 0 until subs.length()) {
+        val s = subs.optJSONObject(i) ?: continue
+        val code = s.optString("code")
+        if (code.isEmpty()) continue
+        if (first == null) first = code
+        if (preferred.isNotEmpty() && code.equals(preferred, ignoreCase = true)) return code
+        val hit = want.isNotEmpty() && (code.equals(want, ignoreCase = true) || base(code) == base(want))
+        if (hit && !s.optBoolean("automatic")) return code
+        if (hit && autoMatch == null) autoMatch = code
+    }
+    return autoMatch ?: first
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
