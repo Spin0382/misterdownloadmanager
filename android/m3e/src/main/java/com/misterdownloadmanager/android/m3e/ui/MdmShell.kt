@@ -800,17 +800,16 @@ fun MdmFloatingNavBar(
             modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
             val itemWidth = maxWidth / MdmTab.entries.size
-            val lastIndex = MdmTab.entries.lastIndex
             Box(
                 modifier =
                     Modifier
-                        .align(Alignment.TopLeft)
+                        .align(Alignment.TopStart)
                         .width(itemWidth)
                         .fillMaxHeight()
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
                             val w = itemWidth.toPx()
-                            translationX = if (rtl) (lastIndex - pill.value) * w else pill.value * w
+                            translationX = if (rtl) -pill.value * w else pill.value * w
                             val stretch = (abs(pill.velocity) * 0.012f).coerceIn(0f, 0.18f)
                             scaleX = 1f + stretch
                             scaleY = 1f - stretch * 0.5f
