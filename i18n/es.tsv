@@ -14924,3 +14924,35 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Move refused	Movimiento rechazado
 	Event log	Registro de eventos
 	Segments	Segmentos
+	Clock	Reloj
+	Date order	Orden de la fecha
+	Example	Ejemplo
+	First day of the week	Primer día de la semana
+	{n} accounts	{n} cuentas
+	{n} rules	{n} reglas
+	{n} sites	{n} sitios
+	DNS mode	Modo DNS
+	Encryption	Cifrado
+	Where extracted files go	Dónde se guardan los archivos extraídos
+	User-Agent for manually added downloads	User-Agent para descargas añadidas manualmente
+	Use the proxy for	Usar el proxy para
+	Sections	Secciones
+	Startup, confirmation and regional formats	Inicio, confirmación y formatos regionales
+	Folders and categories	Carpetas y categorías
+	Speed, limits, DNS and network	Velocidad, límites, DNS y red
+	Sharing, peers and upload limits	Compartición, pares y límites de subida
+	Chapters and covers	Capítulos y carátulas
+	Extract and test archives	Extraer y probar comprimidos
+	How links are checked	Cómo se comprueban los enlaces
+	Ad blocking and search	Bloqueo de anuncios y búsqueda
+	How MDM tells you about downloads	Cómo te avisa MDM de las descargas
+	Theme and colours	Tema y colores
+	App language	Idioma de la aplicación
+	Backup and move your settings	Copia y traslada tus ajustes
+	Version, help and links	Versión, ayuda y enlaces
+	Proxy and Socks configuration	Configuración de proxy y Socks
+	Debrid services for file-host links	Servicios premium para enlaces de archivos
+	User-Agent and headers per site	User-Agent y cabeceras por sitio
+	Certificates you allowed	Certificados que has permitido
+	Not signed in	Sin iniciar sesión
+	Self-signed certificate	Certificado autofirmado

@@ -11,25 +11,39 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,18 +77,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -85,6 +110,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -92,11 +118,14 @@ import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.misterdownloadmanager.android.m3e.R
+import com.misterdownloadmanager.android.m3e.theme.DarkColors
+import com.misterdownloadmanager.android.m3e.theme.LightColors
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class MdmSettingsSection(val title: String, @DrawableRes val icon: Int) {
     General("General", R.drawable.glyph_settings_general),
@@ -143,10 +172,11 @@ private sealed interface SettingSpec {
     val key: String
     /** A switch that must be on for this row to be usable. */
     val enabledBy: String?
+    val supporting: String? get() = null
     data class Toggle(
         override val label: String,
         override val key: String,
-        val supporting: String? = null,
+        override val supporting: String? = null,
         override val enabledBy: String? = null,
     ) : SettingSpec
     data class Number(
@@ -234,9 +264,9 @@ private val connectionGroups =
         SpecGroup(
             "Network",
             listOf(
-                SettingSpec.Text("User-Agent for manually added downloads:", "user_agent"),
+                SettingSpec.Text("User-Agent for manually added downloads", "user_agent"),
                 SettingSpec.Choice(
-                    "DNS:",
+                    "DNS mode",
                     "dns_mode",
                     listOf(0 to "System", 1 to "Plain DNS", 2 to "DNS over TLS", 3 to "DNS over HTTPS"),
                 ),
@@ -286,7 +316,7 @@ private val torrentGroups =
                 SettingSpec.Toggle("Find peers through the DHT", "torrent_dht"),
                 SettingSpec.Toggle("Find peers on the local network", "torrent_lsd"),
                 SettingSpec.Choice(
-                    "Encryption:",
+                    "Encryption",
                     "torrent_encryption",
                     listOf(
                         0 to "Prefer encrypted connections",
@@ -323,7 +353,7 @@ private val archivesSpecs =
     listOf(
         SettingSpec.Toggle("Extract archives when their download completes", "extract_auto"),
         SettingSpec.Choice(
-            "What an archive holds goes:",
+            "Where extracted files go",
             "extract_subfolder",
             listOf(
                 0 to "Into a folder named after it, when it holds several things",
@@ -343,61 +373,271 @@ private val grabberSpecs =
         SettingSpec.Text("Only these file types", "grabber_types"),
     )
 
-private val proxySpecs =
+private val proxyGroups =
     listOf(
-        SettingSpec.Choice(
-            "Proxy mode",
-            "proxy_mode",
-            listOf(0 to "None", 1 to "System", 2 to "Automatic script", 3 to "Manual"),
+        SpecGroup(
+            null,
+            listOf(
+                SettingSpec.Choice(
+                    "Proxy mode",
+                    "proxy_mode",
+                    listOf(0 to "None", 1 to "System", 2 to "Automatic script", 3 to "Manual"),
+                ),
+                SettingSpec.Text("Script address", "proxy_script"),
+                SettingSpec.TextChoice(
+                    "Proxy type",
+                    "proxy_kind",
+                    listOf("http" to "HTTP", "https" to "HTTPS", "socks5" to "SOCKS5", "socks4" to "SOCKS4"),
+                ),
+            ),
         ),
-        SettingSpec.Text("Script address", "proxy_script"),
-        SettingSpec.Text("Host", "proxy_host"),
-        SettingSpec.Text("Port", "proxy_port"),
-        SettingSpec.Text("User", "proxy_user"),
-        SettingSpec.Text("Proxy password", "proxy_pass", secret = true),
-        SettingSpec.TextChoice(
-            "Proxy type",
-            "proxy_kind",
-            listOf("http" to "HTTP", "https" to "HTTPS", "socks5" to "SOCKS5", "socks4" to "SOCKS4"),
+        SpecGroup(
+            "Server",
+            listOf(
+                SettingSpec.Text("Host", "proxy_host"),
+                SettingSpec.Text("Port", "proxy_port"),
+                SettingSpec.Text("User", "proxy_user"),
+                SettingSpec.Text("Proxy password", "proxy_pass", secret = true),
+            ),
         ),
-        SettingSpec.Toggle("HTTP proxy", "proxy_http"),
-        SettingSpec.Toggle("HTTPS proxy", "proxy_https"),
-        SettingSpec.Toggle("FTP proxy", "proxy_ftp"),
-        SettingSpec.Toggle("Resolve DNS through the proxy", "proxy_remote_dns"),
-        SettingSpec.Toggle("Use proxy from browser request", "proxy_from_browser"),
+        SpecGroup(
+            "Use the proxy for",
+            listOf(
+                SettingSpec.Toggle("HTTP proxy", "proxy_http"),
+                SettingSpec.Toggle("HTTPS proxy", "proxy_https"),
+                SettingSpec.Toggle("FTP proxy", "proxy_ftp"),
+                SettingSpec.Toggle("Resolve DNS through the proxy", "proxy_remote_dns"),
+                SettingSpec.Toggle("Use proxy from browser request", "proxy_from_browser"),
+            ),
+        ),
     )
 
-private val sectionSpecs: Map<MdmSettingsSection, List<SettingSpec>> =
+private val speedBitsSpec = SettingSpec.Toggle("Show download speeds in bits per second (Mbit/s)", "speed_bits")
+
+private val generalGroups =
+    listOf(
+        SpecGroup(null, generalSpecs),
+        SpecGroup("Write dates and times", listOf(speedBitsSpec)),
+    )
+
+private val videosGroups = listOf(SpecGroup(null, videosSpecs))
+private val archivesGroups = listOf(SpecGroup(null, archivesSpecs))
+private val grabberGroups = listOf(SpecGroup(null, grabberSpecs))
+
+private val sectionGroups: Map<MdmSettingsSection, List<SpecGroup>> =
     mapOf(
-        MdmSettingsSection.General to generalSpecs + SettingSpec.Toggle("Show download speeds in bits per second (Mbit/s)", "speed_bits"),
-        MdmSettingsSection.Connection to connectionGroups.flatMap { it.specs },
-        MdmSettingsSection.Torrents to torrentGroups.flatMap { it.specs },
-        MdmSettingsSection.Videos to videosSpecs,
-        MdmSettingsSection.Archives to archivesSpecs,
-        MdmSettingsSection.Grabber to grabberSpecs,
-        MdmSettingsSection.Proxy to proxySpecs,
+        MdmSettingsSection.General to generalGroups,
+        MdmSettingsSection.Connection to connectionGroups,
+        MdmSettingsSection.Torrents to torrentGroups,
+        MdmSettingsSection.Videos to videosGroups,
+        MdmSettingsSection.Archives to archivesGroups,
+        MdmSettingsSection.Grabber to grabberGroups,
+        MdmSettingsSection.Proxy to proxyGroups,
     )
 
 private val sectionKeywords: Map<MdmSettingsSection, List<String>> =
     mapOf(
-        MdmSettingsSection.General to listOf("clipboard", "delete", "confirm", "duplicate", "dates", "times", "clock", "week", "bits", "regional"),
-        MdmSettingsSection.Downloads to listOf("save to", "folder", "categories", "category", "one folder"),
-        MdmSettingsSection.Connection to listOf("speed", "limit", "connections", "exceptions", "dns", "user-agent", "proxy", "socks", "logins", "accounts", "debrid", "rules", "certificates", "certs", "scheduler"),
-        MdmSettingsSection.Torrents to listOf("share", "dht", "upnp", "upload", "magnet", "torrent", "encryption", "seeds", "wifi"),
-        MdmSettingsSection.Videos to listOf("chapters", "cover", "video"),
-        MdmSettingsSection.Archives to listOf("extract", "zip", "rar", "archive", "passwords", "test"),
-        MdmSettingsSection.Grabber to listOf("links", "grabber", "pages", "folder levels", "file types"),
-        MdmSettingsSection.Browser to listOf("ads", "trackers", "search engine", "adblock"),
-        MdmSettingsSection.Notifications to listOf("notifications", "sound"),
-        MdmSettingsSection.Appearance to listOf("theme", "amoled", "dark", "light", "black", "look"),
-        MdmSettingsSection.Language to listOf("language", "idioma", "english"),
-        MdmSettingsSection.Transfer to listOf("export", "import", "backup"),
-        MdmSettingsSection.About to listOf("version", "license", "updates", "about", "help"),
+        MdmSettingsSection.General to
+            listOf(
+                "clipboard", "portapapeles", "delete", "borrar", "eliminar", "confirm", "confirmar", "duplicate", "duplicado",
+                "dates", "fechas", "times", "horas", "clock", "reloj", "week", "semana", "bits", "regional", "región", "formato",
+            ),
+        MdmSettingsSection.Downloads to
+            listOf("save to", "guardar", "folder", "carpeta", "categories", "categorías", "category", "categoría", "one folder", "una carpeta"),
+        MdmSettingsSection.Connection to
+            listOf(
+                "speed", "velocidad", "limit", "límite", "limite", "connections", "conexiones", "exceptions", "excepciones", "dns",
+                "user-agent", "proxy", "socks", "logins", "inicios", "accounts", "cuentas", "debrid", "rules", "reglas",
+                "certificates", "certificados", "certs", "scheduler", "programador", "programar", "red", "network",
+            ),
+        MdmSettingsSection.Torrents to
+            listOf("share", "compartir", "dht", "upnp", "upload", "subida", "magnet", "torrent", "encryption", "cifrado", "seeds", "semillas", "wifi"),
+        MdmSettingsSection.Videos to listOf("chapters", "capítulos", "cover", "carátula", "video", "vídeo"),
+        MdmSettingsSection.Archives to
+            listOf("extract", "extraer", "zip", "rar", "archive", "archivo", "comprimidos", "passwords", "contraseñas", "test", "probar"),
+        MdmSettingsSection.Grabber to
+            listOf("links", "enlaces", "grabber", "capturador", "pages", "páginas", "folder levels", "niveles", "file types", "tipos de archivo"),
+        MdmSettingsSection.Browser to
+            listOf("ads", "anuncios", "trackers", "rastreadores", "search engine", "buscador", "motor de búsqueda", "adblock", "bloquear", "navegador"),
+        MdmSettingsSection.Notifications to listOf("notifications", "notificaciones", "sound", "sonido", "avisos"),
+        MdmSettingsSection.Appearance to
+            listOf("theme", "tema", "amoled", "dark", "oscuro", "light", "claro", "black", "negro", "look", "aspecto", "apariencia", "colores"),
+        MdmSettingsSection.Language to listOf("language", "idioma", "english", "inglés", "español", "spanish"),
+        MdmSettingsSection.Transfer to listOf("export", "exportar", "import", "importar", "backup", "copia", "copiar", "pegar", "paste"),
+        MdmSettingsSection.About to listOf("version", "versión", "license", "licencia", "updates", "actualizaciones", "about", "acerca", "help", "ayuda"),
+        MdmSettingsSection.Proxy to listOf("proxy", "socks", "red", "network", "servidor", "server", "puerto", "port"),
+        MdmSettingsSection.Logins to listOf("logins", "inicios", "sesión", "sesiones", "usuario", "contraseña", "password", "site", "sitio"),
+        MdmSettingsSection.Accounts to listOf("accounts", "cuentas", "debrid", "premium", "servicio", "service", "token"),
+        MdmSettingsSection.SiteRules to listOf("site rules", "reglas", "sitio", "user-agent", "cabeceras", "headers", "navegador", "browser"),
+        MdmSettingsSection.Certs to listOf("certificates", "certificados", "certs", "seguridad", "security"),
     )
+
+private val sectionSubtitles: Map<MdmSettingsSection, String> =
+    mapOf(
+        MdmSettingsSection.General to "Startup, confirmation and regional formats",
+        MdmSettingsSection.Downloads to "Folders and categories",
+        MdmSettingsSection.Connection to "Speed, limits, DNS and network",
+        MdmSettingsSection.Torrents to "Sharing, peers and upload limits",
+        MdmSettingsSection.Videos to "Chapters and covers",
+        MdmSettingsSection.Archives to "Extract and test archives",
+        MdmSettingsSection.Grabber to "How links are checked",
+        MdmSettingsSection.Browser to "Ad blocking and search",
+        MdmSettingsSection.Notifications to "How MDM tells you about downloads",
+        MdmSettingsSection.Appearance to "Theme and colours",
+        MdmSettingsSection.Language to "App language",
+        MdmSettingsSection.Transfer to "Backup and move your settings",
+        MdmSettingsSection.About to "Version, help and links",
+        MdmSettingsSection.Proxy to "Proxy and Socks configuration",
+        MdmSettingsSection.Logins to "User names and passwords for servers/sites",
+        MdmSettingsSection.Accounts to "Debrid services for file-host links",
+        MdmSettingsSection.SiteRules to "User-Agent and headers per site",
+        MdmSettingsSection.Certs to "Certificates you allowed",
+    )
+
+private data class SettingSearchExtra(
+    val section: MdmSettingsSection,
+    val key: String,
+    val label: String,
+    val keywords: List<String> = emptyList(),
+)
+
+private val extraSearchEntries =
+    listOf(
+        SettingSearchExtra(MdmSettingsSection.General, "regional.custom", "As the system's region writes them", listOf("region", "región", "sistema", "system")),
+        SettingSearchExtra(MdmSettingsSection.General, "regional.order", "Date order", listOf("date", "fecha", "order", "orden")),
+        SettingSearchExtra(MdmSettingsSection.General, "regional.clock24", "Clock", listOf("time", "hora", "reloj", "24")),
+        SettingSearchExtra(MdmSettingsSection.General, "regional.week_start", "First day of the week", listOf("week", "semana", "lunes", "domingo")),
+        SettingSearchExtra(MdmSettingsSection.Downloads, "one_folder", "Save every download in \"{category}\" category's folder", listOf("folder", "carpeta", "category", "categoría")),
+        SettingSearchExtra(MdmSettingsSection.Browser, "adblock", "Block ads and trackers", listOf("ads", "anuncios", "trackers", "rastreadores")),
+        SettingSearchExtra(MdmSettingsSection.Browser, "browser_settings", "Browser settings", listOf("browser", "navegador")),
+        SettingSearchExtra(MdmSettingsSection.Notifications, "notifications", "Android's notification settings", listOf("notifications", "notificaciones", "avisos")),
+        SettingSearchExtra(MdmSettingsSection.Appearance, "theme", "Theme", listOf("theme", "tema", "colores")),
+        SettingSearchExtra(MdmSettingsSection.Appearance, "amoled", "Pure black (AMOLED)", listOf("amoled", "negro", "black", "oscuro")),
+        SettingSearchExtra(MdmSettingsSection.Transfer, "export_settings", "Export settings", listOf("export", "exportar", "backup")),
+        SettingSearchExtra(MdmSettingsSection.Transfer, "copy_settings", "Copy settings as text", listOf("copy", "copiar", "texto")),
+        SettingSearchExtra(MdmSettingsSection.Transfer, "import_settings", "Import settings", listOf("import", "importar")),
+        SettingSearchExtra(MdmSettingsSection.Transfer, "paste_settings", "Paste settings from text", listOf("paste", "pegar", "texto")),
+    )
+
+private data class OptionHit(
+    val section: MdmSettingsSection,
+    val path: String,
+    val key: String,
+    val label: String,
+    val group: String?,
+    val value: String,
+)
+
+private data class SettingJump(val path: String, val key: String, val tick: Int)
+
+private class SettingsJumpTracker {
+    var highlightKey by mutableStateOf<String?>(null)
+    var highlightTick by mutableStateOf(0)
+
+    fun highlight(key: String) {
+        highlightKey = key
+        highlightTick++
+    }
+
+    fun clear(key: String) {
+        if (highlightKey == key) highlightKey = null
+    }
+}
+
+private class SettingsPageScope(
+    val path: String,
+    val rowCoords: MutableMap<String, LayoutCoordinates>,
+    val tracker: SettingsJumpTracker,
+)
+
+private val StrongEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+private fun sectionPathFor(section: MdmSettingsSection): String =
+    if (section in rootSections) section.name else "Connection/${section.name}"
+
+private fun matchesTokens(text: String, tokens: List<String>): Boolean =
+    tokens.isNotEmpty() && tokens.all { text.contains(it, ignoreCase = true) }
+
+@Composable
+private fun specLabel(spec: SettingSpec): String =
+    when (spec.key) {
+        "many_connections" -> tr("Allow more than {n} connections").replace("{n}", "32")
+        else -> tr(spec.label)
+    }
+
+@Composable
+private fun specValueSummary(spec: SettingSpec, settings: JSONObject?): String =
+    when (spec) {
+        is SettingSpec.Toggle -> tr(if (settings?.optBoolean(spec.key, false) == true) "On" else "Off")
+        is SettingSpec.Number -> {
+            val current = settings?.opt(spec.key)?.toString().orEmpty()
+            when {
+                current.isEmpty() -> "—"
+                spec.unit != null -> "$current ${spec.unit}"
+                else -> current
+            }
+        }
+        is SettingSpec.Text -> {
+            val current = settings?.optString(spec.key, "").orEmpty()
+            when {
+                spec.secret && current.isNotEmpty() -> "••••••••"
+                current.isEmpty() -> "—"
+                else -> current
+            }
+        }
+        is SettingSpec.Choice -> {
+            val current = settings?.optInt(spec.key, spec.options.firstOrNull()?.first ?: 0) ?: 0
+            tr(spec.options.firstOrNull { it.first == current }?.second ?: current.toString())
+        }
+        is SettingSpec.TextChoice -> {
+            val fallback = spec.options.firstOrNull()?.first ?: ""
+            val current = settings?.optString(spec.key, fallback).orEmpty().ifEmpty { fallback }
+            tr(spec.options.firstOrNull { it.first == current }?.second ?: current)
+        }
+    }
+
+@Composable
+private fun extraValueSummary(
+    key: String,
+    settings: JSONObject?,
+    amoled: Boolean,
+    browserAdBlock: Boolean,
+    notificationsOn: Boolean,
+    themeMode: MdmThemeMode,
+): String {
+    val regional = settings?.optJSONObject("regional")
+    return when (key) {
+        "regional.custom" -> tr(if (regional?.optBoolean("custom", false) == true) "Off" else "On")
+        "regional.order" ->
+            tr(
+                when (regional?.optString("order", "mdy").orEmpty()) {
+                    "dmy" -> "Day, month, year"
+                    "ymd" -> "Year, month, day"
+                    else -> "Month, day, year"
+                }
+            )
+        "regional.clock24" -> tr(if (regional?.optBoolean("clock24", false) == true) "24-hour (21:41)" else "12-hour (9:41 PM)")
+        "regional.week_start" -> tr(weekDayName(regional?.optInt("week_start", 0) ?: 0))
+        "one_folder" -> tr(if (settings?.optBoolean("one_folder", false) == true) "On" else "Off")
+        "adblock" -> tr(if (browserAdBlock) "On" else "Off")
+        "notifications" -> tr(if (notificationsOn) "On" else "Off")
+        "theme" ->
+            tr(
+                when (themeMode) {
+                    MdmThemeMode.System -> "Follow the phone"
+                    MdmThemeMode.Light -> "Light"
+                    MdmThemeMode.Dark -> "Dark"
+                }
+            )
+        "amoled" -> tr(if (amoled) "On" else "Off")
+        else -> ""
+    }
+}
 
 @Composable
 private fun settingsSummary(
     item: MdmSettingsSection,
+    settings: JSONObject?,
     generalFolder: String,
     maxConnections: Int,
     themeMode: MdmThemeMode,
@@ -414,6 +654,14 @@ private fun settingsSummary(
                     MdmThemeMode.Dark -> "Dark"
                 }
             )
+        MdmSettingsSection.Proxy -> tr(proxyModeName(settings?.optInt("proxy_mode", 0) ?: 0))
+        MdmSettingsSection.Logins -> tr("{n} sites").replace("{n}", (settings?.optJSONArray("site_logins")?.length() ?: 0).toString())
+        MdmSettingsSection.SiteRules -> tr("{n} rules").replace("{n}", (settings?.optJSONArray("site_rules")?.length() ?: 0).toString())
+        MdmSettingsSection.Accounts -> tr("{n} accounts").replace("{n}", (settings?.optJSONArray("debrid_accounts")?.length() ?: 0).toString())
+        MdmSettingsSection.Certs -> {
+            val count = settings?.optJSONArray("allowed_certs")?.length() ?: 0
+            if (count == 1) tr("{n} certificate").replace("{n}", "1") else tr("{n} certificates").replace("{n}", count.toString())
+        }
         MdmSettingsSection.About -> tr("Version {version}").replace("{version}", versionName)
         else -> ""
     }
@@ -446,6 +694,7 @@ fun MdmSettingsScreen(
     onPickFolder: ((String, (String?) -> Unit) -> Unit)? = null,
     versionName: String? = null,
     notice: (@Composable () -> Unit)? = null,
+    initialQuery: String = "",
 ) {
     val context = LocalContext.current
     var pendingImport by remember { mutableStateOf<String?>(null) }
@@ -473,12 +722,17 @@ fun MdmSettingsScreen(
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
                 .getOrNull() ?: "—"
         }
-    var query by rememberSaveable { mutableStateOf("") }
-    var searchOpen by rememberSaveable { mutableStateOf(initialSearchOpen) }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+    var searchOpen by rememberSaveable { mutableStateOf(initialSearchOpen || initialQuery.isNotEmpty()) }
     var editCategory by remember { mutableStateOf<JSONObject?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
     var sectionPath by rememberSaveable { mutableStateOf(startSection?.name ?: "") }
+    var pendingJump by remember { mutableStateOf<SettingJump?>(null) }
+    var jumpTick by remember { mutableStateOf(0) }
+    val jumpTracker = remember { SettingsJumpTracker() }
+    val rowCoords = remember { mutableMapOf<String, LayoutCoordinates>() }
+    val containerCoords = remember { mutableMapOf<String, LayoutCoordinates>() }
     val colors = MaterialTheme.colorScheme
     val sectionBack = rememberNavigationEventState(NavigationEventInfo.None)
     val searchBack = rememberNavigationEventState(NavigationEventInfo.None)
@@ -493,7 +747,7 @@ fun MdmSettingsScreen(
         },
     )
     val rootScroll = rememberScrollState()
-    val sectionScrolls = remember { mutableMapOf<String, androidx.compose.foundation.ScrollState>() }
+    val sectionScrolls = remember { mutableMapOf<String, ScrollState>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val generalFolder =
         (0 until categories.length())
@@ -502,6 +756,34 @@ fun MdmSettingsScreen(
             ?.optString("folder")
             .orEmpty()
 
+    LaunchedEffect(pendingJump, sectionPath) {
+        val jump = pendingJump ?: return@LaunchedEffect
+        if (sectionPath != jump.path) return@LaunchedEffect
+        val fullKey = "${jump.path}#${jump.key}"
+        var row: LayoutCoordinates? = null
+        var container: LayoutCoordinates? = null
+        for (frame in 0 until 24) {
+            withFrameNanos { }
+            val candidateRow = rowCoords[fullKey]
+            val candidateBox = containerCoords[jump.path]
+            if (candidateRow != null && candidateRow.isAttached && candidateBox != null && candidateBox.isAttached) {
+                row = candidateRow
+                container = candidateBox
+                break
+            }
+        }
+        val targetRow = row
+        val targetBox = container
+        if (targetRow != null && targetBox != null) {
+            val scroll = sectionScrolls.getOrPut(jump.path) { ScrollState(0) }
+            val rowY = targetBox.localPositionOf(targetRow, Offset.Zero).y
+            val target = (scroll.value + rowY - targetBox.size.height * 0.26f).roundToInt().coerceIn(0, scroll.maxValue)
+            scroll.animateScrollTo(target, tween(durationMillis = 240, easing = StrongEaseOut))
+            jumpTracker.highlight(jump.key)
+        }
+        pendingJump = null
+    }
+
     AnimatedContent(
         targetState = sectionPath,
         modifier = Modifier.fillMaxSize(),
@@ -509,11 +791,11 @@ fun MdmSettingsScreen(
             val forward = targetState.length > initialState.length
             val dir = if (rtl) -1 else 1
             if (forward) {
-                (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir } + fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it / 4 * dir } + fadeOut(tween(160)))
+                (slideInHorizontally(tween(200, easing = StrongEaseOut)) { it / 4 * dir } + fadeIn(tween(160, easing = StrongEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = StrongEaseOut)) { -it / 8 * dir } + fadeOut(tween(120, easing = StrongEaseOut)))
             } else {
-                (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it / 4 * dir } + fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir } + fadeOut(tween(160)))
+                (slideInHorizontally(tween(200, easing = StrongEaseOut)) { -it / 4 * dir } + fadeIn(tween(160, easing = StrongEaseOut))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = StrongEaseOut)) { it / 8 * dir } + fadeOut(tween(120, easing = StrongEaseOut)))
             }
         },
         label = "settingsPage",
@@ -522,7 +804,8 @@ fun MdmSettingsScreen(
             path.substringAfterLast('/').takeIf { it.isNotEmpty() }?.let { name ->
                 MdmSettingsSection.entries.firstOrNull { it.name == name }
             }
-        val scroll = if (pageSection == null) rootScroll else sectionScrolls.getOrPut(path) { androidx.compose.foundation.ScrollState(0) }
+        val scroll = if (pageSection == null) rootScroll else sectionScrolls.getOrPut(path) { ScrollState(0) }
+        val pageScope = remember(path) { SettingsPageScope(path, rowCoords, jumpTracker) }
         if (pageSection == null) {
             MdmShell(
                 tab = MdmTab.Settings,
@@ -535,104 +818,176 @@ fun MdmSettingsScreen(
                 searchPlaceholder = tr("Find"),
                 searchLabel = tr("Search:"),
             ) { inner ->
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .padding(inner)
-                            .verticalScroll(scroll)
-                            .padding(horizontal = 16.dp)
-                ) {
+                Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+                    SettingsBackdrop(modifier = Modifier.fillMaxSize(), seed = 0)
                     Column(
                         modifier =
-                            Modifier.fillMaxWidth()
-                                .widthIn(max = 560.dp)
-                                .align(Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            Modifier.fillMaxSize()
+                                .verticalScroll(scroll)
+                                .padding(horizontal = 16.dp)
                     ) {
-                        Spacer(Modifier.height(4.dp))
-                        val q = query.trim()
-                        val visible =
-                            rootSections.filter { section ->
-                                q.isEmpty() ||
-                                    section.title.contains(q, ignoreCase = true) ||
-                                    tr(section.title).contains(q, ignoreCase = true) ||
-                                    sectionKeywords[section].orEmpty().any { it.contains(q, ignoreCase = true) } ||
-                                    sectionSpecs[section].orEmpty().any {
-                                        it.label.contains(q, ignoreCase = true) ||
-                                            tr(it.label).contains(q, ignoreCase = true) ||
-                                            it.key.contains(q, ignoreCase = true)
-                                    }
-                            }
-                        if (visible.isEmpty()) {
-                            Text(
-                                tr("No matches"),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                            )
-                        } else {
-                            MdmGroupedColumn(count = visible.size) { index, shape ->
-                                val item = visible[index]
-                                val summary =
-                                    settingsSummary(
-                                        item = item,
-                                        generalFolder = generalFolder,
-                                        maxConnections = settings?.optInt("max_connections", 8) ?: 8,
-                                        themeMode = themeMode,
-                                        versionName = resolvedVersionName,
-                                    )
-                                MdmCompactCard(
-                                    onClick = {
-                                        sectionPath = item.name
-                                        query = ""
-                                        searchOpen = false
-                                    },
-                                    shape = shape,
-                                ) {
-                                    Surface(
-                                        modifier = Modifier.size(36.dp),
-                                        shape = MaterialShapes.Cookie12Sided.toShape(),
-                                        color = colors.secondaryContainer,
-                                        contentColor = colors.onSecondaryContainer,
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                painterResource(item.icon),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Text(
-                                            tr(item.title),
-                                            style = MaterialTheme.typography.titleMediumEmphasized,
-                                            color = colors.onSurface,
+                        Column(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .widthIn(max = 560.dp)
+                                    .align(Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Spacer(Modifier.height(4.dp))
+                            val q = query.trim()
+                            if (q.isEmpty()) {
+                                MdmGroupedColumn(count = rootSections.size) { index, shape ->
+                                    val item = rootSections[index]
+                                    val summary =
+                                        settingsSummary(
+                                            item = item,
+                                            settings = settings,
+                                            generalFolder = generalFolder,
+                                            maxConnections = settings?.optInt("max_connections", 8) ?: 8,
+                                            themeMode = themeMode,
+                                            versionName = resolvedVersionName,
                                         )
-                                        if (summary.isNotBlank()) {
-                                            Text(
-                                                summary.ltrIsolated(),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
+                                    RootSectionCard(
+                                        item = item,
+                                        summary = summary,
+                                        shape = shape,
+                                        onClick = {
+                                            pendingJump = null
+                                            sectionPath = item.name
+                                            query = ""
+                                            searchOpen = false
+                                        },
+                                    )
+                                }
+                            } else {
+                                val tokens = q.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+                                val matchingSections =
+                                    MdmSettingsSection.entries.filter { section ->
+                                        val hay = section.title + " " + tr(section.title) + " " + sectionKeywords[section].orEmpty().joinToString(" ")
+                                        matchesTokens(hay, tokens)
+                                    }
+                                val optionGroups = ArrayList<Pair<MdmSettingsSection, List<OptionHit>>>()
+                                for (section in MdmSettingsSection.entries) {
+                                    val hits = ArrayList<OptionHit>()
+                                    sectionGroups[section]?.forEach { group ->
+                                        group.specs.forEach { spec ->
+                                            val label = specLabel(spec)
+                                            val groupLabel = group.heading?.let { tr(it) }
+                                            val supporting = spec.supporting
+                                            val supportingLabel = supporting?.let { tr(it) }
+                                            val parts = ArrayList<String>()
+                                            parts.add(spec.label)
+                                            parts.add(label)
+                                            parts.add(spec.key)
+                                            if (supporting != null) {
+                                                parts.add(supporting)
+                                                parts.add(supportingLabel.orEmpty())
+                                            }
+                                            if (group.heading != null) {
+                                                parts.add(group.heading)
+                                                parts.add(groupLabel.orEmpty())
+                                            }
+                                            when (spec) {
+                                                is SettingSpec.Choice -> {
+                                                    for (option in spec.options) {
+                                                        parts.add(option.second)
+                                                        parts.add(tr(option.second))
+                                                    }
+                                                }
+                                                is SettingSpec.TextChoice -> {
+                                                    for (option in spec.options) {
+                                                        parts.add(option.second)
+                                                        parts.add(tr(option.second))
+                                                    }
+                                                }
+                                                else -> {}
+                                            }
+                                            if (matchesTokens(parts.joinToString(" "), tokens)) {
+                                                hits.add(
+                                                    OptionHit(
+                                                        section = section,
+                                                        path = sectionPathFor(section),
+                                                        key = spec.key,
+                                                        label = label,
+                                                        group = group.heading,
+                                                        value = specValueSummary(spec, settings),
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                    extraSearchEntries.filter { it.section == section }.forEach { extra ->
+                                        val label = tr(extra.label).replace("{category}", tr("General"))
+                                        val hay = extra.label + " " + label + " " + extra.key + " " + extra.keywords.joinToString(" ")
+                                        if (matchesTokens(hay, tokens)) {
+                                            hits.add(
+                                                OptionHit(
+                                                    section = section,
+                                                    path = sectionPathFor(section),
+                                                    key = extra.key,
+                                                    label = label,
+                                                    group = null,
+                                                    value = extraValueSummary(extra.key, settings, amoled, browserAdBlock, notificationsOn, themeMode),
+                                                )
                                             )
                                         }
                                     }
-                                    Icon(
-                                        painterResource(R.drawable.glyph_chevron),
-                                        contentDescription = null,
-                                        tint = colors.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp),
-                                    )
+                                    if (hits.isNotEmpty()) optionGroups.add(section to hits)
+                                }
+                                val sectionOnly = matchingSections.filter { section -> optionGroups.none { it.first == section } }
+                                val openSection: (MdmSettingsSection) -> Unit = { section ->
+                                    pendingJump = null
+                                    sectionPath = sectionPathFor(section)
+                                    query = ""
+                                    searchOpen = false
+                                }
+                                val openOption: (OptionHit) -> Unit = { hit ->
+                                    val targetPath = hit.path
+                                    rowCoords.keys.filter { it.startsWith("$targetPath#") }.forEach { rowCoords.remove(it) }
+                                    containerCoords.remove(targetPath)
+                                    jumpTick += 1
+                                    pendingJump = SettingJump(targetPath, hit.key, jumpTick)
+                                    sectionPath = targetPath
+                                    query = ""
+                                    searchOpen = false
+                                }
+                                if (sectionOnly.isEmpty() && optionGroups.isEmpty()) {
+                                    NoMatchesCard()
+                                } else {
+                                    if (sectionOnly.isNotEmpty()) {
+                                        SettingsSubheading("Sections")
+                                        MdmGroupedColumn(count = sectionOnly.size) { index, shape ->
+                                            val item = sectionOnly[index]
+                                            val summary =
+                                                settingsSummary(
+                                                    item = item,
+                                                    settings = settings,
+                                                    generalFolder = generalFolder,
+                                                    maxConnections = settings?.optInt("max_connections", 8) ?: 8,
+                                                    themeMode = themeMode,
+                                                    versionName = resolvedVersionName,
+                                                )
+                                            RootSectionCard(item = item, summary = summary, shape = shape, onClick = { openSection(item) })
+                                        }
+                                    }
+                                    if (optionGroups.isNotEmpty()) {
+                                        SettingsSubheading("Options")
+                                        optionGroups.forEach { (section, hits) ->
+                                            MdmGroupedColumn(count = hits.size + 1) { index, shape ->
+                                                if (index == 0) {
+                                                    SearchGroupHeader(section = section, shape = shape, onClick = { openSection(section) })
+                                                } else {
+                                                    val hit = hits[index - 1]
+                                                    SearchOptionCard(hit = hit, shape = shape, onClick = { openOption(hit) })
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
+                        Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                     }
-                    Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                 }
             }
         } else {
@@ -653,125 +1008,117 @@ fun MdmSettingsScreen(
                         alpha = 1f - progress * 0.35f
                     },
             ) { inner ->
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .padding(inner)
-                            .verticalScroll(scroll)
-                            .padding(horizontal = 16.dp)
-                ) {
-                    Column(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .widthIn(max = 560.dp)
-                                .align(Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Spacer(Modifier.height(4.dp))
-                        when (pageSection) {
-                            MdmSettingsSection.General -> GeneralPage(settings, onSettingChange)
-                            MdmSettingsSection.Downloads ->
-                                DownloadsPage(
-                                    categories = categories,
-                                    settings = settings,
-                                    onSettingChange = onSettingChange,
-                                    onCategorySave = onCategorySave,
-                                    onPickFolder = onPickFolder,
-                                    onEditCategory = { editCategory = it },
-                                )
-                            MdmSettingsSection.Connection ->
-                                ConnectionPage(
-                                    settings = settings,
-                                    onSettingChange = onSettingChange,
-                                    onOpenSection = { next ->
-                                        sectionPath = if (path.isEmpty()) next.name else "$path/${next.name}"
-                                    },
-                                    onOpenScheduler = { onTab(MdmTab.Queues) },
-                                )
-                            MdmSettingsSection.Torrents -> SpecGroupsPage(torrentGroups, settings, onSettingChange)
-                            MdmSettingsSection.Videos -> SpecGroupsPage(listOf(SpecGroup(null, videosSpecs)), settings, onSettingChange)
-                            MdmSettingsSection.Archives -> ArchivesPage(settings, onSettingChange)
-                            MdmSettingsSection.Grabber -> SpecGroupsPage(listOf(SpecGroup(null, grabberSpecs)), settings, onSettingChange)
-                            MdmSettingsSection.Browser ->
-                                MdmGroupedColumn(count = 3) { index, shape ->
-                                    when (index) {
-                                        0 ->
-                                            SwitchRow(
-                                                label = tr("Block ads and trackers"),
-                                                checked = browserAdBlock,
-                                                onCheckedChange = onBrowserAdBlockChange,
-                                                shape = shape,
-                                            )
-                                        1 ->
-                                            InfoRow(
-                                                label = tr("Search engine"),
-                                                value = "Google",
-                                                shape = shape,
-                                            )
-                                        else ->
-                                            MdmCompactCard(onClick = onOpenBrowserSettings, shape = shape) {
-                                                Icon(painterResource(R.drawable.glyph_globe), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                                Text(tr("Browser settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                                Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+                    SettingsBackdrop(modifier = Modifier.fillMaxSize(), seed = pageSection.ordinal + 1)
+                    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { containerCoords[path] = it }) {
+                        Column(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .verticalScroll(scroll)
+                                    .padding(horizontal = 16.dp)
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .widthIn(max = 560.dp)
+                                        .align(Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Spacer(Modifier.height(4.dp))
+                                when (pageSection) {
+                                    MdmSettingsSection.General -> GeneralPage(settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Downloads ->
+                                        DownloadsPage(
+                                            categories = categories,
+                                            settings = settings,
+                                            onSettingChange = onSettingChange,
+                                            onCategorySave = onCategorySave,
+                                            onPickFolder = onPickFolder,
+                                            onEditCategory = { editCategory = it },
+                                            scope = pageScope,
+                                        )
+                                    MdmSettingsSection.Connection ->
+                                        ConnectionPage(
+                                            settings = settings,
+                                            onSettingChange = onSettingChange,
+                                            onOpenSection = { next ->
+                                                sectionPath = if (path.isEmpty()) next.name else "$path/${next.name}"
+                                            },
+                                            onOpenScheduler = { onTab(MdmTab.Queues) },
+                                            scope = pageScope,
+                                        )
+                                    MdmSettingsSection.Torrents -> SpecGroupsPage(MdmSettingsSection.Torrents, torrentGroups, settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Videos -> SpecGroupsPage(MdmSettingsSection.Videos, videosGroups, settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Archives -> ArchivesPage(settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Grabber -> SpecGroupsPage(MdmSettingsSection.Grabber, grabberGroups, settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Browser ->
+                                        BrowserPage(
+                                            browserAdBlock = browserAdBlock,
+                                            onBrowserAdBlockChange = onBrowserAdBlockChange,
+                                            onOpenBrowserSettings = onOpenBrowserSettings,
+                                            scope = pageScope,
+                                        )
+                                    MdmSettingsSection.Notifications -> NotificationSettingsPage(notificationsOn, pageScope)
+                                    MdmSettingsSection.Appearance -> AppearancePage(themeMode, onThemeModeChange, amoled, onAmoledChange, pageScope)
+                                    MdmSettingsSection.Language -> LanguagePage(languages, onSetLanguage)
+                                    MdmSettingsSection.Transfer -> {
+                                        SettingsHero(MdmSettingsSection.Transfer)
+                                        MdmGroupedColumn(count = 4) { index, shape ->
+                                            when (index) {
+                                                0 -> SettingCard(onClick = { exportSettings.launch("mdm-settings.json") }, shape = shape, rowKey = "export_settings", scope = pageScope) {
+                                                    SettingBadge(icon = R.drawable.glyph_share, size = 36.dp)
+                                                    Text(tr("Export settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                                }
+                                                1 -> SettingCard(onClick = {
+                                                    val text = settings?.toString(2).orEmpty()
+                                                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("settings", text))
+                                                }, shape = shape, rowKey = "copy_settings", scope = pageScope) {
+                                                    SettingBadge(icon = R.drawable.glyph_copy, size = 36.dp)
+                                                    Text(tr("Copy settings as text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                                }
+                                                2 -> SettingCard(onClick = { importSettings.launch(arrayOf("application/json", "text/plain", "*/*")) }, shape = shape, rowKey = "import_settings", scope = pageScope) {
+                                                    SettingBadge(icon = R.drawable.glyph_folder, size = 36.dp)
+                                                    Text(tr("Import settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                                }
+                                                else -> SettingCard(onClick = {
+                                                    val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                                                    if (!text.isNullOrBlank()) pendingImport = text
+                                                }, shape = shape, rowKey = "paste_settings", scope = pageScope) {
+                                                    SettingBadge(icon = R.drawable.glyph_paste, size = 36.dp)
+                                                    Text(tr("Paste settings from text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                                }
                                             }
-                                    }
-                                }
-                            MdmSettingsSection.Notifications -> NotificationSettingsPage(notificationsOn)
-                            MdmSettingsSection.Appearance -> AppearancePage(themeMode, onThemeModeChange, amoled, onAmoledChange)
-                            MdmSettingsSection.Language -> LanguagePage(languages, onSetLanguage)
-                            MdmSettingsSection.Transfer ->
-                                MdmGroupedColumn(count = 4) { index, shape ->
-                                    when (index) {
-                                        0 -> MdmCompactCard(onClick = { exportSettings.launch("mdm-settings.json") }, shape = shape) {
-                                            Icon(painterResource(R.drawable.glyph_share), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                            Text(tr("Export settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                        }
-                                        1 -> MdmCompactCard(onClick = {
-                                            val text = settings?.toString(2).orEmpty()
-                                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("settings", text))
-                                        }, shape = shape) {
-                                            Icon(painterResource(R.drawable.glyph_copy), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                            Text(tr("Copy settings as text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                        }
-                                        2 -> MdmCompactCard(onClick = { importSettings.launch(arrayOf("application/json", "text/plain", "*/*")) }, shape = shape) {
-                                            Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                            Text(tr("Import settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                        }
-                                        else -> MdmCompactCard(onClick = {
-                                            val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                                            if (!text.isNullOrBlank()) pendingImport = text
-                                        }, shape = shape) {
-                                            Icon(painterResource(R.drawable.glyph_paste), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                                            Text(tr("Paste settings from text"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                         }
                                     }
+                                    MdmSettingsSection.About ->
+                                        AboutPage(
+                                            versionName = resolvedVersionName,
+                                            onHelp = { helpOpen = true },
+                                            onOpenUrl = { url ->
+                                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                            },
+                                        )
+                                    MdmSettingsSection.Proxy -> SpecGroupsPage(MdmSettingsSection.Proxy, proxyGroups, settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Logins ->
+                                        LoginsPage(
+                                            settings = settings,
+                                            onSettingChange = onSettingChange,
+                                            onOpenCerts = {
+                                                sectionPath =
+                                                    if (path.isEmpty()) MdmSettingsSection.Certs.name
+                                                    else "$path/${MdmSettingsSection.Certs.name}"
+                                            },
+                                            scope = pageScope,
+                                        )
+                                    MdmSettingsSection.Accounts ->
+                                        AccountsPage(settings, onSettingChange, onAddAccount = { showAddAccount = true }, scope = pageScope)
+                                    MdmSettingsSection.SiteRules -> SiteRulesPage(settings, onSettingChange, pageScope)
+                                    MdmSettingsSection.Certs -> AllowedCertsPage(settings, onSettingChange, pageScope)
                                 }
-                            MdmSettingsSection.About ->
-                                AboutPage(
-                                    versionName = resolvedVersionName,
-                                    onHelp = { helpOpen = true },
-                                    onOpenUrl = { url ->
-                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                                    },
-                                )
-                            MdmSettingsSection.Proxy -> SpecGroupsPage(listOf(SpecGroup(null, proxySpecs)), settings, onSettingChange)
-                            MdmSettingsSection.Logins ->
-                                LoginsPage(
-                                    settings = settings,
-                                    onSettingChange = onSettingChange,
-                                    onOpenCerts = {
-                                        sectionPath =
-                                            if (path.isEmpty()) MdmSettingsSection.Certs.name
-                                            else "$path/${MdmSettingsSection.Certs.name}"
-                                    },
-                                )
-                            MdmSettingsSection.Accounts ->
-                                AccountsPage(settings, onSettingChange, onAddAccount = { showAddAccount = true })
-                            MdmSettingsSection.SiteRules -> SiteRulesPage(settings, onSettingChange)
-                            MdmSettingsSection.Certs -> AllowedCertsPage(settings, onSettingChange)
+                            }
+                            Spacer(Modifier.height(24.dp))
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
                 }
             }
         }
@@ -843,8 +1190,8 @@ fun MdmSettingsScreen(
                         "How do I download at night?" to "Add downloads with Download later, then in Queues open the queue and set its start time.",
                     ).forEach { (q, a) ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(q, style = MaterialTheme.typography.titleSmall)
-                            Text(a, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(tr(q), style = MaterialTheme.typography.titleSmall)
+                            Text(tr(a), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                     }
                 }
@@ -856,25 +1203,28 @@ fun MdmSettingsScreen(
 
 @Composable
 private fun SpecGroupsPage(
+    section: MdmSettingsSection,
     groups: List<SpecGroup>,
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
+    scope: SettingsPageScope,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(section)
         groups.forEach { group ->
             if (group.heading != null) SettingsSubheading(group.heading)
             MdmGroupedColumn(count = group.specs.size) { index, shape ->
-                SettingRow(group.specs[index], settings, onSettingChange, shape)
+                SettingRow(group.specs[index], settings, onSettingChange, shape, scope)
             }
         }
     }
 }
 
 @Composable
-private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
+private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     val showStart = settings?.optBoolean("show_start_dialog", false) == true
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.General)
         MdmGroupedColumn(count = generalSpecs.size) { index, shape ->
             val spec = generalSpecs[index]
             if (spec is SettingSpec.Toggle && spec.key == "only_add_to_queue") {
@@ -888,10 +1238,11 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                     settings = settings,
                     onSettingChange = onSettingChange,
                     shape = shape,
+                    scope = scope,
                     enabled = !showStart,
                 )
             } else {
-                SettingRow(spec, settings, onSettingChange, shape)
+                SettingRow(spec, settings, onSettingChange, shape, scope)
             }
         }
         SettingsSubheading("Write dates and times")
@@ -908,10 +1259,12 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                         checked = !custom,
                         onCheckedChange = { onSettingChange("regional.custom", (!it).toString()) },
                         shape = shape,
+                        rowKey = "regional.custom",
+                        scope = scope,
                     )
                 1 ->
                     ChoiceRow(
-                        label = tr("Date order:"),
+                        label = tr("Date order"),
                         value = tr(
                             when (order) {
                                 "dmy" -> "Day, month, year"
@@ -928,31 +1281,38 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                                 "ymd" to "Year, month, day",
                             ),
                         onPick = { onSettingChange("regional.order", it) },
+                        rowKey = "regional.order",
+                        scope = scope,
                     )
                 2 ->
                     ChoiceRow(
-                        label = tr("Clock:"),
+                        label = tr("Clock"),
                         value = tr(if (clock24) "24-hour (21:41)" else "12-hour (9:41 PM)"),
                         enabled = custom,
                         shape = shape,
                         options = listOf("true" to "24-hour (21:41)", "false" to "12-hour (9:41 PM)"),
                         onPick = { onSettingChange("regional.clock24", it) },
+                        rowKey = "regional.clock24",
+                        scope = scope,
                     )
                 3 ->
                     ChoiceRow(
-                        label = tr("First day of the week:"),
+                        label = tr("First day of the week"),
                         value = tr(weekDayName(weekStart)),
                         enabled = custom,
                         shape = shape,
                         options = listOf("0" to "Sunday", "1" to "Monday", "6" to "Saturday"),
                         onPick = { onSettingChange("regional.week_start", it) },
+                        rowKey = "regional.week_start",
+                        scope = scope,
                     )
                 else ->
-                    SwitchRow(
-                        label = tr("Show download speeds in bits per second (Mbit/s)"),
-                        checked = settings?.optBoolean("speed_bits", false) == true,
-                        onCheckedChange = { onSettingChange("speed_bits", it.toString()) },
+                    ToggleSetting(
+                        spec = speedBitsSpec,
+                        settings = settings,
+                        onSettingChange = onSettingChange,
                         shape = shape,
+                        scope = scope,
                     )
             }
         }
@@ -978,7 +1338,7 @@ private fun GeneralPage(settings: JSONObject?, onSettingChange: (String, String)
                     }
                 "$date $time"
             }
-        InfoRow(label = tr("Example:"), value = sample, shape = MaterialTheme.shapes.extraLarge)
+        InfoRow(label = tr("Example"), value = sample, shape = MaterialTheme.shapes.extraLarge)
     }
 }
 
@@ -997,23 +1357,41 @@ private fun ChoiceRow(
     shape: Shape,
     options: List<Pair<String, String>>,
     onPick: (String) -> Unit,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
-    MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+    SettingCard(
+        onClick = if (enabled) ({ open = true }) else null,
+        shape = shape,
+        rowKey = rowKey,
+        scope = scope,
+    ) {
+        if (value.length > 16) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                )
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            SettingValueChip(value)
+        }
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
     if (open) {
@@ -1039,6 +1417,7 @@ private fun DownloadsPage(
     onCategorySave: (String) -> Unit,
     onPickFolder: ((String, (String?) -> Unit) -> Unit)?,
     onEditCategory: (JSONObject) -> Unit,
+    scope: SettingsPageScope,
 ) {
     val colors = MaterialTheme.colorScheme
     fun saveCategoryFolder(c: JSONObject, folder: String) {
@@ -1051,11 +1430,12 @@ private fun DownloadsPage(
         onCategorySave(patch.toString())
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Downloads)
         SettingsSubheading("Save to")
         MdmGroupedColumn(count = categories.length()) { index, shape ->
             val c = categories.optJSONObject(index) ?: JSONObject()
             val folder = c.optString("folder")
-            MdmCompactCard(
+            SettingCard(
                 onClick = {
                     if (onPickFolder != null) {
                         onPickFolder(folder) { picked ->
@@ -1065,16 +1445,7 @@ private fun DownloadsPage(
                 },
                 shape = shape,
             ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = MaterialShapes.Cookie12Sided.toShape(),
-                    color = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.glyph_folder), contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
+                SettingBadge(icon = R.drawable.glyph_folder, size = 36.dp)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(c.optString("name").ifBlank { c.optString("key") }, style = MaterialTheme.typography.bodyLarge)
                     Text(
@@ -1093,17 +1464,17 @@ private fun DownloadsPage(
             checked = settings?.optBoolean("one_folder", false) == true,
             onCheckedChange = { onSettingChange("one_folder", it.toString()) },
             shape = MaterialTheme.shapes.extraLarge,
+            rowKey = "one_folder",
+            scope = scope,
         )
         SettingsSubheading("Categories")
         MdmGroupedColumn(count = categories.length() + 1) { index, shape ->
             if (index == categories.length()) {
-                MdmCompactCard(onClick = { onEditCategory(JSONObject()) }, shape = shape) {
-                    Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                    Text(tr("Add category"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                }
+                AddRow(label = tr("Add category"), shape = shape, onClick = { onEditCategory(JSONObject()) })
             } else {
                 val c = categories.optJSONObject(index) ?: JSONObject()
-                MdmCompactCard(onClick = { onEditCategory(c) }, shape = shape) {
+                SettingCard(onClick = { onEditCategory(c) }, shape = shape) {
+                    SettingBadge(icon = R.drawable.glyph_settings_downloads, size = 36.dp)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(c.optString("name"), style = MaterialTheme.typography.bodyLarge)
                         val types = c.optString("types")
@@ -1124,11 +1495,13 @@ private fun ConnectionPage(
     onSettingChange: (String, String) -> Unit,
     onOpenSection: (MdmSettingsSection) -> Unit,
     onOpenScheduler: () -> Unit = {},
+    scope: SettingsPageScope,
 ) {
     val logins = settings?.optJSONArray("site_logins")?.length() ?: 0
     val rules = settings?.optJSONArray("site_rules")?.length() ?: 0
     val accounts = settings?.optJSONArray("debrid_accounts")?.length() ?: 0
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Connection)
         connectionGroups.forEach { group ->
             if (group.heading != null) SettingsSubheading(group.heading)
             MdmGroupedColumn(count = group.specs.size) { index, shape ->
@@ -1139,30 +1512,40 @@ private fun ConnectionPage(
                         settings = settings,
                         onSettingChange = onSettingChange,
                         shape = shape,
+                        scope = scope,
                     )
                 } else {
-                    SettingRow(spec, settings, onSettingChange, shape)
+                    SettingRow(spec, settings, onSettingChange, shape, scope)
                 }
             }
             if (group.heading == "Speed limiter") {
                 ExceptionsEditor(settings, onSettingChange)
             }
             if (group.heading == "Network") {
-                SubPageRow(tr("Proxy / Socks"), tr(proxyModeName(settings?.optInt("proxy_mode", 0) ?: 0)), R.drawable.glyph_settings_proxy, shape = MaterialTheme.shapes.extraLarge) {
-                    onOpenSection(MdmSettingsSection.Proxy)
-                }
-                SubPageRow(tr("Site logins"), tr("{n} sites").replace("{n}", logins.toString()), R.drawable.glyph_settings_logins, shape = MaterialTheme.shapes.extraLarge) {
-                    onOpenSection(MdmSettingsSection.Logins)
-                }
-                SubPageRow(tr("Site rules..."), tr("{n} rules").replace("{n}", rules.toString()), R.drawable.glyph_settings_site_rules, shape = MaterialTheme.shapes.extraLarge) {
-                    onOpenSection(MdmSettingsSection.SiteRules)
-                }
-                SubPageRow(tr("Accounts"), tr("{n} accounts").replace("{n}", accounts.toString()), R.drawable.glyph_settings_accounts, shape = MaterialTheme.shapes.extraLarge) {
-                    onOpenSection(MdmSettingsSection.Accounts)
+                MdmGroupedColumn(count = 4) { index, shape ->
+                    when (index) {
+                        0 ->
+                            SubPageRow(tr("Proxy / Socks"), tr(proxyModeName(settings?.optInt("proxy_mode", 0) ?: 0)), R.drawable.glyph_settings_proxy, shape) {
+                                onOpenSection(MdmSettingsSection.Proxy)
+                            }
+                        1 ->
+                            SubPageRow(tr("Site logins"), tr("{n} sites").replace("{n}", logins.toString()), R.drawable.glyph_settings_logins, shape) {
+                                onOpenSection(MdmSettingsSection.Logins)
+                            }
+                        2 ->
+                            SubPageRow(tr("Site rules"), tr("{n} rules").replace("{n}", rules.toString()), R.drawable.glyph_settings_site_rules, shape) {
+                                onOpenSection(MdmSettingsSection.SiteRules)
+                            }
+                        else ->
+                            SubPageRow(tr("Accounts"), tr("{n} accounts").replace("{n}", accounts.toString()), R.drawable.glyph_settings_accounts, shape) {
+                                onOpenSection(MdmSettingsSection.Accounts)
+                            }
+                    }
                 }
             }
         }
-        SubPageRow(tr("Scheduler"), "", R.drawable.glyph_clock, shape = MaterialTheme.shapes.extraLarge) {
+        SettingsSubheading("Scheduler")
+        SubPageRow(tr("Scheduler"), "", R.drawable.glyph_clock, MaterialTheme.shapes.extraLarge) {
             onOpenScheduler()
         }
     }
@@ -1183,20 +1566,13 @@ private fun SubPageRow(
     summary: String,
     @DrawableRes icon: Int,
     shape: Shape,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard(onClick = onClick, shape = shape) {
-        Surface(
-            modifier = Modifier.size(36.dp),
-            shape = MaterialShapes.Cookie12Sided.toShape(),
-            color = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-        }
+    SettingCard(onClick = onClick, shape = shape, rowKey = rowKey, scope = scope) {
+        SettingBadge(icon = icon, size = 36.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (summary.isNotBlank()) {
@@ -1208,12 +1584,13 @@ private fun SubPageRow(
 }
 
 @Composable
-private fun ArchivesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+private fun ArchivesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Archives)
         MdmGroupedColumn(count = archivesSpecs.size) { index, shape ->
-            SettingRow(archivesSpecs[index], settings, onSettingChange, shape)
+            SettingRow(archivesSpecs[index], settings, onSettingChange, shape, scope)
         }
-        SettingsSubheading("Archive passwords...")
+        SettingsSubheading("Archive passwords")
         ArchivePasswordsEditor(settings, onSettingChange)
     }
 }
@@ -1230,7 +1607,7 @@ private fun ArchivePasswordsEditor(settings: JSONObject?, onSettingChange: (Stri
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (passwords.isNotEmpty()) {
             MdmGroupedColumn(count = passwords.size) { index, shape ->
-                MdmCompactCard(
+                SettingCard(
                     onClick = {
                         editIndex = index
                         value = passwords[index]
@@ -1238,39 +1615,38 @@ private fun ArchivePasswordsEditor(settings: JSONObject?, onSettingChange: (Stri
                     },
                     shape = shape,
                 ) {
-                    Icon(painterResource(R.drawable.glyph_settings_certs), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    SettingBadge(icon = R.drawable.glyph_settings_archives, size = 36.dp)
                     Text("••••••••", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         }
-        MdmCompactCard(
+        AddRow(
+            label = tr("Add a password"),
+            shape = MaterialTheme.shapes.extraLarge,
             onClick = {
                 editIndex = -1
                 value = ""
                 addOpen = true
             },
-            shape = MaterialTheme.shapes.extraLarge,
-        ) {
-            Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-            Text(tr("Add a password"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        }
+        )
     }
     if (addOpen) {
         MdmDialog(
             onDismissRequest = { addOpen = false },
-            title = { Text(if (editIndex >= 0) tr("Archive password") else tr("Add a password")) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_archives, text = if (editIndex >= 0) tr("Archive password") else tr("Add a password")) },
             text = {
                 MdmTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = tr(if (editIndex >= 0) "Archive password" else "Add a password"),
+                    label = tr("Password"),
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = tr("Save"),
                     enabled = value.isNotBlank(),
                     onClick = {
                         val next = passwords.toMutableList()
@@ -1278,7 +1654,7 @@ private fun ArchivePasswordsEditor(settings: JSONObject?, onSettingChange: (Stri
                         save(next)
                         addOpen = false
                     },
-                ) { Text(tr("Save")) }
+                )
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1303,14 +1679,18 @@ private fun AppearancePage(
     onModeChange: (MdmThemeMode) -> Unit,
     amoled: Boolean,
     onAmoledChange: (Boolean) -> Unit,
+    scope: SettingsPageScope,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ThemeSelectorRow(mode = mode, onModeChange = onModeChange, shape = MaterialTheme.shapes.extraLarge)
+        SettingsHero(MdmSettingsSection.Appearance)
+        ThemeSelectorRow(mode = mode, onModeChange = onModeChange, shape = MaterialTheme.shapes.extraLarge, scope = scope)
         SwitchRow(
             label = tr("Pure black (AMOLED)"),
             checked = amoled,
             onCheckedChange = onAmoledChange,
             shape = MaterialTheme.shapes.extraLarge,
+            rowKey = "amoled",
+            scope = scope,
         )
     }
 }
@@ -1326,32 +1706,40 @@ private fun AboutPage(
     val context = LocalContext.current
     val tellFriend = tr("Tell a friend")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
+        SettingCard(
             shape = MaterialTheme.shapes.extraLarge,
-            color = colors.surfaceContainer,
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(64.dp),
+                SettingBadge(
+                    icon = R.drawable.glyph_download_filled,
+                    size = 72.dp,
                     shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.glyph_download_filled), contentDescription = null, modifier = Modifier.size(32.dp))
-                    }
-                }
-                Text(tr("Mister Download Manager"), style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface)
-                Text(
-                    tr("Version {version}").replace("{version}", versionName),
-                    style = MaterialTheme.typography.bodyMedium.mdmTnum(),
-                    color = colors.onSurfaceVariant,
+                    container = colors.primaryContainer,
+                    content = colors.onPrimaryContainer,
+                    iconSize = 36.dp,
                 )
+                Text(
+                    tr("Mister Download Manager"),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurfaceVariant,
+                ) {
+                    Text(
+                        tr("Version {version}").replace("{version}", versionName),
+                        style = MaterialTheme.typography.labelLargeEmphasized.mdmTnum(),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
                 Text(
                     tr("The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit."),
                     style = MaterialTheme.typography.bodySmall,
@@ -1386,8 +1774,8 @@ private fun AboutPage(
 @Composable
 private fun AboutRow(label: String, @DrawableRes icon: Int, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard(onClick = onClick, shape = shape) {
-        Icon(painterResource(icon), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+    SettingCard(onClick = onClick, shape = shape) {
+        SettingBadge(icon = icon, size = 36.dp)
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
@@ -1399,22 +1787,24 @@ private fun SettingRow(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
 ) {
     val enabled = spec.enabledBy?.let { settings?.optBoolean(it, false) ?: false } ?: true
     when (spec) {
-        is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape, enabled)
-        is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape, enabled)
+        is SettingSpec.Toggle -> ToggleSetting(spec, settings, onSettingChange, shape, scope, enabled)
+        is SettingSpec.Number -> NumberSetting(spec, settings, onSettingChange, shape, scope, enabled)
         is SettingSpec.Text ->
             TextSetting(
                 spec,
                 settings,
                 onSettingChange,
                 shape,
+                scope,
                 error = dnsFieldError(spec.key, settings),
                 enabled = enabled,
             )
-        is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape, enabled)
-        is SettingSpec.TextChoice -> TextChoiceSetting(spec, settings, onSettingChange, shape, enabled)
+        is SettingSpec.Choice -> ChoiceSetting(spec, settings, onSettingChange, shape, scope, enabled)
+        is SettingSpec.TextChoice -> TextChoiceSetting(spec, settings, onSettingChange, shape, scope, enabled)
     }
 }
 
@@ -1424,6 +1814,7 @@ private fun ToggleSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
     enabled: Boolean = true,
 ) {
     val checked = settings?.optBoolean(spec.key, false) ?: false
@@ -1434,16 +1825,19 @@ private fun ToggleSetting(
         shape = shape,
         supporting = spec.supporting?.let { tr(it) },
         enabled = enabled,
+        rowKey = spec.key,
+        scope = scope,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsSubheading(title: String) {
     Text(
         tr(title),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMediumEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp),
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp).semantics { heading() },
     )
 }
 
@@ -1454,6 +1848,7 @@ private fun NumberSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
     enabled: Boolean = true,
 ) {
     val current = settings?.opt(spec.key)?.toString() ?: ""
@@ -1466,18 +1861,14 @@ private fun NumberSetting(
             unit != null -> "$current $unit"
             else -> current
         }
-    MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
+    SettingCard(onClick = if (enabled) ({ open = true }) else null, shape = shape, rowKey = spec.key, scope = scope) {
         Text(
             tr(spec.label),
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            shown,
-            style = MaterialTheme.typography.bodyMedium.mdmTnum(),
-            color = colors.onSurfaceVariant,
-        )
+        SettingValueChip(shown)
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
     if (open) {
@@ -1490,12 +1881,12 @@ private fun NumberSetting(
         }
         MdmDialog(
             onDismissRequest = { open = false },
-            title = { Text(tr(spec.label)) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_sliders, text = tr(spec.label)) },
             text = {
                 MdmTextField(
                     value = text,
                     onValueChange = { text = it.filter(Char::isDigit) },
-                    label = tr(spec.label),
+                    label = tr("Value"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { guardar() }),
                     trailingIcon =
@@ -1507,12 +1898,11 @@ private fun NumberSetting(
                 )
             },
             confirmButton = {
-                Button(
+                DialogConfirmButton(
+                    label = tr("Save"),
                     enabled = text.toIntOrNull() != null,
                     onClick = { guardar() },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Save")) }
+                )
             },
             dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
@@ -1526,6 +1916,7 @@ private fun TextSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
     error: String? = null,
     enabled: Boolean = true,
 ) {
@@ -1538,7 +1929,7 @@ private fun TextSetting(
             current.isEmpty() -> "—"
             else -> current
         }
-    MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
+    SettingCard(onClick = if (enabled) ({ open = true }) else null, shape = shape, rowKey = spec.key, scope = scope) {
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -1564,7 +1955,7 @@ private fun TextSetting(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = 160.dp),
+            modifier = Modifier.widthIn(max = 140.dp),
         )
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
@@ -1576,12 +1967,12 @@ private fun TextSetting(
         }
         MdmDialog(
             onDismissRequest = { open = false },
-            title = { Text(tr(spec.label)) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_sliders, text = tr(spec.label)) },
             text = {
                 MdmTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = tr(spec.label),
+                    label = if (spec.secret) tr("Password") else tr("Value"),
                     visualTransformation =
                         if (spec.secret) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -1589,11 +1980,7 @@ private fun TextSetting(
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = { guardar() },
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-                ) { Text(tr("Save")) }
+                DialogConfirmButton(label = tr("Save"), onClick = { guardar() })
             },
             dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel")) } },
         )
@@ -1602,7 +1989,12 @@ private fun TextSetting(
 
 
 @Composable
-private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, onOpenCerts: () -> Unit = {}) {
+private fun LoginsPage(
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    onOpenCerts: () -> Unit = {},
+    scope: SettingsPageScope,
+) {
     val colors = MaterialTheme.colorScheme
     val logins = settings?.optJSONArray("site_logins") ?: JSONArray()
     var showDialog by remember { mutableStateOf(false) }
@@ -1620,39 +2012,32 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
     }
     fun save(arr: JSONArray) = onSettingChange("site_logins", arr.toString())
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            tr("User names and passwords for servers/sites"),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        SettingsHero(MdmSettingsSection.Logins)
         MdmGroupedColumn(count = logins.length() + 1) { index, shape ->
-        if (index == logins.length()) {
-            MdmCompactCard(onClick = { openEntry(-1) }, shape = shape) {
-                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add login"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            }
-        } else {
-            val entry = logins.optJSONArray(index)
-            val host = entry?.optString(0).orEmpty()
-            val who = entry?.optString(1).orEmpty()
-            MdmCompactCard(onClick = { openEntry(index) }, shape = shape) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
-                    if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            if (index == logins.length()) {
+                AddRow(label = tr("Add login"), shape = shape, onClick = { openEntry(-1) })
+            } else {
+                val entry = logins.optJSONArray(index)
+                val host = entry?.optString(0).orEmpty()
+                val who = entry?.optString(1).orEmpty()
+                SettingCard(onClick = { openEntry(index) }, shape = shape) {
+                    SettingBadge(icon = R.drawable.glyph_settings_logins, size = 36.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                        if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(
+                        onClick = {
+                            val next = JSONArray()
+                            for (j in 0 until logins.length()) if (j != index) next.put(logins.get(j))
+                            save(next)
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete login"), tint = colors.error, modifier = Modifier.size(18.dp))
+                    }
                 }
-                IconButton(
-                    onClick = {
-                        val next = JSONArray()
-                        for (j in 0 until logins.length()) if (j != index) next.put(logins.get(j))
-                        save(next)
-                    },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete login"), tint = colors.error, modifier = Modifier.size(18.dp))
-                }
             }
-        }
         }
         val certCount = settings?.optJSONArray("allowed_certs")?.length() ?: 0
         SubPageRow(
@@ -1669,7 +2054,7 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
         val editing = editIndex in 0 until logins.length()
         MdmDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text(if (editing) tr("Edit login") else tr("New login")) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_logins, text = if (editing) tr("Edit login") else tr("New login")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
@@ -1681,13 +2066,15 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
                             value = value,
                             onValueChange = change,
                             label = tr(label),
+                            visualTransformation = if (label == "Password") PasswordVisualTransformation() else VisualTransformation.None,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = if (editing) tr("Save") else tr("Add"),
                     enabled = site.isNotBlank(),
                     onClick = {
                         val next = JSONArray()
@@ -1702,7 +2089,7 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
                         save(next)
                         showDialog = false
                     },
-                ) { Text(if (editing) tr("Save") else tr("Add")) }
+                )
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text(tr("Cancel")) } },
         )
@@ -1710,55 +2097,63 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
 }
 
 @Composable
-private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, onAddAccount: () -> Unit = {}) {
+private fun AccountsPage(
+    settings: JSONObject?,
+    onSettingChange: (String, String) -> Unit,
+    onAddAccount: () -> Unit = {},
+    scope: SettingsPageScope,
+) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val arr = settings?.optJSONArray("debrid_accounts") ?: JSONArray()
     fun save(next: JSONArray) = onSettingChange("debrid_accounts", next.toString())
-    MdmGroupedColumn(count = arr.length() + 2) { index, shape ->
-        if (index == arr.length()) {
-            MdmCompactCard(onClick = onAddAccount, shape = shape) {
-                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add an account"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            }
-        } else if (index == arr.length() + 1) {
-            InfoRow(
-                label = tr("Debrid service accounts"),
-                supporting = tr("Download file-host links through these accounts"),
-                value = arr.length().toString(),
-                shape = shape,
-            )
-        } else {
-            val o = arr.optJSONObject(index) ?: JSONObject()
-            val service = o.optString("service").ifEmpty { "Service" }
-            val user = o.optString("user")
-            val state = o.optString("state")
-            val enabled = o.optBoolean("enabled", true)
-            MdmCompactCard(shape = shape) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(service, style = MaterialTheme.typography.bodyLarge)
-                    val sub = listOf(user, state).filter { it.isNotBlank() }.joinToString(" · ")
-                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-                MdmSwitch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        val next = JSONArray()
-                        for (j in 0 until arr.length()) {
-                            val item = arr.optJSONObject(j) ?: continue
-                            if (j == index) next.put(JSONObject(item.toString()).put("enabled", on)) else next.put(item)
-                        }
-                        save(next)
-                    },
-                )
-                IconButton(
-                    onClick = {
-                        val next = JSONArray()
-                        for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
-                        save(next)
-                    },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove account"), tint = colors.error, modifier = Modifier.size(18.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Accounts)
+        InfoRow(
+            label = tr("Debrid service accounts"),
+            supporting = tr("Download file-host links through these accounts"),
+            value = arr.length().toString(),
+            shape = MaterialTheme.shapes.extraLarge,
+        )
+        MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
+            if (index == arr.length()) {
+                AddRow(label = tr("Add an account"), shape = shape, onClick = onAddAccount)
+            } else {
+                val o = arr.optJSONObject(index) ?: JSONObject()
+                val service = o.optString("service").ifEmpty { tr("Service") }
+                val user = o.optString("user")
+                val state = o.optString("state")
+                val enabled = o.optBoolean("enabled", true)
+                SettingCard(shape = shape) {
+                    SettingBadge(icon = R.drawable.glyph_settings_accounts, size = 36.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(service, style = MaterialTheme.typography.bodyLarge)
+                        val sub = listOf(user, tr(state)).filter { it.isNotBlank() }.joinToString(" · ")
+                        if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    MdmSwitch(
+                        checked = enabled,
+                        onCheckedChange = { on ->
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            val next = JSONArray()
+                            for (j in 0 until arr.length()) {
+                                val item = arr.optJSONObject(j) ?: continue
+                                if (j == index) next.put(JSONObject(item.toString()).put("enabled", on)) else next.put(item)
+                            }
+                            save(next)
+                        },
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            val next = JSONArray()
+                            for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
+                            save(next)
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove account"), tint = colors.error, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -1766,39 +2161,40 @@ private fun AccountsPage(settings: JSONObject?, onSettingChange: (String, String
 }
 
 @Composable
-private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+private fun SiteRulesPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     val colors = MaterialTheme.colorScheme
     val arr = settings?.optJSONArray("site_rules") ?: JSONArray()
     var editing by remember { mutableStateOf<JSONObject?>(null) }
-    MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
-        if (index == arr.length()) {
-            MdmCompactCard(onClick = { editing = JSONObject() }, shape = shape) {
-                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add a rule"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            }
-        } else {
-            val o = arr.optJSONObject(index) ?: JSONObject()
-            MdmCompactCard(
-                onClick = { editing = JSONObject(o.toString()).put("_index", index) },
-                shape = shape,
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(o.optString("site").ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
-                    val parts = ArrayList<String>()
-                    if (o.optString("user_agent").isNotBlank()) parts.add("User-Agent")
-                    if (o.optBoolean("browser_like")) parts.add("Browser-like")
-                    if (o.optJSONArray("headers")?.length() ?: 0 > 0) parts.add("headers")
-                    if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-                IconButton(
-                    onClick = {
-                        val next = JSONArray()
-                        for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
-                        onSettingChange("site_rules", next.toString())
-                    },
-                    modifier = Modifier.size(40.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.SiteRules)
+        MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
+            if (index == arr.length()) {
+                AddRow(label = tr("Add a rule"), shape = shape, onClick = { editing = JSONObject() })
+            } else {
+                val o = arr.optJSONObject(index) ?: JSONObject()
+                SettingCard(
+                    onClick = { editing = JSONObject(o.toString()).put("_index", index) },
+                    shape = shape,
                 ) {
-                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete rule"), tint = colors.error, modifier = Modifier.size(18.dp))
+                    SettingBadge(icon = R.drawable.glyph_settings_site_rules, size = 36.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(o.optString("site").ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                        val parts = ArrayList<String>()
+                        if (o.optString("user_agent").isNotBlank()) parts.add(tr("User-Agent"))
+                        if (o.optBoolean("browser_like")) parts.add(tr("Browser-like"))
+                        if (o.optJSONArray("headers")?.length() ?: 0 > 0) parts.add(tr("headers"))
+                        if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(
+                        onClick = {
+                            val next = JSONArray()
+                            for (j in 0 until arr.length()) if (j != index) next.put(arr.get(j))
+                            onSettingChange("site_rules", next.toString())
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Delete rule"), tint = colors.error, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -1843,27 +2239,33 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
     }
     MdmDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Site rule")) },
+        title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_site_rules, text = tr("Site rule")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Triple(site, "Site") { v: String -> site = v },
                     Triple(agent, "User-Agent") { v: String -> agent = v },
-                    Triple(headers, "Headers (one Name: value a line)") { v: String -> headers = v },
+                    Triple(headers, "Headers (Name: value, one per line)") { v: String -> headers = v },
                 ).forEach { (value, label, change) ->
                     MdmTextField(
                         value = value,
                         onValueChange = change,
                         label = tr(label),
-                        singleLine = label != "Headers (one Name: value a line)",
+                        singleLine = label != "Headers (Name: value, one per line)",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                SwitchRow("Connect as a browser does", browserLike, { browserLike = it }, RoundedCornerShape(14.dp))
+                SwitchRow(
+                    label = tr("Connect as a browser does"),
+                    checked = browserLike,
+                    onCheckedChange = { browserLike = it },
+                    shape = RoundedCornerShape(14.dp),
+                )
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = tr("Save"),
                 enabled = site.isNotBlank(),
                 onClick = {
                     val rule = JSONObject(initial.toString())
@@ -1880,32 +2282,36 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
                     rule.put("headers", arr)
                     onSave(rule)
                 },
-            ) { Text(tr("Save")) }
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
 @Composable
-private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit) {
+private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, String) -> Unit, scope: SettingsPageScope) {
     val colors = MaterialTheme.colorScheme
     val arr = settings?.optJSONArray("allowed_certs") ?: JSONArray()
     var removing by remember { mutableStateOf<Int?>(null) }
-    if (arr.length() == 0) {
-        InfoRow(label = tr("No certificates allowed"), shape = MaterialTheme.shapes.extraLarge)
-    } else {
-        MdmGroupedColumn(count = arr.length()) { index, shape ->
-            val o = arr.optJSONObject(index) ?: JSONObject()
-            val host = o.optString("host")
-            val port = o.optInt("port")
-            val problem = o.optString("problem")
-            MdmCompactCard(shape = shape) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text((if (port > 0) "$host:$port" else host).ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
-                    if (problem.isNotBlank()) Text(problem, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-                IconButton(onClick = { removing = index }, modifier = Modifier.size(40.dp)) {
-                    Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove certificate"), tint = colors.error, modifier = Modifier.size(18.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Certs)
+        if (arr.length() == 0) {
+            EmptyNoticeCard(icon = R.drawable.glyph_settings_certs, text = tr("No certificates allowed"))
+        } else {
+            MdmGroupedColumn(count = arr.length()) { index, shape ->
+                val o = arr.optJSONObject(index) ?: JSONObject()
+                val host = o.optString("host")
+                val port = o.optInt("port")
+                val problem = o.optString("problem")
+                SettingCard(shape = shape) {
+                    SettingBadge(icon = R.drawable.glyph_settings_certs, size = 36.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text((if (port > 0) "$host:$port" else host).ltrIsolated(), style = MaterialTheme.typography.bodyLarge)
+                        if (problem.isNotBlank()) Text(tr(problem), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { removing = index }, modifier = Modifier.size(40.dp)) {
+                        Icon(painterResource(R.drawable.glyph_trash), contentDescription = tr("Remove certificate"), tint = colors.error, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -1914,7 +2320,7 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
     if (at != null) {
         MdmDialog(
             onDismissRequest = { removing = null },
-            title = { Text(tr("Remove this certificate?")) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_certs, text = tr("Remove this certificate?")) },
             text = { Text(tr("The site will be asked about its certificate again.")) },
             confirmButton = {
                 TextButton(onClick = {
@@ -1931,54 +2337,46 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NotificationSettingsPage(notificationsOn: Boolean) {
+private fun NotificationSettingsPage(notificationsOn: Boolean, scope: SettingsPageScope) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    MdmGroupedColumn(count = 1) { _, shape ->
-        MdmCompactCard(
-            onClick = {
-                val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                runCatching { context.startActivity(i) }
-            },
-            shape = shape,
-        ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = MaterialShapes.Cookie12Sided.toShape(),
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Notifications)
+        MdmGroupedColumn(count = 1) { _, shape ->
+            SettingCard(
+                onClick = {
+                    val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    runCatching { context.startActivity(i) }
+                },
+                shape = shape,
+                rowKey = "notifications",
+                scope = scope,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.glyph_settings_notifications),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                SettingBadge(icon = R.drawable.glyph_settings_notifications, size = 36.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        tr("Android's notification settings"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                    )
+                    Text(
+                        if (notificationsOn) tr("On: how downloads go, and when they finish or fail")
+                        else tr("Off: you won't see how downloads go, and Android may stop them when you leave the app"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (notificationsOn) colors.onSurfaceVariant else colors.error,
                     )
                 }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    tr("Android's notification settings"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurface,
-                )
-                Text(
-                    if (notificationsOn) tr("On: how downloads go, and when they finish or fail")
-                    else tr("Off: you won't see how downloads go, and Android may stop them when you leave the app"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (notificationsOn) colors.onSurfaceVariant else colors.error,
+                Icon(
+                    painterResource(R.drawable.glyph_chevron),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
             }
-            Icon(
-                painterResource(R.drawable.glyph_chevron),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
 }
@@ -1989,9 +2387,11 @@ private fun InfoRow(
     value: String? = null,
     supporting: String? = null,
     shape: Shape,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard(shape = shape) {
+    SettingCard(shape = shape, rowKey = rowKey, scope = scope) {
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -2006,12 +2406,7 @@ private fun InfoRow(
             }
         }
         if (value != null) {
-            Text(
-                value.ltrIsolated(),
-                style = MaterialTheme.typography.bodyMedium.mdmTnum(),
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-            )
+            SettingValueChip(value)
         }
     }
 }
@@ -2022,59 +2417,129 @@ private fun ThemeSelectorRow(
     mode: MdmThemeMode,
     onModeChange: (MdmThemeMode) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
+    SettingCard(
         shape = shape,
-        color = colors.surfaceContainer,
+        rowKey = "theme",
+        scope = scope,
+        contentPadding = PaddingValues(14.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(tr("Theme"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            Text(tr("Theme"), style = MaterialTheme.typography.bodyLargeEmphasized, color = colors.onSurface)
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MdmThemeMode.entries.forEach { option ->
-                    val selected = option == mode
-                    val label =
-                        tr(
-                            when (option) {
-                                MdmThemeMode.System -> "Follow the phone"
-                                MdmThemeMode.Light -> "Light"
-                                MdmThemeMode.Dark -> "Dark"
-                            }
-                        )
-                    Surface(
+                    ThemeOptionCard(
+                        option = option,
+                        selected = option == mode,
+                        label =
+                            tr(
+                                when (option) {
+                                    MdmThemeMode.System -> "Follow the phone"
+                                    MdmThemeMode.Light -> "Light"
+                                    MdmThemeMode.Dark -> "Dark"
+                                }
+                            ),
                         onClick = { onModeChange(option) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-                        border =
-                            BorderStroke(
-                                if (selected) 2.dp else 1.dp,
-                                if (selected) colors.primary else colors.outlineVariant,
-                            ),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            ThemePreview(option)
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelMediumEmphasized,
-                                color = if (selected) colors.primary else colors.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemeOptionCard(
+    option: MdmThemeMode,
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.95f else 1f,
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = 650f),
+            label = "themePress",
+        )
+    val bg by
+        animateColorAsState(
+            targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            label = "themeBg",
+        )
+    val borderColor by
+        animateColorAsState(
+            targetValue = if (selected) colors.primary else colors.outlineVariant,
+            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            label = "themeBorder",
+        )
+    val borderWidth by
+        animateDpAsState(
+            targetValue = if (selected) 2.dp else 1.dp,
+            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            label = "themeBorderWidth",
+        )
+    Box(modifier = modifier) {
+        Surface(
+            onClick = {
+                if (!selected) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onClick()
+                }
+            },
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            },
+            shape = RoundedCornerShape(20.dp),
+            color = bg,
+            border = BorderStroke(borderWidth, borderColor),
+            interactionSource = interaction,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ThemePreview(option)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMediumEmphasized,
+                    color = if (selected) colors.primary else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = selected,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+            enter = fadeIn(tween(120, easing = StrongEaseOut)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f)),
+            exit = fadeOut(tween(80)) + scaleOut(targetScale = 0.8f),
+        ) {
+            Surface(
+                modifier = Modifier.size(20.dp),
+                shape = CircleShape,
+                color = colors.primary,
+                contentColor = colors.onPrimary,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(12.dp))
                 }
             }
         }
@@ -2083,49 +2548,78 @@ private fun ThemeSelectorRow(
 
 @Composable
 private fun ThemePreview(option: MdmThemeMode) {
-    val lightBg = Color(0xFFF7F5FA)
-    val lightLine = Color(0xFF49454F)
-    val darkBg = Color(0xFF1B1B1F)
-    val darkLine = Color(0xFFE6E1E5)
-    val accent = MaterialTheme.colorScheme.primary
     val radius = RoundedCornerShape(10.dp)
-    val page: @Composable (Color, Color, Modifier) -> Unit = { bg, line, modifier ->
-        Column(
-            modifier = modifier.background(bg, radius).padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(Modifier.size(8.dp).background(accent, CircleShape))
-                Box(Modifier.height(3.dp).weight(1f).background(line.copy(alpha = 0.55f), RoundedCornerShape(2.dp)))
-            }
-            Box(Modifier.fillMaxWidth().height(3.dp).background(line.copy(alpha = 0.35f), RoundedCornerShape(2.dp)))
-            Box(Modifier.fillMaxWidth(0.7f).height(3.dp).background(line.copy(alpha = 0.35f), RoundedCornerShape(2.dp)))
-            Box(Modifier.width(22.dp).height(7.dp).background(accent, RoundedCornerShape(4.dp)))
-        }
-    }
     Box(
         modifier =
             Modifier.fillMaxWidth()
                 .height(62.dp)
                 .clip(radius)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), radius),
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, radius),
     ) {
         when (option) {
-            MdmThemeMode.Light -> page(lightBg, lightLine, Modifier.fillMaxSize())
-            MdmThemeMode.Dark -> page(darkBg, darkLine, Modifier.fillMaxSize())
+            MdmThemeMode.Light ->
+                ThemePreviewPage(
+                    bg = LightColors.surface,
+                    line = LightColors.onSurfaceVariant,
+                    soft = LightColors.outlineVariant,
+                    accent = LightColors.primary,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            MdmThemeMode.Dark ->
+                ThemePreviewPage(
+                    bg = DarkColors.surface,
+                    line = DarkColors.onSurfaceVariant,
+                    soft = DarkColors.outlineVariant,
+                    accent = DarkColors.primary,
+                    modifier = Modifier.fillMaxSize(),
+                )
             MdmThemeMode.System ->
                 Row(modifier = Modifier.fillMaxSize()) {
-                    page(lightBg, lightLine, Modifier.weight(1f).fillMaxHeight())
-                    page(darkBg, darkLine, Modifier.weight(1f).fillMaxHeight())
+                    ThemePreviewPage(
+                        bg = LightColors.surface,
+                        line = LightColors.onSurfaceVariant,
+                        soft = LightColors.outlineVariant,
+                        accent = LightColors.primary,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    ThemePreviewPage(
+                        bg = DarkColors.surface,
+                        line = DarkColors.onSurfaceVariant,
+                        soft = DarkColors.outlineVariant,
+                        accent = DarkColors.primary,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
                 }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemePreviewPage(
+    bg: Color,
+    line: Color,
+    soft: Color,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val radius = RoundedCornerShape(10.dp)
+    Column(
+        modifier = modifier.background(bg, radius).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(Modifier.size(8.dp).background(accent, CircleShape))
+            Box(Modifier.height(3.dp).weight(1f).background(line, RoundedCornerShape(2.dp)))
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(soft, RoundedCornerShape(2.dp)))
+        Box(Modifier.fillMaxWidth(0.7f).height(3.dp).background(soft, RoundedCornerShape(2.dp)))
+        Box(Modifier.width(22.dp).height(7.dp).background(accent, RoundedCornerShape(4.dp)))
+    }
+}
+
 @Composable
 private fun SwitchRow(
     label: String,
@@ -2134,9 +2628,11 @@ private fun SwitchRow(
     shape: Shape,
     supporting: String? = null,
     enabled: Boolean = true,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    MdmCompactCard(
+    SettingCard(
         onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,
         modifier =
             Modifier.semantics {
@@ -2145,6 +2641,9 @@ private fun SwitchRow(
                 if (!enabled) disabled()
             },
         shape = shape,
+        enabled = enabled,
+        rowKey = rowKey,
+        scope = scope,
     ) {
         Column(
             modifier = Modifier.weight(1f),
@@ -2169,6 +2668,20 @@ private fun SwitchRow(
     }
 }
 
+@Composable
+private fun SelectedCheckBadge() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.size(22.dp),
+        shape = CircleShape,
+        color = colors.primary,
+        contentColor = colors.onPrimary,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.glyph_check), contentDescription = null, modifier = Modifier.size(13.dp))
+        }
+    }
+}
 
 @Composable
 private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit) {
@@ -2187,7 +2700,8 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
             o.optString("code").lowercase().contains(needle)
         ) items.add(o)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SettingsHero(MdmSettingsSection.Language)
         MdmSearchPill(
             query = query,
             onQueryChange = { query = it },
@@ -2195,7 +2709,11 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
             modifier = Modifier.fillMaxWidth(),
         )
         if (needle.isEmpty()) {
-            MdmCompactCard(onClick = { onSetLanguage("") }, shape = MaterialTheme.shapes.extraLarge) {
+            SettingCard(
+                onClick = { onSetLanguage("") },
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (current.isBlank()) colors.secondaryContainer else colors.surfaceContainer,
+            ) {
                 Surface(
                     modifier = Modifier.size(width = 28.dp, height = 21.dp),
                     shape = RoundedCornerShape(4.dp),
@@ -2214,22 +2732,21 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
                     Text(tr("System default"), style = MaterialTheme.typography.bodyLarge)
                     Text(system, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                if (current.isBlank()) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                if (current.isBlank()) SelectedCheckBadge()
             }
         }
         if (items.isEmpty()) {
-            Text(
-                tr("No language matches the search"),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            )
+            EmptyNoticeCard(icon = R.drawable.glyph_globe, text = tr("No language matches the search"))
         }
         MdmGroupedColumn(count = items.size) { index, shape ->
             val o = items[index]
             val code = o.optString("code")
             val on = current.equals(code, ignoreCase = true)
-            MdmCompactCard(onClick = { onSetLanguage(code) }, shape = shape) {
+            SettingCard(
+                onClick = { onSetLanguage(code) },
+                shape = shape,
+                color = if (on) colors.secondaryContainer else colors.surfaceContainer,
+            ) {
                 val flag = mdmLanguageFlag(code)
                 if (flag != null) {
                     Image(
@@ -2260,7 +2777,7 @@ private fun LanguagePage(languages: JSONObject, onSetLanguage: (String) -> Unit)
                         Text(o.optString("english"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
-                if (on) Icon(painterResource(R.drawable.glyph_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                if (on) SelectedCheckBadge()
             }
         }
     }
@@ -2277,7 +2794,7 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
     var folder by remember(initial) { mutableStateOf(initial.optString("folder")) }
     MdmDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr(if (key.isBlank()) "Add category" else "Category properties")) },
+        title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_downloads, text = tr(if (key.isBlank()) "Add category" else "Category properties")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
@@ -2302,7 +2819,8 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = tr("Save"),
                 enabled = key.isNotBlank() || name.isNotBlank(),
                 onClick = {
                     val obj = JSONObject()
@@ -2313,7 +2831,7 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
                     obj.put("folder", folder.trim())
                     onSave(obj)
                 },
-            ) { Text(tr("Save")) }
+            )
         },
         dismissButton = {
             Row {
@@ -2326,6 +2844,7 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -2341,43 +2860,52 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
     val byPassword = service == 4
     MdmDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Add an account")) },
+        title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_accounts, text = tr("Add an account")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tr("Service"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(tr("Service"), style = MaterialTheme.typography.labelLargeEmphasized, color = colors.onSurfaceVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     services.forEachIndexed { i, name ->
-                        Surface(
-                            onClick = { if (!busy) service = i },
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (service == i) colors.secondaryContainer else colors.surfaceContainerHigh,
-                        ) { Text(name, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) }
+                        ChoiceChip(
+                            label = name,
+                            selected = service == i,
+                            enabled = !busy,
+                            onClick = { service = i },
+                        )
                     }
                 }
                 if (byPassword) {
                     MdmTextField(value = user, onValueChange = { user = it }, label = tr("User name"), modifier = Modifier.fillMaxWidth())
-                    MdmTextField(value = password, onValueChange = { password = it }, label = tr("Password"), modifier = Modifier.fillMaxWidth())
-                    TextButton(
+                    MdmTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = tr("Password"),
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DialogConfirmButton(
+                        label = tr("Sign in"),
                         enabled = !busy && user.isNotBlank() && password.isNotEmpty(),
                         onClick = {
                             onSignin(JSONObject().put("service", service).put("mode", "password").put("user", user).put("password", password).toString())
                         },
-                    ) { Text(tr("Sign in")) }
+                    )
                 } else if (byCode) {
-                    TextButton(
+                    DialogConfirmButton(
+                        label = tr("Sign in in the browser"),
                         enabled = !busy,
                         onClick = { onSignin(JSONObject().put("service", service).put("mode", "code").toString()) },
-                    ) { Text(tr("Sign in in the browser")) }
+                    )
                 }
                 if (!byPassword) {
                     MdmTextField(value = token, onValueChange = { token = it }, label = tr("API token"), modifier = Modifier.fillMaxWidth())
                     TextButton(
                         enabled = !busy && token.isNotBlank(),
                         onClick = { onSignin(JSONObject().put("service", service).put("mode", "token").put("token", token).toString()) },
-                    ) { Text(tr("Sign in with token")) }
+                    ) { Text(tr("Sign in with token"), style = MaterialTheme.typography.labelLargeEmphasized) }
                 }
                 when (state) {
                     "busy" -> Text(tr("Asking the service..."), style = MaterialTheme.typography.bodyMedium)
@@ -2385,7 +2913,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
                         val code = status?.optString("code").orEmpty()
                         val page = status?.optString("page").orEmpty()
                         val left = status?.optLong("left") ?: 0
-                        Text(code, style = MaterialTheme.typography.headlineMedium)
+                        Text(code, style = MaterialTheme.typography.headlineMedium.mdmTnum(), color = colors.primary)
                         Text(
                             tr("Type this code at {page} and allow MDM; waiting for you (the code expires in {time}).")
                                 .replace("{page}", page)
@@ -2412,23 +2940,25 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
     val arr = settings?.optJSONArray("conn_exceptions") ?: JSONArray()
     var editing by remember { mutableStateOf<JSONObject?>(null) }
     var editingIndex by remember { mutableStateOf(-1) }
-    Text(tr("Server exceptions"), style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.padding(horizontal = 4.dp))
+    SettingsSubheading("Server exceptions")
     MdmGroupedColumn(count = arr.length() + 1) { index, shape ->
         if (index == arr.length()) {
-            MdmCompactCard(onClick = { editingIndex = -1; editing = JSONObject().put("host", "").put("count", 8) }, shape = shape) {
-                Icon(painterResource(R.drawable.glyph_add), contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                Text(tr("Add an exception"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            }
+            AddRow(
+                label = tr("Add an exception"),
+                shape = shape,
+                onClick = { editingIndex = -1; editing = JSONObject().put("host", "").put("count", 8) },
+            )
         } else {
             val pair = arr.optJSONArray(index)
             val host = pair?.optString(0).orEmpty()
             val count = pair?.optInt(1) ?: 8
-            MdmCompactCard(onClick = {
+            SettingCard(onClick = {
                 editingIndex = index
                 editing = JSONObject().put("host", host).put("count", count)
             }, shape = shape) {
+                SettingBadge(icon = R.drawable.glyph_settings_connection, size = 36.dp)
                 Text(host.ltrIsolated(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(count.toString(), style = MaterialTheme.typography.bodyMedium.mdmTnum(), color = colors.onSurfaceVariant)
+                SettingValueChip(count.toString())
             }
         }
     }
@@ -2437,7 +2967,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
         var count by remember(edit) { mutableStateOf(edit.optInt("count", 8).toString()) }
         MdmDialog(
             onDismissRequest = { editing = null },
-            title = { Text(tr("Connections to a server")) },
+            title = { SettingsDialogTitle(icon = R.drawable.glyph_settings_connection, text = tr("Connections to a server")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MdmTextField(value = host, onValueChange = { host = it }, label = tr("Server (e.g. *.example.com)"), modifier = Modifier.fillMaxWidth())
@@ -2445,7 +2975,8 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                 }
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = tr("Save"),
                     enabled = host.isNotBlank() && count.toIntOrNull() != null,
                     onClick = {
                         val next = JSONArray()
@@ -2462,7 +2993,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
                         onSettingChange("conn_exceptions", next.toString())
                         editing = null
                     },
-                ) { Text(tr("Save")) }
+                )
             },
             dismissButton = {
                 Row {
@@ -2488,13 +3019,14 @@ private fun ChoiceSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val current = settings?.optInt(spec.key, spec.options.firstOrNull()?.first ?: 0)
     var open by remember { mutableStateOf(false) }
     val label = tr(spec.options.firstOrNull { it.first == current }?.second ?: current.toString())
-    MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
+    SettingCard(onClick = if (enabled) ({ open = true }) else null, shape = shape, rowKey = spec.key, scope = scope) {
         if (label.length > 16) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -2511,7 +3043,7 @@ private fun ChoiceSetting(
                 color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            SettingValueChip(label)
         }
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
@@ -2535,6 +3067,7 @@ private fun TextChoiceSetting(
     settings: JSONObject?,
     onSettingChange: (String, String) -> Unit,
     shape: Shape,
+    scope: SettingsPageScope,
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -2543,7 +3076,7 @@ private fun TextChoiceSetting(
     var open by remember { mutableStateOf(false) }
     val label = spec.options.firstOrNull { it.first == current }?.second ?: current
     val display = tr(label)
-    MdmCompactCard(onClick = if (enabled) ({ open = true }) else null, shape = shape) {
+    SettingCard(onClick = if (enabled) ({ open = true }) else null, shape = shape, rowKey = spec.key, scope = scope) {
         if (display.length > 16) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -2560,7 +3093,7 @@ private fun TextChoiceSetting(
                 color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            Text(display, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            SettingValueChip(display)
         }
         Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
@@ -2665,6 +3198,465 @@ private fun dnsFieldError(key: String, settings: JSONObject?): String? {
             }
         }
         else -> null
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun sectionShape(index: Int): Shape =
+    when (index % 4) {
+        0 -> MaterialShapes.Cookie9Sided.toShape()
+        1 -> MaterialShapes.Clover4Leaf.toShape()
+        2 -> MaterialShapes.Cookie12Sided.toShape()
+        else -> MaterialShapes.Cookie4Sided.toShape()
+    }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingBadge(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    shape: Shape? = null,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    iconSize: Dp = 20.dp,
+) {
+    val badgeShape =
+        if (shape != null) {
+            shape
+        } else {
+            MaterialShapes.Cookie12Sided.toShape()
+        }
+    Surface(modifier = modifier.size(size), shape = badgeShape, color = container, contentColor = content) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(iconSize))
+        }
+    }
+}
+
+@Composable
+private fun SettingsHero(section: MdmSettingsSection, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = sectionShape(section.ordinal)
+    val subtitle = tr(sectionSubtitles[section] ?: "")
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SettingBadge(
+            icon = section.icon,
+            size = 60.dp,
+            shape = shape,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
+            iconSize = 30.dp,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsBackdrop(modifier: Modifier = Modifier, seed: Int = 0) {
+    val colors = MaterialTheme.colorScheme
+    val shapes =
+        listOf(
+            MaterialShapes.Cookie9Sided.toShape(),
+            MaterialShapes.Clover4Leaf.toShape(),
+            MaterialShapes.Cookie12Sided.toShape(),
+        )
+    val dir = LocalLayoutDirection.current
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val big = 260.dp.toPx()
+        val medium = 180.dp.toPx()
+        val small = 88.dp.toPx()
+        val topShape = shapes[seed % shapes.size]
+        val bottomShape = shapes[(seed + 1) % shapes.size]
+        val accentShape = shapes[(seed + 2) % shapes.size]
+        translate(left = w - big * 0.60f, top = -big * 0.30f) {
+            drawOutline(topShape.createOutline(Size(big, big), dir, this), colors.surfaceContainerLow)
+        }
+        translate(left = -medium * 0.42f, top = h - medium * 0.55f) {
+            drawOutline(bottomShape.createOutline(Size(medium, medium), dir, this), colors.surfaceContainer)
+        }
+        translate(left = w - small * 0.55f, top = h * 0.42f) {
+            drawOutline(accentShape.createOutline(Size(small, small), dir, this), colors.primaryContainer)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingCard(
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    horizontalSpacing: Dp = 12.dp,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press = remember { Animatable(1f) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            press.animateTo(0.965f, tween(durationMillis = 90, easing = StrongEaseOut))
+        } else {
+            press.animateTo(1f, spring(dampingRatio = 0.58f, stiffness = 620f))
+        }
+    }
+    val pulse = remember { Animatable(0f) }
+    val active = rowKey != null && scope?.tracker?.highlightKey == rowKey
+    val highlightTick = scope?.tracker?.highlightTick ?: 0
+    LaunchedEffect(active, highlightTick) {
+        if (active) {
+            pulse.snapTo(1f)
+            pulse.animateTo(0f, tween(durationMillis = 1200, easing = FastOutSlowInEasing))
+            if (rowKey != null) {
+                scope?.tracker?.clear(rowKey)
+            }
+        } else if (pulse.value > 0f) {
+            pulse.animateTo(0f, tween(durationMillis = 160, easing = StrongEaseOut))
+        }
+    }
+    val pulseValue = pulse.value
+    val baseColor = if (enabled) color else colors.surfaceContainerLow
+    val fill = if (pulseValue > 0f) lerp(baseColor, colors.secondaryContainer, pulseValue.coerceIn(0f, 1f)) else baseColor
+    val trackKey = rowKey
+    val trackScope = scope
+    val tracking =
+        if (trackKey != null && trackScope != null) {
+            Modifier.onGloballyPositioned { coords -> trackScope.rowCoords["${trackScope.path}#$trackKey"] = coords }
+        } else {
+            Modifier
+        }
+    val animatedModifier =
+        modifier
+            .then(tracking)
+            .graphicsLayer {
+                val s = press.value * (1f + 0.014f * pulseValue)
+                scaleX = s
+                scaleY = s
+            }
+    val row: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+            content = content,
+        )
+    }
+    if (onClick != null) {
+        Surface(
+            onClick = {
+                if (enabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onClick()
+                }
+            },
+            modifier = animatedModifier,
+            enabled = enabled,
+            shape = shape,
+            color = fill,
+            contentColor = colors.onSurface,
+            interactionSource = interaction,
+        ) { row() }
+    } else {
+        Surface(modifier = animatedModifier, shape = shape, color = fill, contentColor = colors.onSurface) { row() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingValueChip(text: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(percent = 50),
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLargeEmphasized.mdmTnum(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsDialogTitle(@DrawableRes icon: Int, text: String) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialShapes.Cookie9Sided.toShape()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SettingBadge(
+            icon = icon,
+            size = 40.dp,
+            shape = shape,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
+            iconSize = 20.dp,
+        )
+        Text(text, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface, modifier = Modifier.weight(1f))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DialogConfirmButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val haptics = LocalHapticFeedback.current
+    Button(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        enabled = enabled,
+        shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLargeEmphasized)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddRow(
+    label: String,
+    shape: Shape,
+    onClick: () -> Unit,
+    icon: Int = R.drawable.glyph_add,
+    rowKey: String? = null,
+    scope: SettingsPageScope? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val badgeShape = MaterialShapes.Cookie12Sided.toShape()
+    SettingCard(onClick = onClick, shape = shape, rowKey = rowKey, scope = scope) {
+        SettingBadge(
+            icon = icon,
+            size = 34.dp,
+            shape = badgeShape,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
+            iconSize = 18.dp,
+        )
+        Text(label, style = MaterialTheme.typography.bodyLargeEmphasized, color = colors.primary, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RootSectionCard(item: MdmSettingsSection, summary: String, shape: Shape, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val badgeShape = sectionShape(item.ordinal)
+    SettingCard(onClick = onClick, shape = shape) {
+        SettingBadge(icon = item.icon, size = 38.dp, shape = badgeShape)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tr(item.title), style = MaterialTheme.typography.titleMediumEmphasized, color = colors.onSurface)
+            if (summary.isNotBlank()) {
+                Text(
+                    summary.ltrIsolated(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SearchGroupHeader(section: MdmSettingsSection, shape: Shape, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val badgeShape = sectionShape(section.ordinal)
+    SettingCard(
+        onClick = onClick,
+        shape = shape,
+        color = colors.surfaceContainerHigh,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        SettingBadge(
+            icon = section.icon,
+            size = 34.dp,
+            shape = badgeShape,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
+            iconSize = 18.dp,
+        )
+        Text(tr(section.title), style = MaterialTheme.typography.titleSmallEmphasized, color = colors.onSurface, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SearchOptionCard(hit: OptionHit, shape: Shape, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val badgeShape = sectionShape(hit.section.ordinal)
+    SettingCard(onClick = onClick, shape = shape) {
+        SettingBadge(icon = hit.section.icon, size = 36.dp, shape = badgeShape)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val context =
+                if (hit.group != null) tr(hit.section.title) + " · " + tr(hit.group) else tr(hit.section.title)
+            Text(context, style = MaterialTheme.typography.labelSmall, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(hit.label, style = MaterialTheme.typography.bodyLargeEmphasized, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (hit.value.isNotBlank()) {
+                Text(
+                    hit.value.ltrIsolated(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NoMatchesCard() {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialShapes.Clover4Leaf.toShape()
+    SettingCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+    ) {
+        SettingBadge(
+            icon = R.drawable.glyph_search,
+            size = 40.dp,
+            shape = shape,
+            container = colors.surfaceContainerHigh,
+            content = colors.onSurfaceVariant,
+            iconSize = 20.dp,
+        )
+        Text(tr("No matches"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun EmptyNoticeCard(@DrawableRes icon: Int, text: String) {
+    val colors = MaterialTheme.colorScheme
+    SettingCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+    ) {
+        SettingBadge(icon = icon, size = 40.dp, container = colors.surfaceContainerHigh, content = colors.onSurfaceVariant, iconSize = 20.dp)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun BrowserPage(
+    browserAdBlock: Boolean,
+    onBrowserAdBlockChange: (Boolean) -> Unit,
+    onOpenBrowserSettings: () -> Unit,
+    scope: SettingsPageScope,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsHero(MdmSettingsSection.Browser)
+        MdmGroupedColumn(count = 3) { index, shape ->
+            when (index) {
+                0 ->
+                    SwitchRow(
+                        label = tr("Block ads and trackers"),
+                        checked = browserAdBlock,
+                        onCheckedChange = onBrowserAdBlockChange,
+                        shape = shape,
+                        rowKey = "adblock",
+                        scope = scope,
+                    )
+                1 ->
+                    InfoRow(
+                        label = tr("Search engine"),
+                        value = "Google",
+                        shape = shape,
+                    )
+                else ->
+                    SettingCard(onClick = onOpenBrowserSettings, shape = shape, rowKey = "browser_settings", scope = scope) {
+                        SettingBadge(icon = R.drawable.glyph_globe, size = 36.dp)
+                        Text(tr("Browser settings"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Icon(painterResource(R.drawable.glyph_chevron), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.94f else 1f,
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = 650f),
+            label = "chipPress",
+        )
+    val bg by
+        animateColorAsState(
+            targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            label = "chipBg",
+        )
+    val fg by
+        animateColorAsState(
+            targetValue = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+            animationSpec = tween(durationMillis = 140, easing = StrongEaseOut),
+            label = "chipFg",
+        )
+    Surface(
+        onClick = {
+            if (!selected && enabled) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            }
+        },
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+        enabled = enabled,
+        shape = RoundedCornerShape(percent = 50),
+        color = bg,
+        contentColor = fg,
+        interactionSource = interaction,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
     }
 }
 
