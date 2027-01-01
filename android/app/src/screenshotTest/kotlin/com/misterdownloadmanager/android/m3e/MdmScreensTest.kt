@@ -471,7 +471,44 @@ private const val SPANISH_PREVIEW_TSV =
     "\tErrors and resuming\tErrores y reanudación\n" +
     "\tCouldn't find the server. Check the link or your connection.\tNo se encontró el servidor. Revisa el enlace o tu conexión\n" +
     "\tRemember the last folder per category\tRecordar la última carpeta por categoría\n" +
-    "\t\"\$bad\" isn't an IP address.\t«\$bad» no es una dirección IP.\n"
+    "\t\"\$bad\" isn't an IP address.\t«\$bad» no es una dirección IP.\n" +
+    "\tClock\tReloj\n" +
+    "\tDate order\tOrden de la fecha\n" +
+    "\tExample\tEjemplo\n" +
+    "\tFirst day of the week\tPrimer día de la semana\n" +
+    "\t{n} accounts\t{n} cuentas\n" +
+    "\t{n} rules\t{n} reglas\n" +
+    "\t{n} sites\t{n} sitios\n" +
+    "\tDNS mode\tModo DNS\n" +
+    "\tEncryption\tCifrado\n" +
+    "\tWhere extracted files go\tDónde se guardan los archivos extraídos\n" +
+    "\tUser-Agent for manually added downloads\tUser-Agent para descargas añadidas manualmente\n" +
+    "\tUse the proxy for\tUsar el proxy para\n" +
+    "\tSections\tSecciones\n" +
+    "\tOptions\tOpciones\n" +
+    "\tOn\tActivado\n" +
+    "\tOff\tDesactivado\n" +
+    "\tValue\tValor\n" +
+    "\tStartup, confirmation and regional formats\tInicio, confirmación y formatos regionales\n" +
+    "\tFolders and categories\tCarpetas y categorías\n" +
+    "\tSpeed, limits, DNS and network\tVelocidad, límites, DNS y red\n" +
+    "\tSharing, peers and upload limits\tCompartición, pares y límites de subida\n" +
+    "\tChapters and covers\tCapítulos y carátulas\n" +
+    "\tExtract and test archives\tExtraer y probar comprimidos\n" +
+    "\tHow links are checked\tCómo se comprueban los enlaces\n" +
+    "\tAd blocking and search\tBloqueo de anuncios y búsqueda\n" +
+    "\tHow MDM tells you about downloads\tCómo te avisa MDM de las descargas\n" +
+    "\tTheme and colours\tTema y colores\n" +
+    "\tApp language\tIdioma de la aplicación\n" +
+    "\tBackup and move your settings\tCopia y traslada tus ajustes\n" +
+    "\tVersion, help and links\tVersión, ayuda y enlaces\n" +
+    "\tProxy and Socks configuration\tConfiguración de proxy y Socks\n" +
+    "\tDebrid services for file-host links\tServicios premium para enlaces de archivos\n" +
+    "\tUser-Agent and headers per site\tUser-Agent y cabeceras por sitio\n" +
+    "\tCertificates you allowed\tCertificados que has permitido\n" +
+    "\tUser names and passwords for servers/sites\tNombres de usuario y contraseñas para servidores/sitios\n" +
+    "\tNot signed in\tSin iniciar sesión\n" +
+    "\tSelf-signed certificate\tCertificado autofirmado\n"
 
 @Composable
 private fun SpanishStrings(content: @Composable () -> Unit) {
@@ -1227,6 +1264,34 @@ fun SettingsTransferPreview() {
 @Composable
 fun SettingsSearchPreview() {
     MdmTheme(dark = false) { MdmSettingsScreen(initialSearchOpen = true) }
+}
+
+@PreviewTest
+@Preview(name = "Settings search results", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsSearchResultsPreview() {
+    SpanishStrings {
+        MdmTheme(dark = false) {
+            MdmSettingsScreen(
+                initialSearchOpen = true,
+                initialQuery = "extraer",
+                settings = JSONObject().put("extract_auto", true).put("test_archives_gb", 1),
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Settings search DNS dark", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun SettingsSearchDnsPreview() {
+    MdmTheme(dark = true) {
+        MdmSettingsScreen(
+            initialSearchOpen = true,
+            initialQuery = "dns",
+            settings = JSONObject().put("dns_mode", 2).put("dns_provider", "cloudflare"),
+        )
+    }
 }
 
 @PreviewTest
