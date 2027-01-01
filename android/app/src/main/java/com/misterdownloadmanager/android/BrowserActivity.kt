@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -92,6 +93,12 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     /** The browser's own bottom bar: hidden while the page scrolls down. */
     private lateinit var bars: LinearLayout
     private var barsHidden = false
+    /**
+     * A phone on its side (or a tablet): MDM's pages on a rail along the reading's start, the
+     * browser's buttons in the address bar, so the page keeps the screen's height (#2481: the two
+     * bottom bars left it a third), as the app's own landscape has it (phone.rs).
+     */
+    private var wide = false
 
     /** Over a private tab: what it is, and Close private tabs. */
     private lateinit var privateBar: LinearLayout
@@ -271,6 +278,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun build() {
         barsHidden = false
+        // As the app decides it (phone.rs): wider than tall, and 560 dp at least.
+        wide = resources.configuration.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 560 }
         root = FrameLayout(this)
         root.layoutDirection = if (Browser.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         root.setBackgroundColor(k.window)
@@ -455,7 +464,12 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             setBackgroundColor(k.sheet)
             minimumHeight = k.dp(56)
         }
-        fun cell(v: View) = bottom.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // Side by side in the bottom bar; on their side, in the address bar after the shield.
+        fun cell(v: View) = if (wide) {
+            top.addView(v, LinearLayout.LayoutParams(k.dp(48), ViewGroup.LayoutParams.WRAP_CONTENT))
+        } else {
+            bottom.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         backButton = k.iconButton(Glyph.Kind.BACK, tr("Back")) { BrowserTabs.current?.web?.takeIf { it.canGoBack() }?.goBack() }
         forwardButton = k.iconButton(Glyph.Kind.FORWARD, tr("Forward")) { BrowserTabs.current?.web?.takeIf { it.canGoForward() }?.goForward() }
         reloadButton = k.iconButton(Glyph.Kind.RELOAD, tr("Reload")) {
@@ -496,11 +510,17 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             if (fullView == null) {
                 // The controls reach under the gesture area, as the app's bar does; the keyboard
-                // covers them (they sit above one while typing).
+                // covers them (they sit above one while typing). On its side the buttons are in
+                // the address bar and no bar is below: the page stops above the gesture area or
+                // the keyboard.
                 val typing = ime.bottom > system.bottom
-                v.setPadding(system.left, system.top, system.right, if (typing) ime.bottom else 0)
-                bottom.setPadding(0, 0, 0, if (typing) 0 else system.bottom)
-                bottom.minimumHeight = k.dp(56) + if (typing) 0 else system.bottom
+                if (wide) {
+                    v.setPadding(system.left, system.top, system.right, maxOf(ime.bottom, system.bottom))
+                } else {
+                    v.setPadding(system.left, system.top, system.right, if (typing) ime.bottom else 0)
+                    bottom.setPadding(0, 0, 0, if (typing) 0 else system.bottom)
+                    bottom.minimumHeight = k.dp(56) + if (typing) 0 else system.bottom
+                }
                 top.setBackgroundColor(k.surface)
             }
             WindowInsetsCompat.CONSUMED
@@ -537,11 +557,22 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         refresh()
     }
 
-    /** The page scrolled by `dy` to `y`: the bars go on the way down, come back on the way up. */
-    private fun pageScrolled(dy: Int, y: Int) {
-        if (dy > k.dp(6) && !barsHidden && y > k.dp(64)) barsShown(false)
+    /**
+     * The page scrolled by `dy` to `y`: the bars go on the way down, come back on the way up.
+     * They go only while more of the page is left below than they take: gone, they give the
+     * page their height, and a page that then fits (or ends higher) is scrolled back up by
+     * WebView, which brought them back, which took the room again, and so on: the bars and
+     * the page flickered near the bottom of a page a little taller than the screen (Google's
+     * home page with its trends, #3248).
+     */
+    private fun pageScrolled(w: WebView, dy: Int, y: Int) {
+        if (wide) return
+        if (dy > k.dp(6) && !barsHidden && y > k.dp(64) && roomBelow(w) > bars.height) barsShown(false)
         else if ((dy < -k.dp(6) || y <= 0) && barsHidden) barsShown(true)
     }
+
+    /** How much of `w`'s page is left below what it shows (a tab's are PageViews). */
+    private fun roomBelow(w: WebView): Int = (w as? PageView)?.roomBelow() ?: Int.MAX_VALUE
 
     private fun barsShown(on: Boolean, animate: Boolean = true) {
         barsHidden = !on
@@ -647,6 +678,15 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     /** `t` shown: its page in the holder (loaded again if it was let go), the bars for it. */
     @SuppressLint("ClickableViewAccessibility")
     fun show(t: BrowserTab) {
+        // Another tab: an address being typed for the one before is left (the bar shows only
+        // the tab's own while it isn't edited; Close private tabs left it empty over a page).
+        // Which tab is on screen is the page in the holder: a closed tab's successor is
+        // already BrowserTabs.current by the time it is shown.
+        val onScreen = pageHolder.getChildAt(0)
+        if (address.hasFocus() && (onScreen == null || onScreen !== t.web)) {
+            address.clearFocus()
+            hideKeyboard()
+        }
         BrowserTabs.current?.let { old ->
             if (old !== t) {
                 // Its picture from when it was last shown (the screen's own, withPicture); drawn
@@ -663,7 +703,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         // The page's own colour until the page paints: no white flash when the browser opens dark.
         w.setBackgroundColor(k.window)
         pageHolder.addView(w, k.frameMatch())
-        w.setOnScrollChangeListener { _, _, y, _, oldY -> pageScrolled(y - oldY, y) }
+        w.setOnScrollChangeListener { _, _, y, _, oldY -> pageScrolled(w, y - oldY, y) }
         w.setOnTouchListener { v, e -> pulled(v as WebView, e); false }
         if (barsHidden) barsShown(true, animate = false)
         w.onResume()
@@ -1407,6 +1447,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
      * helper to install); then, or alone on a site's page, Download video's qualities and
      * formats (yt-dlp): of the stream the page plays (HLS, DASH) when it played one, as a
      * stream's address typed in Add a link is (#2479), else of the page.
+     *
+     * No "Subtitles only" here (#2731), unlike the desktop browsers' video button: this sheet
+     * comes before any look-up, so it can't know whether the video has subtitles. Download
+     * video's own Subtitles only (the shared window, crates/app/src/videodlg.rs) is one tap
+     * there once the page is looked up: it picks a language by itself.
      */
     private fun video() {
         val t = BrowserTabs.current ?: return
@@ -1578,15 +1623,23 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     }
 
     /**
-     * A page's link to another app (intent:, mailto:, tel:, market:…), never into MDM itself;
-     * false when no app took it (the tab then goes to an intent: link's web fallback).
+     * A page's link to another app (intent:, mailto:, tel:, market:…), never into MDM itself: a
+     * web address one of MDM's own entries would take opens in `tab` ([OwnLinks]); false when
+     * no app took it (the tab then goes to an intent: link's web fallback).
      */
-    override fun openOutside(url: String): Boolean {
+    override fun openOutside(tab: BrowserTab, url: String): Boolean {
         try {
             val i = if (url.startsWith("intent:")) Intent.parseUri(url, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, Uri.parse(url))
             i.addCategory(Intent.CATEGORY_BROWSABLE)
             i.component = null
             i.selector = null
+            val resolvers = packageManager.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
+            val address = i.data
+            if (address != null && OwnLinks.inTab(i.action, address.scheme, resolvers, packageName)) {
+                Log.i(Browser.TAG, "a link to an app MDM itself would take: opened in the tab")
+                load(tab, address.toString())
+                return true
+            }
             startActivity(i)
             return true
         } catch (e: ActivityNotFoundException) {

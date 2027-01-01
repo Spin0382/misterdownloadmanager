@@ -31,6 +31,8 @@
     <string name="startup_stage_recovering">الاستعادة</string>
     <string name="startup_stage_ready">جاهز</string>
     <string name="startup_stage_unknown">مرحلة غير معروفة</string>
+    <!-- machine -->
+    <string name="channel_done">التنزيلات المكتملة والفاشلة</string>
     <string name="browser_tabs">علامات التبويب</string>
     <string name="browser_private">خاص</string>
     <string name="browser_list">قائمة</string>
