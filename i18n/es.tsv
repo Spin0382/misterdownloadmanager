@@ -2657,6 +2657,8 @@
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	Día, mes, año
+#. the phone's queue page: the days of the week a queue's schedule runs on
+	Days	Días
 #. page title in the Options window; text in the Options window; text in phoneoptions.rs
 #, machine
 	Debrid service accounts	Cuentas de servicios de descarga premium

@@ -254,6 +254,7 @@ private const val SPANISH_PREVIEW_TSV =
     "\tDNS over TLS name\tNombre DNS sobre TLS\n" +
     "\tDNS servers\tServidores DNS\n" +
     "\tDark\tOscuro\n" +
+    "\tDays\tDías\n" +
     "\tDebrid service accounts\tCuentas de servicios de descarga premium\n" +
     "\tDelete archive after extraction\tEliminar archivo tras extraer\n" +
     "\tDelete files on the phone too\tEliminar también los archivos del teléfono\n" +
