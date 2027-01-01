@@ -58,7 +58,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -105,6 +104,7 @@ import com.misterdownloadmanager.android.m3e.R as M3eR
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
+import com.misterdownloadmanager.android.m3e.ui.MdmDialog
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
@@ -2118,7 +2118,7 @@ private fun DownloadPropertiesSheet(
     if (refreshOpen) {
         var newUrl by remember(item.id) { mutableStateOf(str("url").ifEmpty { item.url }) }
         var showInfo by remember(item.id) { mutableStateOf(false) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { refreshOpen = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2219,7 +2219,7 @@ private fun PropertiesEditDialog(
     var loginChanged by remember { mutableStateOf(false) }
     var folder by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Edit"), style = MaterialTheme.typography.titleLargeEmphasized) },
         text = {
@@ -2395,7 +2395,7 @@ private fun PropertiesEditDialog(
 private fun SignInDialog(item: MdmDownload, initialUser: String, onDismiss: () -> Unit, onSignIn: (String, String) -> Unit) {
     var user by remember(item.id) { mutableStateOf(initialUser) }
     var password by remember(item.id) { mutableStateOf("") }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Sign in")) },
         text = {
@@ -2836,7 +2836,7 @@ private fun AddLinkDialog(
         }
     }
     duplicate?.let { d ->
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { duplicate = null },
             title = { Text(tr("Already in your list")) },
             text = {
@@ -2894,7 +2894,7 @@ private fun MoveRenameDialog(
     val firstDir = items.firstOrNull()?.path?.substringBeforeLast('/', "") ?: ""
     var name by remember { mutableStateOf(if (single) items[0].name else "") }
     var dir by remember { mutableStateOf(firstDir) }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -3211,7 +3211,7 @@ private fun TorrentSheet(
     }
     priorityFile?.let { f ->
         val files = json?.optJSONArray("files") ?: JSONArray()
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { priorityFile = null },
             title = { Text("File priority") },
             text = {
@@ -3239,7 +3239,7 @@ private fun TorrentSheet(
         val parts = path.split("/")
         var depth by remember(f) { mutableStateOf((parts.size - 1).coerceAtLeast(0)) }
         var name by remember(f) { mutableStateOf(parts.lastOrNull() ?: path) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { renameFile = null },
             title = { Text("Rename file") },
             text = {
@@ -3285,7 +3285,7 @@ private fun TorrentSheet(
     if (uploadLimitOpen) {
         val cur = json?.optLong("upload_limit") ?: 0L
         var text by remember(cur) { mutableStateOf(if (cur > 0) (cur / 1024).toString() else "") }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { uploadLimitOpen = false },
             title = { Text(tr("Upload limit")) },
             text = {
@@ -3346,7 +3346,7 @@ private fun TorrentSheet(
     }
     editTracker?.let { from ->
         var text by remember(from) { mutableStateOf(from) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { editTracker = null },
             title = { Text(tr("Edit tracker")) },
             text = {
@@ -3389,7 +3389,7 @@ private fun TorrentShareDialog(initial: JSONObject?, onDismiss: () -> Unit, onSa
         )
     }
     val colors = MaterialTheme.colorScheme
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Share limits")) },
         text = {
@@ -3440,7 +3440,7 @@ private fun TorrentShareDialog(initial: JSONObject?, onDismiss: () -> Unit, onSa
 @Composable
 private fun AddLinesDialog(title: String, hint: String, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
     var text by remember { mutableStateOf("") }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -3646,7 +3646,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
             if (o != null && o.has("checksum") && !o.isNull("checksum")) o.optString("checksum") else ""
         if (savedChecksum.isNotBlank()) expected = savedChecksum
     }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3803,7 +3803,7 @@ private fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val context = androidx.compose.ui.platform.LocalContext.current
     var note by remember { mutableStateOf("") }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Crash report")) },
         text = {
@@ -3874,7 +3874,7 @@ private fun BatchDownloadDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> 
                 }
             parts.map { head + it + tail }.filter { it.startsWith("http://") || it.startsWith("https://") || it.startsWith("ftp://") }
         }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Batch download")) },
         text = {
@@ -3927,7 +3927,7 @@ private fun LinkGrabberDialog(onDismiss: () -> Unit, onAdd: (List<String>) -> Un
                 .toList()
         }
     LaunchedEffect(links) { picked = links.toSet() }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Link grabber")) },
         text = {

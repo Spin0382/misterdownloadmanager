@@ -45,7 +45,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -813,7 +812,7 @@ fun MdmSettingsScreen(
     val imp = pendingImport
     if (imp != null) {
         val valid = runCatching { JSONObject(imp) }.isSuccess
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { pendingImport = null },
             title = { Text(tr("Import settings")) },
             text = {
@@ -865,7 +864,7 @@ fun MdmSettingsScreen(
         )
     }
     if (helpOpen) {
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { helpOpen = false },
             title = { Text(tr("Help")) },
             text = {
@@ -1291,7 +1290,7 @@ private fun ArchivePasswordsEditor(settings: JSONObject?, onSettingChange: (Stri
         }
     }
     if (addOpen) {
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { addOpen = false },
             title = { Text(if (editIndex >= 0) tr("Archive password") else tr("Add a password")) },
             text = {
@@ -1522,7 +1521,7 @@ private fun NumberSetting(
                 open = false
             }
         }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { open = false },
             title = { Text(tr(spec.label)) },
             text = {
@@ -1608,7 +1607,7 @@ private fun TextSetting(
             onSettingChange(spec.key, text)
             open = false
         }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { open = false },
             title = { Text(tr(spec.label)) },
             text = {
@@ -1701,7 +1700,7 @@ private fun LoginsPage(settings: JSONObject?, onSettingChange: (String, String) 
     }
     if (showDialog) {
         val editing = editIndex in 0 until logins.length()
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(if (editing) tr("Edit login") else tr("New login")) },
             text = {
@@ -1875,7 +1874,7 @@ private fun SiteRuleDialog(initial: JSONObject, onDismiss: () -> Unit, onSave: (
         }
         mutableStateOf(lines.joinToString("\n"))
     }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Site rule")) },
         text = {
@@ -1946,7 +1945,7 @@ private fun AllowedCertsPage(settings: JSONObject?, onSettingChange: (String, St
     }
     val at = removing
     if (at != null) {
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { removing = null },
             title = { Text(tr("Remove this certificate?")) },
             text = { Text(tr("The site will be asked about its certificate again.")) },
@@ -2309,7 +2308,7 @@ private fun CategoryDialog(initial: JSONObject, onPickFolder: ((String, (String?
     var types by remember(initial) { mutableStateOf(initial.optString("types")) }
     var sites by remember(initial) { mutableStateOf(initial.optString("sites")) }
     var folder by remember(initial) { mutableStateOf(initial.optString("folder")) }
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(if (key.isBlank()) "Add category" else "Category properties")) },
         text = {
@@ -2373,7 +2372,7 @@ private fun AccountAddDialog(status: JSONObject?, onSignin: (String) -> Unit, on
     val busy = state == "busy" || state == "waiting"
     val byCode = service in 0..2
     val byPassword = service == 4
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Add an account")) },
         text = {
@@ -2469,7 +2468,7 @@ private fun ExceptionsEditor(settings: JSONObject?, onSettingChange: (String, St
     editing?.let { edit ->
         var host by remember(edit) { mutableStateOf(edit.optString("host")) }
         var count by remember(edit) { mutableStateOf(edit.optInt("count", 8).toString()) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { editing = null },
             title = { Text(tr("Connections to a server")) },
             text = {

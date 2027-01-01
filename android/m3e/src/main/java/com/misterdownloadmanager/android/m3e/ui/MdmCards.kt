@@ -495,6 +495,25 @@ fun MdmTextField(
     )
 }
 
+/** An alert dialog on the app's own surface, so the filled fields and option rows inside stand out. */
+@Composable
+fun MdmDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+        title = title,
+        text = text,
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}
+
 /** A short list of choices as a tidy dialog: the picked row is tinted and ticked. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -506,7 +525,7 @@ fun MdmChoiceDialog(
     onPick: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    AlertDialog(
+    MdmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface) },
         text = {

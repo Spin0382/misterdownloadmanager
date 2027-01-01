@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -366,7 +365,7 @@ fun MdmQueuesScreen(
         }
     }
     deleteAsk?.let { q ->
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { deleteAsk = null },
             title = { Text(tr("Delete queue")) },
             text = { Text(tr("Delete the queue \"{queue}\"? Its downloads stay in the list.").replace("{queue}", q.name)) },
@@ -768,7 +767,7 @@ private fun QueuePage(
     }
     if (renameOpen) {
         var text by remember { mutableStateOf(queue.name) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { renameOpen = false },
             title = { Text(tr("Rename")) },
             text = {
@@ -798,7 +797,7 @@ private fun QueuePage(
         var text by remember(current) { mutableStateOf(current) }
         var bad by remember { mutableStateOf(false) }
         val ok = Regex("^([01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$").matches(text.trim())
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { timeAsk = null },
             title = { Text(tr(if (start) "Start time" else "Stop time")) },
             text = {
@@ -846,7 +845,7 @@ private fun QueuePage(
     }
     if (atOnceOpen) {
         var text by remember { mutableStateOf(queue.filesAtOnce.toString()) }
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { atOnceOpen = false },
             title = { Text(tr("Downloads at the same time")) },
             text = {
@@ -901,7 +900,7 @@ private fun QueuePage(
         )
     }
     removeAsk?.let { (id, name) ->
-        AlertDialog(
+        MdmDialog(
             onDismissRequest = { removeAsk = null },
             title = { Text(tr("Stop waiting in this queue?")) },
             text = { Text(tr("{name} leaves this queue. It stays in Downloads, where you can start it yourself.").replace("{name}", name)) },
