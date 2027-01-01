@@ -1,7 +1,6 @@
 package com.misterdownloadmanager.android.m3e.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,6 +31,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -43,11 +45,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
@@ -63,7 +68,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -79,16 +87,16 @@ internal val MdmFabClearance = 152.dp
 internal fun String.ltrIsolated(): String = "\u2066$this\u2069"
 
 /**
- * The grouped-list shape: 20dp on the outer corners of the block, 4dp elsewhere. Rows sit 2dp
+ * The grouped-list shape: 28dp on the outer corners of the block, 4dp elsewhere. Rows sit 2dp
  * apart on `surface`, with no dividers or borders.
  */
 fun mdmGroupedShape(index: Int, count: Int): Shape =
     when {
-        count <= 1 -> RoundedCornerShape(20.dp)
+        count <= 1 -> RoundedCornerShape(28.dp)
         index == 0 ->
             RoundedCornerShape(
-                topStart = 20.dp,
-                topEnd = 20.dp,
+                topStart = 28.dp,
+                topEnd = 28.dp,
                 bottomStart = 4.dp,
                 bottomEnd = 4.dp,
             )
@@ -96,8 +104,8 @@ fun mdmGroupedShape(index: Int, count: Int): Shape =
             RoundedCornerShape(
                 topStart = 4.dp,
                 topEnd = 4.dp,
-                bottomStart = 20.dp,
-                bottomEnd = 20.dp,
+                bottomStart = 28.dp,
+                bottomEnd = 28.dp,
             )
         else -> RoundedCornerShape(4.dp)
     }
@@ -125,7 +133,7 @@ internal fun MdmCompactCard(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
-    shape: Shape = MaterialTheme.shapes.largeIncreased,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     horizontalSpacing: androidx.compose.ui.unit.Dp = 12.dp,
     content: @Composable RowScope.() -> Unit,
@@ -201,10 +209,13 @@ private class MdmCyclingMorphShape(
     private val path = Path()
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val value = progress()
-        val index = value.toInt().coerceIn(0, morphs.size - 1)
+        if (morphs.isEmpty()) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+        val count = morphs.size
+        val raw = progress()
+        val value = if (raw >= count) raw - count * kotlin.math.floor(raw / count) else raw
+        val index = value.toInt().coerceIn(0, count - 1)
         val local = (value - index).coerceIn(0f, 1f)
-        val t = ((local - 0.2f) / 0.6f).coerceIn(0f, 1f)
+        val t = ((local - 0.18f) / 0.64f).coerceIn(0f, 1f)
         return morphOutline(morphs[index], FastOutSlowInEasing.transform(t), size, matrix, path)
     }
 }
@@ -271,7 +282,7 @@ fun rememberCyclingMorphShape(shapes: List<RoundedPolygon>): Shape {
             targetValue = shapes.size.toFloat(),
             animationSpec =
                 infiniteRepeatable(
-                    animation = tween(durationMillis = shapes.size * 2600, easing = LinearEasing),
+                    animation = tween(durationMillis = shapes.size * 3200, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart,
                 ),
             label = "shapeMorphProgress",
@@ -280,7 +291,7 @@ fun rememberCyclingMorphShape(shapes: List<RoundedPolygon>): Shape {
     return remember(morphs) { MdmCyclingMorphShape(morphs) { progress.value } }
 }
 
-/** Centred empty state: a big icon in a soft diamond, bold title, short subtitle and action. */
+/** Centred empty state: a big icon in a morphing shape, bold title, short subtitle and action. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MdmEmptyState(
@@ -295,57 +306,17 @@ internal fun MdmEmptyState(
     emphasizedAction: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = rememberCyclingMorphShape(
-        remember {
-            listOf(
-                MaterialShapes.Cookie4Sided,
-                MaterialShapes.Clover4Leaf,
-                MaterialShapes.Cookie9Sided,
-                MaterialShapes.Cookie12Sided,
-            )
-        }
-    )
-    val transition = rememberInfiniteTransition(label = "emptyState")
-    val fillIndex =
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 3f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(durationMillis = 3 * 2600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-            label = "emptyStateFill",
-        )
-    val fillSlot by remember { computedStateOf { fillIndex.value.toInt().coerceIn(0, 2) } }
-    val container by
-        animateColorAsState(
-            targetValue =
-                when (fillSlot) {
-                    0 -> colors.primaryContainer
-                    1 -> colors.tertiaryContainer
-                    else -> colors.secondaryContainer
-                },
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-            label = "emptyStateContainer",
-        )
-    val containerContent by
-        animateColorAsState(
-            targetValue =
-                when (fillSlot) {
-                    0 -> colors.onPrimaryContainer
-                    1 -> colors.onTertiaryContainer
-                    else -> colors.onSecondaryContainer
-                },
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-            label = "emptyStateContainerContent",
-        )
-    val iconScale by
-        transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.08f,
-            animationSpec = infiniteRepeatable(animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-            label = "emptyStateIcon",
+    val haptics = LocalHapticFeedback.current
+    val shape =
+        rememberCyclingMorphShape(
+            remember {
+                listOf(
+                    MaterialShapes.Cookie4Sided,
+                    MaterialShapes.Clover4Leaf,
+                    MaterialShapes.Cookie9Sided,
+                    MaterialShapes.Cookie12Sided,
+                )
+            }
         )
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
@@ -354,17 +325,14 @@ internal fun MdmEmptyState(
     ) {
         MdmMorphBox(
             shape = shape,
-            color = container,
-            modifier = Modifier.size(70.dp),
+            color = colors.primaryContainer,
+            modifier = Modifier.size(76.dp),
         ) {
             Icon(
                 painterResource(icon),
                 contentDescription = null,
-                tint = containerContent,
-                modifier = Modifier.size(32.dp).graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                },
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(34.dp),
             )
         }
         Text(
@@ -381,7 +349,10 @@ internal fun MdmEmptyState(
         )
         Spacer(Modifier.height(2.dp))
         Button(
-            onClick = onButtonClick,
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onButtonClick()
+            },
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = colors.primary,
@@ -394,7 +365,10 @@ internal fun MdmEmptyState(
         }
         if (secondaryButtonLabel != null && onSecondaryButtonClick != null) {
             OutlinedButton(
-                onClick = onSecondaryButtonClick,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onSecondaryButtonClick()
+                },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                 border = BorderStroke(1.dp, colors.primary),
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MinHeight),
@@ -409,7 +383,7 @@ internal fun MdmEmptyState(
 /** The shared switch look: primary track with a check thumb when on, outlined pill when off. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MdmSwitch(
+fun MdmSwitch(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
@@ -450,5 +424,120 @@ internal fun MdmSwitch(
             } else {
                 null
             },
+    )
+}
+
+/** A filled, rounded field with a floating label: the one text field look every dialog uses. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun MdmTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    singleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        singleLine = singleLine,
+        isError = isError,
+        label = { Text(label, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+        shape = RoundedCornerShape(16.dp),
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceContainerHigh,
+                unfocusedContainerColor = colors.surfaceContainerHigh,
+                disabledContainerColor = colors.surfaceContainerHigh,
+                errorContainerColor = colors.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+                cursorColor = colors.primary,
+                focusedTextColor = colors.onSurface,
+                unfocusedTextColor = colors.onSurface,
+                disabledTextColor = colors.onSurfaceVariant,
+                errorTextColor = colors.onSurface,
+                focusedLabelColor = colors.primary,
+                unfocusedLabelColor = colors.onSurfaceVariant,
+                disabledLabelColor = colors.onSurfaceVariant,
+                errorLabelColor = colors.error,
+                focusedLeadingIconColor = colors.onSurfaceVariant,
+                unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                disabledLeadingIconColor = colors.onSurfaceVariant,
+                errorLeadingIconColor = colors.onSurfaceVariant,
+                focusedTrailingIconColor = colors.onSurfaceVariant,
+                unfocusedTrailingIconColor = colors.onSurfaceVariant,
+                disabledTrailingIconColor = colors.onSurfaceVariant,
+                errorTrailingIconColor = colors.onSurfaceVariant,
+                focusedPlaceholderColor = colors.onSurfaceVariant,
+                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                disabledPlaceholderColor = colors.onSurfaceVariant,
+                errorPlaceholderColor = colors.onSurfaceVariant,
+            ),
+    )
+}
+
+/** A short list of choices as a tidy dialog: the picked row is tinted and ticked. */
+@Composable
+fun MdmChoiceDialog(
+    title: String,
+    options: List<String>,
+    selected: Int,
+    onDismiss: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                options.forEachIndexed { i, label ->
+                    val on = i == selected
+                    Surface(
+                        onClick = { onPick(i) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (on) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (on) colors.onSecondaryContainer else colors.onSurface,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            if (on) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_check),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

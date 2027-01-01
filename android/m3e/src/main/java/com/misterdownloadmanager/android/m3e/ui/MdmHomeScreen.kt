@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -94,8 +92,6 @@ fun MdmHomeScreen(
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
-    onBatch: (() -> Unit)? = null,
-    onLinkGrabber: (() -> Unit)? = null,
     onAddTorrent: (() -> Unit)? = null,
     onPauseAll: () -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
@@ -107,15 +103,12 @@ fun MdmHomeScreen(
         onAddLink = if (state.allDone) null else onAddLink,
         onAddClipboard = if (state.allDone) null else onAddClipboard,
         onImportFile = if (state.allDone) null else onImportFile,
-        onBatch = if (state.allDone) null else onBatch,
-        onLinkGrabber = if (state.allDone) null else onLinkGrabber,
         onAddTorrent = if (state.allDone) null else onAddTorrent,
     ) { inner ->
         Column(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(inner)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
         ) {
             Column(
@@ -123,7 +116,7 @@ fun MdmHomeScreen(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = MdmFabClearance + 72.dp),
+                        .padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.allDone) {

@@ -4,20 +4,19 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,14 +27,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
@@ -51,6 +51,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,19 +59,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.android.m3e.R
+import kotlin.math.roundToInt
 
 /** The height the floating navigation bar takes at the bottom of the screen (0 when there is none). */
 val LocalMdmFloatingNavInset = compositionLocalOf { 0.dp }
@@ -85,9 +89,9 @@ enum class MdmTab(@StringRes val label: Int, @DrawableRes val icon: Int, val sou
 }
 
 /**
- * The frame every M3E screen shares: a compact top bar with MDM's logo and name, the floating
- * pill navigation bar with five equal destinations, and the one constructive action (Add link)
- * as a round floating button above it when the screen has one.
+ * The frame every M3E screen shares: a big bold page title in the top bar, the floating pill
+ * navigation bar with five equal destinations, and the one constructive action (Add link) as a
+ * round floating button above it when the screen has one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -98,8 +102,6 @@ fun MdmShell(
     onAddLink: (() -> Unit)? = null,
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
-    onBatch: (() -> Unit)? = null,
-    onLinkGrabber: (() -> Unit)? = null,
     onAddTorrent: (() -> Unit)? = null,
     back: (() -> Unit)? = null,
     screenTitle: String? = null,
@@ -110,6 +112,7 @@ fun MdmShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var addExpanded by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val configuration = LocalConfiguration.current
     val wide = back == null && configuration.screenWidthDp >= 720 && configuration.screenWidthDp > configuration.screenHeightDp
     Scaffold(
@@ -117,58 +120,54 @@ fun MdmShell(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             Column {
-            TopAppBar(
-                title = {
-                    if (back != null) {
-                        Text(
-                            screenTitle.orEmpty(),
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Image(
-                                painterResource(R.drawable.mdm_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(26.dp).clip(CircleShape),
-                            )
+                TopAppBar(
+                    title = {
+                        if (back != null) {
                             Text(
-                                "MDM",
-                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                screenTitle.orEmpty(),
+                                style = MaterialTheme.typography.titleLargeEmphasized,
                                 maxLines = 1,
-                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            if (topBarSearch != null) {
-                                Box(modifier = Modifier.weight(1f)) { topBarSearch() }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    tr(tab.source),
+                                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (topBarSearch != null) {
+                                    Box(modifier = Modifier.weight(1f)) { topBarSearch() }
+                                }
                             }
                         }
-                    }
-                },
-                actions = {
-                    if (topBarAction != null) {
-                        Box(modifier = Modifier.padding(end = 8.dp)) { topBarAction() }
-                    }
-                },
-                navigationIcon = {
-                    if (back != null) {
-                        IconButton(onClick = back) {
-                            Icon(
-                                painterResource(R.drawable.glyph_back),
-                                contentDescription = tr("Back"),
-                            )
+                    },
+                    actions = {
+                        if (topBarAction != null) {
+                            Box(modifier = Modifier.padding(end = 8.dp)) { topBarAction() }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-            notice?.invoke()
+                    },
+                    navigationIcon = {
+                        if (back != null) {
+                            IconButton(onClick = back) {
+                                Icon(
+                                    painterResource(R.drawable.glyph_back),
+                                    contentDescription = tr("Back"),
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+                notice?.invoke()
             }
         },
         bottomBar = {
@@ -194,13 +193,34 @@ fun MdmShell(
         },
         floatingActionButton = {
             if (onAddLink != null) {
-                val hasMenu = onAddClipboard != null || onImportFile != null || onBatch != null || onLinkGrabber != null || onAddTorrent != null
+                val hasMenu = onAddClipboard != null || onImportFile != null || onAddTorrent != null
                 val fabRotation by
                     animateFloatAsState(
                         targetValue = if (addExpanded) 45f else 0f,
                         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         label = "fabIcon",
                     )
+                val menuProgress = remember { Animatable(0f) }
+                LaunchedEffect(addExpanded) {
+                    if (addExpanded) {
+                        menuProgress.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 460f))
+                    } else {
+                        menuProgress.animateTo(0f, tween(durationMillis = 120))
+                    }
+                }
+                val actions =
+                    buildList {
+                        if (onImportFile != null) {
+                            add(Triple(tr("Import from a text file"), R.drawable.glyph_file_doc, onImportFile))
+                        }
+                        if (onAddClipboard != null) {
+                            add(Triple(tr("From clipboard"), R.drawable.glyph_paste, onAddClipboard))
+                        }
+                        if (onAddTorrent != null) {
+                            add(Triple(tr("Add .torrent"), R.drawable.glyph_file_torrent, onAddTorrent))
+                        }
+                        add(Triple(tr("Add link"), R.drawable.glyph_link, onAddLink))
+                    }
                 Column(
                     modifier = Modifier.padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.End,
@@ -208,57 +228,39 @@ fun MdmShell(
                 ) {
                     AnimatedVisibility(
                         visible = addExpanded && hasMenu,
-                        enter =
-                            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 } +
-                                scaleIn(initialScale = 0.9f, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-                        exit =
-                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                                slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 } +
-                                scaleOut(targetScale = 0.9f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+                        enter = fadeIn(tween(durationMillis = 140)),
+                        exit = fadeOut(tween(durationMillis = 140)),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.End,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            MdmFabMenuAction(tr("Add link"), R.drawable.glyph_add) {
-                                addExpanded = false
-                                onAddLink()
-                            }
-                            if (onAddClipboard != null) {
-                                MdmFabMenuAction(tr("From clipboard"), R.drawable.glyph_share) {
-                                    addExpanded = false
-                                    onAddClipboard()
-                                }
-                            }
-                            if (onImportFile != null) {
-                                MdmFabMenuAction(tr("Import text file"), R.drawable.glyph_folder) {
-                                    addExpanded = false
-                                    onImportFile()
-                                }
-                            }
-                            if (onBatch != null) {
-                                MdmFabMenuAction(tr("Batch download"), R.drawable.glyph_download) {
-                                    addExpanded = false
-                                    onBatch()
-                                }
-                            }
-                            if (onLinkGrabber != null) {
-                                MdmFabMenuAction(tr("Link grabber"), R.drawable.glyph_globe) {
-                                    addExpanded = false
-                                    onLinkGrabber()
-                                }
-                            }
-                            if (onAddTorrent != null) {
-                                MdmFabMenuAction(tr("Open .torrent file"), R.drawable.glyph_folder) {
-                                    addExpanded = false
-                                    onAddTorrent()
+                            actions.forEachIndexed { index, (label, icon, action) ->
+                                val order = actions.lastIndex - index
+                                Box(
+                                    modifier =
+                                        Modifier.graphicsLayer {
+                                            val p = ((menuProgress.value * (actions.size + 1)) - order).coerceIn(0f, 1f)
+                                            alpha = p
+                                            translationY = (1f - p) * 24.dp.toPx()
+                                            val s = 0.92f + 0.08f * p
+                                            scaleX = s
+                                            scaleY = s
+                                        }
+                                ) {
+                                    MdmFabMenuAction(label, icon) {
+                                        addExpanded = false
+                                        action()
+                                    }
                                 }
                             }
                         }
                     }
                     FloatingActionButton(
-                        onClick = { if (hasMenu) addExpanded = !addExpanded else onAddLink() },
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            if (hasMenu) addExpanded = !addExpanded else onAddLink()
+                        },
                         shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -321,6 +323,7 @@ private fun MdmNavRail(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier,
         color = colors.surfaceContainerLow,
@@ -335,6 +338,7 @@ private fun MdmNavRail(
             for (item in MdmTab.entries) {
                 val on = item == selected
                 val label = tr(item.source)
+                val interaction = remember { MutableInteractionSource() }
                 val container by
                     animateColorAsState(
                         targetValue = if (on) colors.primary else Color.Transparent,
@@ -356,7 +360,18 @@ private fun MdmNavRail(
                 Column(
                     modifier = Modifier
                         .width(64.dp)
-                        .selectable(selected = on, onClick = { onTab(item) }, role = Role.Tab)
+                        .selectable(
+                            selected = on,
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = {
+                                if (!on) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    onTab(item)
+                                }
+                            },
+                            role = Role.Tab,
+                        )
                         .semantics { contentDescription = label }
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -394,26 +409,43 @@ private fun MdmNavRail(
 
 @Composable
 private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.95f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "fabActionScale",
+        )
     Surface(
-        onClick = onClick,
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
         shape = RoundedCornerShape(percent = 50),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        interactionSource = interaction,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge)
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelLargeEmphasized)
         }
     }
 }
 
 /**
  * The bottom dock lifted off the edge into a tactile capsule: a tonal surface step and a bright
- * selected pill that tints the active destination while the other icons stay quiet.
+ * selected pill that slides between destinations while the other icons stay quiet.
  */
 @Composable
 fun MdmFloatingNavBar(
@@ -421,28 +453,51 @@ fun MdmFloatingNavBar(
     onTab: (MdmTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val pillIndex by
+        animateFloatAsState(
+            targetValue = selected.ordinal.toFloat(),
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+            label = "navPillIndex",
+        )
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
         shadowElevation = 0.dp,
     ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
-            MdmTab.entries.forEach { item ->
-                MdmFloatingNavItem(
-                    item = item,
-                    label = tr(item.source),
-                    selected = item == selected,
-                    onClick = { onTab(item) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
+            val itemWidth = maxWidth / MdmTab.entries.size
+            Box(
+                modifier =
+                    Modifier.offset { IntOffset((pillIndex * itemWidth.toPx()).roundToInt(), 0) }
+                        .width(itemWidth)
+                        .fillMaxHeight()
+                        .padding(horizontal = 4.dp)
+                        .background(colors.primary, RoundedCornerShape(percent = 50)),
+            )
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MdmTab.entries.forEach { item ->
+                    MdmFloatingNavItem(
+                        item = item,
+                        label = tr(item.source),
+                        selected = item == selected,
+                        onClick = {
+                            if (item != selected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onTab(item)
+                            }
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
             }
         }
     }
@@ -460,27 +515,21 @@ private fun MdmFloatingNavItem(
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val container by
-        animateColorAsState(
-            targetValue = if (selected) colors.primary else Color.Transparent,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "navItemContainer",
-        )
     val content by
         animateColorAsState(
             targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            animationSpec = tween(durationMillis = 160, delayMillis = if (selected) 80 else 0),
             label = "navItemContent",
         )
     val iconScale by
         animateFloatAsState(
-            targetValue = if (selected) 1.08f else 1f,
+            targetValue = if (selected) 1.1f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "navItemIconScale",
         )
     val pressScale by
         animateFloatAsState(
-            targetValue = if (pressed) 0.96f else 1f,
+            targetValue = if (pressed) 0.9f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "navItemPressScale",
         )
@@ -494,32 +543,24 @@ private fun MdmFloatingNavItem(
                 .selectable(
                     selected = selected,
                     interactionSource = interaction,
-                    indication = LocalIndication.current,
+                    indication = null,
                     onClick = onClick,
                     role = Role.Tab,
                 )
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 2.dp),
-            shape = RoundedCornerShape(percent = 50),
-            color = container,
-            contentColor = content,
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(item.icon),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        },
-                )
-            }
-        }
+        Icon(
+            painterResource(item.icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                },
+        )
     }
 }
 

@@ -14894,3 +14894,33 @@ unit	{n} Mbit/s	{n} Mbit/s
 	Open queue	Abrir cola
 	Start queue	Iniciar cola
 	Stop queue	Detener cola
+	Import from a text file	Importar desde un archivo de texto
+	Add .torrent	Añadir .torrent
+	Checksum	Suma de comprobación
+	New address	Nueva dirección
+	Move {n} downloads	Mover {n} descargas
+	Matches ({algo})	Coincide ({algo})
+	Does NOT match. The file's {algo} is {got}	No coincide. El {algo} del archivo es {got}
+	The file couldn't be read	No se pudo leer el archivo
+	Saved: checked when the download ends	Guardada: se comprobará al terminar la descarga
+	The file isn't finished; the checksum is kept for when it ends.	El archivo aún no está terminado; la suma de comprobación se guarda para cuando termine.
+	File: {path}	Archivo: {path}
+	The download continues from the new address; its size and checks must match.	La descarga continúa desde la nueva dirección; su tamaño y su suma de comprobación deben coincidir.
+	Headers (Name: value, one per line)	Cabeceras (Nombre: valor, una por línea)
+	Proxy (empty: global)	Proxy (vacío: el global)
+	Referer	Referente
+	Paste the checksum the site publishes (MD5, SHA-1, SHA-256, SHA-512 or CRC32). If it doesn't name the algorithm, its length tells it.	Pega la suma de comprobación que publica el sitio (MD5, SHA-1, SHA-256, SHA-512 o CRC32). Si no indica el algoritmo, se deduce por su longitud.
+	{n} certificate	{n} certificado
+	{n} certificates	{n} certificados
+	Connections: 1 to 64	Conexiones: de 1 a 64
+	Bad header: {line} (Name: value)	Cabecera incorrecta: {line} (Nombre: valor)
+	The server asks for a user name and password.	El servidor pide un nombre de usuario y una contraseña.
+	Direct	Directa
+	Through account	A través de la cuenta
+	Enter a link	Escribe un enlace
+	Default folder	Carpeta predeterminada
+	Resumable	Reanudable
+	File exists	El archivo existe
+	Move refused	Movimiento rechazado
+	Event log	Registro de eventos
+	Segments	Segmentos
