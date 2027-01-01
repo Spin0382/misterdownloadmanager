@@ -23,16 +23,18 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
@@ -78,11 +80,13 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,7 +94,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -100,14 +106,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.misterdownloadmanager.android.m3e.R as M3eR
 import com.misterdownloadmanager.android.m3e.theme.MdmTheme
 import com.misterdownloadmanager.android.m3e.theme.MdmThemeMode
 import com.misterdownloadmanager.android.m3e.theme.mdmTnum
+import com.misterdownloadmanager.android.m3e.ui.LocalMdmPersistentNav
+import com.misterdownloadmanager.android.m3e.ui.MdmBackGuard
 import com.misterdownloadmanager.android.m3e.ui.MdmDialog
 import com.misterdownloadmanager.android.m3e.ui.MdmDownload
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadStatus
 import com.misterdownloadmanager.android.m3e.ui.MdmDownloadsScreen
+import com.misterdownloadmanager.android.m3e.ui.MdmFloatingNavBar
 import com.misterdownloadmanager.android.m3e.ui.MdmGroupedColumn
 import com.misterdownloadmanager.android.m3e.ui.MdmHomeScreen
 import com.misterdownloadmanager.android.m3e.ui.MdmNoticeBar
@@ -124,6 +135,7 @@ import com.misterdownloadmanager.android.m3e.ui.MdmTab
 import com.misterdownloadmanager.android.m3e.ui.rememberCyclingMorphShape
 import com.misterdownloadmanager.android.m3e.ui.mdmFileTypeIcon
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -174,6 +186,9 @@ private object MdmFormats {
     fun decimal(value: Double, digits: Int = 2): String =
         String.format(locale, "%.${digits}f", value)
 }
+
+/** Strong ease-out shared by the shell's tab transition and the browser-opening motion. */
+private val MdmTabEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
 /** Only the engine's two default queues are built-ins; user queues may share any other name. */
 private fun isBuiltinQueueName(name: String): Boolean =
@@ -232,6 +247,14 @@ class M3eActivity : ComponentActivity() {
     @Volatile
     private var polling = true
 
+    /** Sends the app to the background only when Compose has nothing open to close first. */
+    private val exitBack =
+        object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                moveTaskToBack(true)
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -245,14 +268,7 @@ class M3eActivity : ComponentActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
         }
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    moveTaskToBack(true)
-                }
-            },
-        )
+        onBackPressedDispatcher.addCallback(exitBack)
         val prefs = getSharedPreferences("m3e", MODE_PRIVATE)
         showWelcome.value = !prefs.getBoolean("welcome_seen", false)
         amoled.value = prefs.getBoolean("amoled", false)
@@ -576,13 +592,16 @@ class M3eActivity : ComponentActivity() {
         }
     }
 
-    private fun openBrowser() {
+    private fun openBrowser(show: String? = null): Boolean =
         try {
-            startActivity(Intent(this, BrowserActivity::class.java))
+            val intent = Intent(this, BrowserActivity::class.java)
+            if (show != null) intent.putExtra(Browser.EXTRA_SHOW, show)
+            startActivity(intent)
+            true
         } catch (t: Throwable) {
             Log.w("mdm", "the browser didn't open", t)
+            false
         }
-    }
 
     private fun idsJson(ids: List<Int>): JSONArray {
         val a = JSONArray()
@@ -778,6 +797,28 @@ class M3eActivity : ComponentActivity() {
         var moveIds by remember { mutableStateOf<List<Int>?>(null) }
         var showBatch by rememberSaveable { mutableStateOf(false) }
         var showGrabber by rememberSaveable { mutableStateOf(false) }
+        var browserOpening by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        DisposableEffect(Unit) {
+            val observer =
+                LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_START) browserOpening = false
+                }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
+        fun openBrowserWithMotion(show: String? = null) {
+            if (browserOpening) return
+            browserOpening = true
+            scope.launch {
+                delay(210)
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    browserOpening = false
+                    return@launch
+                }
+                if (!openBrowser(show)) browserOpening = false
+            }
+        }
 
         fun addUrls(urls: List<String>) {
             commands.execute {
@@ -845,8 +886,8 @@ class M3eActivity : ComponentActivity() {
 
         fun handleTab(next: MdmTab) {
             if (next == MdmTab.Browser) {
-                openBrowser()
-            } else {
+                openBrowserWithMotion()
+            } else if (!browserOpening) {
                 selectedTab.value = next
             }
         }
@@ -948,23 +989,45 @@ class M3eActivity : ComponentActivity() {
                 if (trashIds.value == trash) finishTrash(false)
             }
         }
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val dir = if (rtl) -1 else 1
+        val canExit = MdmBackGuard.depth == 0
+        SideEffect { exitBack.isEnabled = canExit }
+        val configuration = LocalConfiguration.current
+        val wide = configuration.screenWidthDp >= 720 && configuration.screenWidthDp > configuration.screenHeightDp
+        val showNavBar = !wide && MdmBackGuard.subpages == 0 && !browserOpening
+        val navHidden = remember { Animatable(0f) }
+        LaunchedEffect(showNavBar) {
+            if (showNavBar) {
+                navHidden.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f, visibilityThreshold = 0.001f),
+                )
+            } else {
+                navHidden.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 230, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)),
+                )
+            }
+        }
         Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
-                val forward = targetState.ordinal > initialState.ordinal
-                if (forward) {
-                    (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it / 4 * dir } + fadeOut(tween(160)))
-                } else {
-                    (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it / 4 * dir } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir } + fadeOut(tween(160)))
-                }
+                (fadeIn(tween(170, easing = MdmTabEaseOut)) +
+                    scaleIn(
+                        animationSpec = tween(220, easing = MdmTabEaseOut),
+                        initialScale = 0.98f,
+                        transformOrigin = TransformOrigin(0.5f, 0f),
+                    )) togetherWith
+                    (fadeOut(tween(120, easing = MdmTabEaseOut)) +
+                        scaleOut(
+                            animationSpec = tween(170, easing = MdmTabEaseOut),
+                            targetScale = 0.99f,
+                            transformOrigin = TransformOrigin(0.5f, 0f),
+                        ))
             },
             label = "tab",
         ) { currentTab ->
+            CompositionLocalProvider(LocalMdmPersistentNav provides true) {
             when (currentTab) {
             MdmTab.Home ->
                 MdmHomeScreen(
@@ -1103,7 +1166,7 @@ class M3eActivity : ComponentActivity() {
                     },
                     onAccountReset = { command(JSONObject().put("action", "debrid_signin_reset").toString()) },
                     onOpenBrowserSettings = {
-                        startActivity(Intent(this@M3eActivity, BrowserActivity::class.java).putExtra(Browser.EXTRA_SHOW, "settings"))
+                        openBrowserWithMotion("settings")
                     },
                     onPickFolder = { start, cb -> pickFolder(start, cb) },
                 )
@@ -1116,6 +1179,26 @@ class M3eActivity : ComponentActivity() {
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
                     onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onPauseAll = { pauseOrResumeAll() },
+                )
+            }
+            }
+        }
+        if (!wide) {
+            Box(
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = navHidden.value * (size.height + 24.dp.toPx())
+                        }
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                MdmFloatingNavBar(
+                    selected = tab,
+                    onTab = { next -> handleTab(next) },
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
                 )
             }
         }
