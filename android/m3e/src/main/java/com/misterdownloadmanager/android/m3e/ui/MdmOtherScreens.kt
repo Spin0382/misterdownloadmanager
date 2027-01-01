@@ -303,9 +303,9 @@ private fun QueueBackdrop(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val edge = if (rtl) -1f else 1f
-    val cookie = remember { MaterialShapes.Cookie9Sided.toShape() }
-    val clover = remember { MaterialShapes.Clover4Leaf.toShape() }
-    val burst = remember { MaterialShapes.SoftBurst.toShape() }
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
+    val clover = MaterialShapes.Clover4Leaf.toShape()
+    val burst = MaterialShapes.SoftBurst.toShape()
     Box(modifier = modifier.clipToBounds()) {
         MdmMorphBox(
             shape = cookie,
@@ -482,7 +482,7 @@ fun MdmQueuesScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     MdmMorphBox(
-                        shape = remember { MaterialShapes.Cookie9Sided.toShape() },
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
                         color = colors.primaryContainer,
                         modifier = Modifier.size(44.dp),
                     ) {
@@ -993,7 +993,7 @@ private fun QueuePage(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     MdmMorphBox(
-                                        shape = remember { MaterialShapes.Cookie9Sided.toShape() },
+                                        shape = MaterialShapes.Cookie9Sided.toShape(),
                                         color = colors.error,
                                         modifier = Modifier.size(36.dp),
                                     ) {
@@ -1280,7 +1280,7 @@ private fun QueuePage(
 @Composable
 private fun SectionLabel(text: String) {
     val colors = MaterialTheme.colorScheme
-    val marker = remember { MaterialShapes.Cookie4Sided.toShape() }
+    val marker = MaterialShapes.Cookie4Sided.toShape()
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -1303,7 +1303,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun RowIconTile(@DrawableRes icon: Int, danger: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    val shape = remember { MaterialShapes.Cookie12Sided.toShape() }
+    val shape = MaterialShapes.Cookie12Sided.toShape()
     MdmMorphBox(
         shape = shape,
         color = if (danger) colors.errorContainer else colors.secondaryContainer,
@@ -1460,7 +1460,7 @@ private fun QueueMemberRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    val tileShape = remember { MaterialShapes.Cookie12Sided.toShape() }
+    val tileShape = MaterialShapes.Cookie12Sided.toShape()
     MdmCompactCard(
         onClick = {
             haptics.tick()
