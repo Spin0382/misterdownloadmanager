@@ -496,6 +496,7 @@ fun MdmTextField(
 }
 
 /** A short list of choices as a tidy dialog: the picked row is tinted and ticked. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MdmChoiceDialog(
     title: String,

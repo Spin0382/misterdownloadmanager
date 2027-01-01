@@ -673,6 +673,7 @@ fun MdmSettingsScreen(
             MdmShell(
                 tab = MdmTab.Settings,
                 onTab = onTab,
+                notice = notice,
                 back = { sectionPath = path.substringBeforeLast('/', "") },
                 screenTitle = tr(pageSection.title),
                 modifier =

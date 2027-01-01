@@ -7,8 +7,8 @@
 // info.
 fn main() {
     catalogs();
-    // Android: the commit comes from the mdm-android crate at startup (help::set_commit), so the
-    // engine's own compilation doesn't change with every commit (its compiled-code cache hits).
+    // Android: the app passes the commit at startup (help::set_commit), so the engine's own
+    // compilation doesn't change with every commit (its compiled-code cache hits).
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
         commit();
     }

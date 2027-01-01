@@ -407,6 +407,7 @@ private fun MdmNavRail(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MdmFabMenuAction(label: String, icon: Int, onClick: () -> Unit) {
     val haptics = LocalHapticFeedback.current

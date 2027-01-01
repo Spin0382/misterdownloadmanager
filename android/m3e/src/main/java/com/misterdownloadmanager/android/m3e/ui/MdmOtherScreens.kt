@@ -180,8 +180,6 @@ fun MdmQueuesScreen(
     onAddLink: () -> Unit = {},
     onAddClipboard: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
-    onBatchDownload: (() -> Unit)? = null,
-    onLinkGrabber: (() -> Unit)? = null,
     onAddTorrent: (() -> Unit)? = null,
     onStart: (MdmQueue) -> Unit = {},
     onStop: (MdmQueue) -> Unit = {},
@@ -282,7 +280,7 @@ fun MdmQueuesScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(tr("New queue"))
                         }
-                        Spacer(Modifier.height(MdmFabClearance))
+                        Spacer(Modifier.height(LocalMdmFloatingNavInset.current + 16.dp))
                     }
                 }
             }

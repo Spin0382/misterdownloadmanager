@@ -1036,8 +1036,6 @@ class M3eActivity : ComponentActivity() {
                     onAddLink = { openAdd() },
                     onAddClipboard = { addFromClipboard() },
                     onImportFile = { filePicker.launch(arrayOf("text/plain", "*/*")) },
-                    onBatchDownload = { showBatch = true },
-                    onLinkGrabber = { showGrabber = true },
                     onAddTorrent = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
                     onStart = { command(JSONObject().put("action", "start_queue").put("queue", it.name).toString()); refreshNow() },
                     onStop = { command(JSONObject().put("action", "stop_queue").put("queue", it.name).toString()); refreshNow() },
@@ -2194,6 +2192,8 @@ private fun PropertiesEditDialog(
     onSave: (JSONObject) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val badHeaderText = tr("Bad header: {line} (Name: value)")
+    val badConnectionsText = tr("Connections: 1 to 64")
     fun str(key: String): String =
         if (json.has(key) && !json.isNull(key)) json.optString(key) else ""
     val initialHeaders =
@@ -2364,9 +2364,9 @@ private fun PropertiesEditDialog(
                     if (!valid) {
                         error =
                             if (bad != null) {
-                                tr("Bad header: {line} (Name: value)").replace("{line}", bad.orEmpty())
+                                badHeaderText.replace("{line}", bad.orEmpty())
                             } else {
-                                tr("Connections: 1 to 64")
+                                badConnectionsText
                             }
                     } else {
                         val p = JSONObject()
@@ -3632,7 +3632,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
     var expected by remember(item.id) { mutableStateOf("") }
     var result by remember(item.id) { mutableStateOf<String?>(null) }
     var busy by remember(item.id) { mutableStateOf(false) }
-    var saved by remember(item.id) { mutableStateOf(false) }
+    var success by remember(item.id) { mutableStateOf(false) }
     var showInfo by remember(item.id) { mutableStateOf(false) }
     val matchesText = tr("Matches ({algo})")
     val mismatchText = tr("Does NOT match. The file's {algo} is {got}")
@@ -3677,7 +3677,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                 }
                 MdmTextField(
                     value = expected,
-                    onValueChange = { expected = it; result = null; saved = false },
+                    onValueChange = { expected = it; result = null; success = false },
                     label = tr("Checksum"),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -3686,7 +3686,7 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                     Text(
                         it,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (it.startsWith("Matches") || it == savedText) colors.primary else colors.error,
+                        color = if (success) colors.primary else colors.error,
                     )
                 }
                 if (item.path.isNotBlank() && item.status == MdmDownloadStatus.Done) {
@@ -3715,12 +3715,13 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                 onClick = {
                     val parsed = parseChecksum(expected.trim())
                     if (parsed == null) {
+                        success = false
                         result = notChecksumText
                     } else {
                         val (algo, want) = parsed
                         if (item.status != MdmDownloadStatus.Done) {
                             onExpectedSaved(expected.trim(), item.id)
-                            saved = true
+                            success = true
                             result = savedText
                         } else {
                             busy = true
@@ -3729,12 +3730,14 @@ private fun ChecksumDialog(item: MdmDownload, onDismiss: () -> Unit, onExpectedS
                                 Handler(Looper.getMainLooper()).post {
                                     busy = false
                                     if (got == null) {
+                                        success = false
                                         result = unreadableText
                                     } else if (got.equals(want, ignoreCase = true)) {
+                                        success = true
                                         result = matchesText.replace("{algo}", algo)
                                         onExpectedSaved(expected.trim(), item.id)
-                                        saved = true
                                     } else {
+                                        success = false
                                         result = mismatchText.replace("{algo}", algo).replace("{got}", got)
                                     }
                                 }
