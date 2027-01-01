@@ -362,16 +362,20 @@ private val grabberSpecs =
         SettingSpec.Text("Only these file types", "grabber_types"),
     )
 
+private val proxyModes =
+    listOf(
+        0 to "No proxy/socks",
+        1 to "Use system settings",
+        2 to "Use automatic configuration script",
+        3 to "Manual proxy/socks configuration",
+    )
+
 private val proxyGroups =
     listOf(
         SpecGroup(
             null,
             listOf(
-                SettingSpec.Choice(
-                    "Proxy mode",
-                    "proxy_mode",
-                    listOf(0 to "None", 1 to "System", 2 to "Automatic script", 3 to "Manual"),
-                ),
+                SettingSpec.Choice("Proxy mode", "proxy_mode", proxyModes),
                 SettingSpec.Text("Script address", "proxy_script"),
                 SettingSpec.TextChoice(
                     "Proxy type",
@@ -1553,12 +1557,7 @@ private fun ConnectionPage(
 }
 
 private fun proxyModeName(mode: Int): String =
-    when (mode) {
-        1 -> "Use system settings"
-        2 -> "Use automatic configuration script"
-        3 -> "Manual proxy/socks configuration"
-        else -> "No proxy/socks"
-    }
+    proxyModes.firstOrNull { it.first == mode }?.second ?: proxyModes.first().second
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
