@@ -362,6 +362,7 @@ class M3eActivity : ComponentActivity() {
 
     override fun onStop() {
         inFront = false
+        UiEngine.leaving()
         super.onStop()
     }
 
