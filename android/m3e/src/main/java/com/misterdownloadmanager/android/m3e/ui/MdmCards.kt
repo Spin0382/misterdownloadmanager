@@ -400,9 +400,9 @@ fun MdmShapeBackdrop(
 @Composable
 fun Modifier.mdmShapeBackdrop(): Modifier {
     val colors = MaterialTheme.colorScheme
-    val top = remember { MaterialShapes.Cookie12Sided.toPath() }
-    val bottom = remember { MaterialShapes.Clover4Leaf.toPath() }
-    val accent = remember { MaterialShapes.Cookie9Sided.toPath() }
+    val top = MaterialShapes.Cookie12Sided.toPath()
+    val bottom = MaterialShapes.Clover4Leaf.toPath()
+    val accent = MaterialShapes.Cookie9Sided.toPath()
     val low = colors.surfaceContainerLow
     val accentColor = colors.primaryContainer
     return drawWithCache {
