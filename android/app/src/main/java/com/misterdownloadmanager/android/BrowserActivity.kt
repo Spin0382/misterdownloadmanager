@@ -94,9 +94,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private lateinit var bars: LinearLayout
     private var barsHidden = false
     /**
-     * A phone on its side (or a tablet): MDM's pages on a rail along the reading's start, the
-     * browser's buttons in the address bar, so the page keeps the screen's height (#2481: the two
-     * bottom bars left it a third), as the app's own landscape has it (phone.rs).
+     * A phone on its side (or a tablet): the browser's buttons in the address bar and no bottom
+     * bar, so the page keeps the screen's height (#2481: the two bottom bars left it a third),
+     * as the app's own landscape has it (phone.rs).
      */
     private var wide = false
 
@@ -464,7 +464,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             setBackgroundColor(k.sheet)
             minimumHeight = k.dp(56)
         }
-        // Side by side in the bottom bar; on their side, in the address bar after the shield.
+        // Side by side in the bottom bar; on their side, in the address bar.
         fun cell(v: View) = if (wide) {
             top.addView(v, LinearLayout.LayoutParams(k.dp(48), ViewGroup.LayoutParams.WRAP_CONTENT))
         } else {
@@ -500,10 +500,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         cell(backButton); cell(forwardButton); cell(reloadButton); cell(tabsCell)
         cell(k.iconButton(Glyph.Kind.MENU, tr("Menu")) { menuSheet() })
         // The browser's own controls at the bottom; MDM's floating navigation bar stays in the
-        // app (it goes down as the browser opens), so the browser leaves it out.
+        // app (it goes down as the browser opens), so the browser leaves it out. On its side the
+        // controls are in the address bar and no bar is below.
         bars = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(k.sheet) }
-        bars.addView(bottom, k.matchWrap())
-        column.addView(bars, k.matchWrap())
+        if (!wide) {
+            bars.addView(bottom, k.matchWrap())
+            column.addView(bars, k.matchWrap())
+        }
         // Edge to edge: the bars stand clear of the status and navigation bars and the keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val system = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
