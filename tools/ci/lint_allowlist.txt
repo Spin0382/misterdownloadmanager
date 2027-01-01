@@ -19,8 +19,9 @@ data-dir | tools/lab/macos/showcase.sh | | lib.sh's start function gives every c
 data-dir | tools/lab/update/upd-win.ps1 | | each copy is portable, with its own data folder beside it (data\ next to the copied program)
 
 # android-exported
-android-exported | android/app/src/main/AndroidManifest.xml | .MainActivity | the launcher activity: Android starts it, and it takes shared links and files (SEND, VIEW)
+android-exported | android/app/src/main/AndroidManifest.xml | .MainActivity | the egui activity: the target of the .DownloadLink alias and the screen the smoke test starts first
 android-exported | android/app/src/main/AndroidManifest.xml | .DownloadLink | MainActivity's alias for a file's link handed over with its type (a browser's "open the download with another app")
+android-exported | android/app/src/main/AndroidManifest.xml | .M3eActivity | the launcher activity of the M3E Compose UI: Android starts it, and it takes shared links, web pages and .torrent files (SEND, VIEW)
 
 # debug-code: messages meant for the terminal MDM was started from.
 debug-code | crates/app/src/headless.rs | | the headless mode's (--headless, the command line's server) own messages to its terminal

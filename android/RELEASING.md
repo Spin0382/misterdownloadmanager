@@ -187,8 +187,8 @@ There are two ways, with the same result: GitHub's runners build it and the main
    `build-info.json` names this commit and its versionCode, `SHA256SUMS.txt` matches and the
    files are a release's; then signs the APKs with `apksigner` (v1, v2 and v3) and the AAB with
    `jarsigner` (SHA-256, SHA384withRSA, as the Gradle build signs it), checks that signing
-   changed no entry of any file (the AAB only gains its signature's files), and runs
-   `verify-release.mjs --expect-cert` with the certificate above. The key and its passwords
+   changed no entry of any file (the AAB and each APK only gain their JAR signature's files),
+   and runs `verify-release.mjs --expect-cert` with the certificate above. The key and its passwords
    never leave this computer: they reach `apksigner` and `jarsigner` through their environment.
 3. Optional: a quick look at the signed files on an emulator or a phone (the Play edition as
    below, with bundletool). The `smoke` job of step 1 is the release build's device run;

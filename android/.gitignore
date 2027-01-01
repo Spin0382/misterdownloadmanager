@@ -4,7 +4,7 @@
 build/
 local.properties
 # A Gradle wrapper made locally (`gradle wrapper`, android/README.md): no wrapper, and no
-# binaries, in the tree; Gradle 8.14.3 itself builds the project.
+# binaries, in the tree; Gradle 9.9.4 itself builds the project.
 gradlew
 gradlew.bat
 gradle/wrapper/

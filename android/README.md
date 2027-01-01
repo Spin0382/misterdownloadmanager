@@ -1,9 +1,12 @@
 # Mister Download Manager for Android
 
-The Android app: MDM's own engine and interface (crates/app) in a GameActivity, laid out for a
-phone. `crates/android` is the native library the activity loads (`libmdm.so`); this folder is
-the Gradle project around it: the activity, what keeps downloads going in the background and
-their notifications (`Transfers.kt`), Android's keystore, alarms, clipboard, pickers and intents
+The Android app: MDM's own engine and interface (crates/app), laid out for a phone. The app icon
+opens the Jetpack Compose UI in `android/m3e` (`M3eActivity.kt`,
+[android/m3e/README.md](m3e/README.md)); the egui interface in a GameActivity (`MainActivity.kt`)
+is built in the same APK and is the screen the emulator smoke test starts first.
+`crates/android` is the native library the activity loads (`libmdm.so`); this folder is the
+Gradle project around it: the activity, what keeps downloads going in the background and their
+notifications (`Transfers.kt`), Android's keystore, alarms, clipboard, pickers and intents
 for the app (`Platform.kt`, `Picker.kt`), and the folders picked on a removable drive, which
 Android lets MDM write only through the picker's grant (`Docs.kt`, `crates/engine/src/docs.rs`), and the helper programs the APK carries.
 
@@ -31,7 +34,8 @@ Everything else is the same: files, torrents, queues, the Scheduler, the phone l
 - Rust with the Android targets: `rustup target add aarch64-linux-android` (and
   `armv7-linux-androideabi`, `x86_64-linux-android` for those ABIs), and
   `cargo install cargo-ndk --version 4.1.2 --locked`
-- JDK 21, and the Android SDK with NDK 28.2.13676358 (`sdkmanager "ndk;28.2.13676358"`);
+- JDK 21, and the Android SDK with NDK 28.2.13676358 and platform 37.1
+  (`sdkmanager "ndk;28.2.13676358" "platforms;android-37.1"`);
   `ANDROID_HOME` (or `local.properties`' `sdk.dir`) set
 - [Gradle 9.9.4](https://gradle.org/releases/) (its SHA-256,
   `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`, is published at

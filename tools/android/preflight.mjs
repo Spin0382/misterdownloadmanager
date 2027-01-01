@@ -63,8 +63,8 @@ export async function preflight({ release = false, fix = false, abis = Object.ke
     bad("no Android SDK", "the Android SDK (Android Studio, or its command-line tools), with ANDROID_HOME set to it");
   } else {
     ok(`Android SDK (${sdk.source}): ${sdk.dir}`);
-    if (fs.existsSync(path.join(sdk.dir, "platforms", "android-36"))) ok("platform android-36");
-    else warn("platform android-36 isn't installed: Gradle downloads it if the SDK's licences are accepted");
+    if (fs.existsSync(path.join(sdk.dir, "platforms", "android-37.1"))) ok("platform android-37.1");
+    else warn("platform android-37.1 isn't installed: Gradle downloads it if the SDK's licences are accepted");
     const tools = buildTools(sdk.dir);
     if (tools) ok(`build-tools ${path.basename(tools)} (apksigner)`);
     else warn('no build-tools: sdkmanager "build-tools;36.0.0" (apksigner checks the signed APKs)');

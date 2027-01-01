@@ -19,7 +19,7 @@
 // signs them) and the AAB with jarsigner (SHA-256 digests, SHA384withRSA, as the Gradle build's
 // signer does), with the key MDM_ANDROID_KEYSTORE_PROPS names; its passwords go to those
 // programs through their environment only. Signing must leave every entry of every file as it
-// was (the AAB gains only its JAR signature's files). The signed release (--out,
+// was (the AAB and the APKs gain only their JAR signature's files). The signed release (--out,
 // target/android-release by default, which must be empty) then has the same files and names as
 // `build-android.mjs release` makes, and is checked with verify-release.mjs --expect-cert
 // (the release certificate by default).
