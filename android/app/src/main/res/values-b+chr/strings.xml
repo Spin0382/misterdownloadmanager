@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">ᎤᏃᎴ</string>
     <!-- machine -->
-    <string name="browser_tabs">ᎦᎷᎯᏍᏗ</string>
     <!-- machine -->
-    <string name="browser_private">ᎠᏍᎦᏰᎬᎢ</string>
     <!-- machine -->
-    <string name="browser_list">ᏗᎦᏛᏅᏗ</string>
     <!-- machine -->
-    <string name="browser_grid">ᏗᎦᏛᏅᏗ</string>
     <!-- machine -->
-    <string name="browser_close_all">ᏂᎦᏗᏳ ᎤᏅᏒ</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ᎤᏃᎴ ᎢᏳᏩᎪᏗ ᏗᏓᏁᏟᏴᏍᏗ</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ᎥᏝ ᏗᎦᏛᏅᏗ</string>
     <!-- machine -->
-    <string name="browser_new_tab">ᎢᏤ ᏗᎦᏛᏅᏗ</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">ᎢᏤ ᎤᏅᏒ ᏗᎦᏛᏅᏗ</string>
     <!-- machine -->
-    <string name="browser_close_tab">ᎤᏅᏒ ᎤᏅᏒ</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d ᏚᏲᏍᏔᏅᎢ</string>
 </resources>

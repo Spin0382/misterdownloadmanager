@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Dayandır</string>
     <!-- machine -->
-    <string name="browser_tabs">Nişanlar</string>
     <!-- machine -->
-    <string name="browser_private">Şəxsi</string>
     <!-- machine -->
-    <string name="browser_list">Siyahı</string>
     <!-- machine -->
-    <string name="browser_grid">Cədvəl</string>
     <!-- machine -->
-    <string name="browser_close_all">Hamısını bağla</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Şəxsi nişanları bağla</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Tab yoxdur</string>
     <!-- machine -->
-    <string name="browser_new_tab">Yeni tab</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Yeni şəxsi tab</string>
     <!-- machine -->
-    <string name="browser_close_tab">Tabı bağla</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d bloklandı</string>
 </resources>

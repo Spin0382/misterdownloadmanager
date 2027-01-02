@@ -2,6 +2,10 @@
 
 > Diferencias conocidas y pendientes tras la revisión final: [m3e-parity-gaps.md](m3e-parity-gaps.md).
 
+> **Estado (2027-01-01):** documento histórico de la revisión inicial (diciembre de 2026). Los
+> bloqueantes 1.1–1.5 están resueltos en la rama actual; el estado vigente y las diferencias que
+> quedan están en [m3e-parity-gaps.md](m3e-parity-gaps.md).
+
 Revisión de código de la rama `m3e/design` (diciembre 2026). Compara la UI Compose
 (`android/m3e/**`, `M3eActivity.kt`) y el puente con el motor
 (`crates/app/src/app.rs` `answer_ui` / `answer_in`, `crates/app/src/android.rs`
@@ -11,7 +15,7 @@ Revisión de código de la rama `m3e/design` (diciembre 2026). Compara la UI Com
 integración Android (`AndroidManifest.xml`, `Platform.kt`, `Alarms.kt`,
 `Transfers.kt`, `BrowserActivity.kt`).
 
-**Conclusión:** M3E tiene el armazón (5 pestañas, Home/Downloads/Queues/Settings
+**Conclusión de la revisión inicial (histórica):** M3E tiene el armazón (5 pestañas, Home/Downloads/Queues/Settings
 básicos, búsqueda, orden, hoja de propiedades), pero **no está cerca del 1:1**.
 Faltan áreas completas (torrents, vídeo, Link grabber, lote, categorías,
 selección múltiple, detalle/progreso, idioma, Welcome/Help/Updates/Crash) y hay
@@ -87,7 +91,7 @@ Orden acordado para llegar al 1:1:
 
 ---
 
-## 1. Bloqueantes
+## 1. Bloqueantes (todos resueltos; ver la nota de estado)
 
 ### 1.1 El motor de M3E no dibuja ninguna ventana/sheet de egui
 

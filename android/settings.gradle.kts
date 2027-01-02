@@ -41,6 +41,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "MisterDownloadManager"
 include(":app")
-// The Material 3 Expressive (Jetpack Compose) UI prototype and its screenshot tests. Not part of
-// the shipped app yet: android/m3e/README.md.
+// The Material 3 Expressive (Jetpack Compose) phone UI (M3eActivity) and its screenshot tests:
+// android/m3e/README.md.
 include(":m3e")

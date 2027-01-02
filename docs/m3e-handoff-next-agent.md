@@ -1,9 +1,13 @@
 # Handoff: continuar la paridad 1:1 de M3E (Compose) con la UI egui de teléfono
 
 Documento para un agente sin contexto previo. Léelo entero antes de tocar código.
-Repositorio: `/home/spin/Documentos/mrdownload-manager-android`, rama `m3e/design`,
-remoto `origin` = `https://github.com/Spin0382/misterdownloadmanager.git`.
-Último estado conocido: commits hasta `51e3646` (solo docs después de `d7599bb`).
+Repositorio: `Spin0382/misterdownloadmanager`, rama de trabajo `m3e/design` (histórico;
+estado actual en `m3e/review-final`), remoto `origin` =
+`https://github.com/Spin0382/misterdownloadmanager.git`.
+
+> **Estado (2027-01-01):** handoff histórico de diciembre de 2026. La mayor parte de §4 ya
+> está hecha y verificada; el estado vigente y lo que queda están en
+> [m3e-parity-gaps.md](m3e-parity-gaps.md).
 
 Antes de nada lee también:
 - `AGENTS.md` y `CONTRIBUTING.md` del repo (reglas del proyecto).
@@ -77,10 +81,11 @@ Android 10, armv7):
 6. **No builds locales de Rust** por indicación del usuario (son GBs y el
    `cargo check` local se queda bajando egui). La verificación es por CI.
    `cargo fmt --all --check` sí se permite en local.
-7. **Sparse checkout**: solo están presentes `.github`, `android`, `crates`,
-   `docs`, `i18n`, `tools` y archivos raíz permitidos. No crees carpetas nuevas
-   en la raíz (por eso el vendoreo está en `android/third-party/`).
-   Si añades archivos fuera de sitio, `git add` falla.
+7. **Sparse checkout**: están presentes `.github`, `android`, `crates`, `docs`,
+   `extension`, `i18n`, `tools` y archivos raíz permitidos (`extension` se añadió
+   para los textos del navegador). No crees carpetas nuevas en la raíz (por eso
+   el vendoreo está en `android/third-party/`). Si añades archivos fuera de
+   sitio, `git add` falla.
 8. **Permisos de archivos**: el working tree suele tener modos raros (740/755).
    Antes de `git add` haz `chmod 644 <archivo>` y añade solo tus archivos
    explícitamente (`git add ruta1 ruta2`), nunca `git add -A`.
@@ -166,6 +171,9 @@ Tests / CI:
   para él.
 
 ## 4. Qué hacer (trabajo pendiente, en orden recomendado)
+
+> **Nota (2027-01-01):** la mayoría de estos puntos ya están hechos; lo que sigue abierto está
+> en [m3e-parity-gaps.md](m3e-parity-gaps.md). Se conserva la lista como histórico.
 
 La lista detallada está en `docs/m3e-parity-gaps.md`. Prioridad sugerida:
 

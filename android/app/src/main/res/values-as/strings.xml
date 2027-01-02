@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">বন্ধ কৰক</string>
     <!-- machine -->
-    <string name="browser_tabs">টেবসমূহ</string>
     <!-- machine -->
-    <string name="browser_private">ব্যক্তিগত</string>
     <!-- machine -->
-    <string name="browser_list">তালিকা</string>
     <!-- machine -->
-    <string name="browser_grid">গ্ৰিড</string>
     <!-- machine -->
-    <string name="browser_close_all">সকলো বন্ধ কৰক</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ব্যক্তিগত টেপসমূহ বন্ধ কৰক</string>
     <!-- machine -->
-    <string name="browser_no_tabs">কোনো টেব নাই</string>
     <!-- machine -->
-    <string name="browser_new_tab">নতুন টেব</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">নতুন ব্যক্তিগত টেব</string>
     <!-- machine -->
-    <string name="browser_close_tab">টেব বন্ধ কৰক</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$dটা ব্লক কৰা হ’ল</string>
 </resources>

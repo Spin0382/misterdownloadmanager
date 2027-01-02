@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Atura</string>
     <!-- machine -->
-    <string name="browser_tabs">Pestanyes</string>
     <!-- machine -->
-    <string name="browser_private">Privades</string>
     <!-- machine -->
-    <string name="browser_list">Llista</string>
     <!-- machine -->
-    <string name="browser_grid">Quadrícula</string>
     <!-- machine -->
-    <string name="browser_close_all">Tanca-les totes</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Tanca les pestanyes privades</string>
     <!-- machine -->
-    <string name="browser_no_tabs">No hi ha pestanyes</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nova pestanya</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nova pestanya privada</string>
     <!-- machine -->
-    <string name="browser_close_tab">Tanca la pestanya</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d bloquejats</string>
 </resources>

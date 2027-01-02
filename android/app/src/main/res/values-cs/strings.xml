@@ -58,25 +58,13 @@
     <!-- machine -->
     <string name="notif_stop">Zastavit</string>
     <!-- machine -->
-    <string name="browser_tabs">Karty</string>
     <!-- machine -->
-    <string name="browser_private">Soukromé</string>
     <!-- machine -->
-    <string name="browser_list">Seznam</string>
     <!-- machine -->
-    <string name="browser_grid">Mřížka</string>
     <!-- machine -->
-    <string name="browser_close_all">Zavřít vše</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Zavřít soukromé karty</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Žádné karty</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nová karta</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nová soukromá karta</string>
     <!-- machine -->
-    <string name="browser_close_tab">Zavřít kartu</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blokováno</string>
 </resources>

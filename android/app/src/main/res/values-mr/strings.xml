@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">थांबवा</string>
     <!-- machine -->
-    <string name="browser_tabs">टॅब</string>
     <!-- machine -->
-    <string name="browser_private">खाजगी</string>
     <!-- machine -->
-    <string name="browser_list">सूची</string>
     <!-- machine -->
-    <string name="browser_grid">ग्रिड</string>
     <!-- machine -->
-    <string name="browser_close_all">सर्व बंद करा</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">खाजगी टॅब बंद करा</string>
     <!-- machine -->
-    <string name="browser_no_tabs">कोणतेही टॅब नाहीत</string>
     <!-- machine -->
-    <string name="browser_new_tab">नवीन टॅब</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">नवीन खाजगी टॅब</string>
     <!-- machine -->
-    <string name="browser_close_tab">टॅब बंद करा</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d अवरोधित</string>
 </resources>

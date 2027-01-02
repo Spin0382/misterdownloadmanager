@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Dừng</string>
     <!-- machine -->
-    <string name="browser_tabs">Thẻ</string>
     <!-- machine -->
-    <string name="browser_private">Riêng tư</string>
     <!-- machine -->
-    <string name="browser_list">Danh sách</string>
     <!-- machine -->
-    <string name="browser_grid">Dạng lưới</string>
     <!-- machine -->
-    <string name="browser_close_all">Đóng tất cả</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Đóng các tab riêng tư</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Không có tab nào</string>
     <!-- machine -->
-    <string name="browser_new_tab">Tab mới</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Tab riêng tư mới</string>
     <!-- machine -->
-    <string name="browser_close_tab">Đóng tab</string>
-    <!-- machine -->
-    <string name="browser_blocked">Đã chặn %1$d</string>
 </resources>

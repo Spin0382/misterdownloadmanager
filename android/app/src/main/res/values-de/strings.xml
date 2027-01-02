@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Anhalten</string>
     <!-- machine -->
-    <string name="browser_tabs">Tabs</string>
     <!-- machine -->
-    <string name="browser_private">Privat</string>
     <!-- machine -->
-    <string name="browser_list">Liste</string>
     <!-- machine -->
-    <string name="browser_grid">Raster</string>
     <!-- machine -->
-    <string name="browser_close_all">Alle schließen</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Private Tabs schließen</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Keine Tabs</string>
     <!-- machine -->
-    <string name="browser_new_tab">Neuer Tab</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Neuer privater Tab</string>
     <!-- machine -->
-    <string name="browser_close_tab">Tab schließen</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blockiert</string>
 </resources>

@@ -61,25 +61,13 @@
     <!-- machine -->
     <string name="notif_stop">Atal</string>
     <!-- machine -->
-    <string name="browser_tabs">Tabiau</string>
     <!-- machine -->
-    <string name="browser_private">Preifat</string>
     <!-- machine -->
-    <string name="browser_list">Rhestr</string>
     <!-- machine -->
-    <string name="browser_grid">Grid</string>
     <!-- machine -->
-    <string name="browser_close_all">Cau pob tab</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Cau tabiau preifat</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Dim tabiau</string>
     <!-- machine -->
-    <string name="browser_new_tab">Tab newydd</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Tab preifat newydd</string>
     <!-- machine -->
-    <string name="browser_close_tab">Cau tab</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d wedi\'u blocio</string>
 </resources>

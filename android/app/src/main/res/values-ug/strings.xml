@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">توختات</string>
     <!-- machine -->
-    <string name="browser_tabs">بەتكۈچلەر</string>
     <!-- machine -->
-    <string name="browser_private">شەخسىي</string>
     <!-- machine -->
-    <string name="browser_list">تىزىملىك</string>
     <!-- machine -->
-    <string name="browser_grid">كاتەكچە</string>
     <!-- machine -->
-    <string name="browser_close_all">ھەممىنى تاقاش</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">شەخسىي بەتكۈچلەرنى تاقاش</string>
     <!-- machine -->
-    <string name="browser_no_tabs">بەتكۈچ يوق</string>
     <!-- machine -->
-    <string name="browser_new_tab">يېڭى بەتكۈچ</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">يېڭى شەخسىي بەتكۈچ</string>
     <!-- machine -->
-    <string name="browser_close_tab">بەتكۈچنى تاقاش</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d توسۇلغان</string>
 </resources>

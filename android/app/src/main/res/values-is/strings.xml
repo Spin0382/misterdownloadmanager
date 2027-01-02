@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Stöðva</string>
     <!-- machine -->
-    <string name="browser_tabs">Flipar</string>
     <!-- machine -->
-    <string name="browser_private">Einkaflipar</string>
     <!-- machine -->
-    <string name="browser_list">Listi</string>
     <!-- machine -->
-    <string name="browser_grid">Rist</string>
     <!-- machine -->
-    <string name="browser_close_all">Loka öllum</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Loka einkaflipum</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Engir flipar</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nýr flipi</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nýr einkaflipi</string>
     <!-- machine -->
-    <string name="browser_close_tab">Loka flipa</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d lokaðar</string>
 </resources>

@@ -19,9 +19,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.tools.screenshot.PreviewTest
@@ -923,6 +925,60 @@ private fun SpanishStrings(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMdmStrings provides state) { content() }
 }
 
+private const val ARABIC_PREVIEW_TSV =
+    "\tEverything is downloaded\tتم تنزيل كل شيء\n" +
+    "\tAdd a link to start another download.\tأضف رابطا لبدء تنزيل آخر.\n" +
+    "\tAdd link\tإضافة رابط\n" +
+    "\tUnfinished\tغير مكتمل\n" +
+    "\tFinished\tمكتمل\n" +
+    "\tFailed\tفشل\n" +
+    "\tDownloads\tالتنزيلات\n" +
+    "\tNone\tلا شيء\n" +
+    "\tFree space\tالمساحة الخالية\n" +
+    "\tConnection\tالاتصال\n" +
+    "\tNext run\tالتشغيل التالي\n" +
+    "\tUpload\tالرفع\n" +
+    "\tSearch downloads\tالبحث في التنزيلات\n" +
+    "\tMore options\tالمزيد من الخيارات\n" +
+    "\tBatch download\tتنزيل جماعي\n" +
+    "\tLink grabber\tملتقط الروابط\n" +
+    "\tNo downloads yet\tلا توجد تنزيلات بعد\n" +
+    "\tClear search\tمسح البحث\n" +
+    "\tSelect all\tتحديد الكل\n" +
+    "\tPause\tإيقاف مؤقت\n" +
+    "\tResume\tمتابعة\n" +
+    "\tDelete\tحذف\n" +
+    "\tMove or rename\tنقل أو إعادة تسمية\n" +
+    "\tDownload again\tإعادة التنزيل\n" +
+    "\tVerify checksum\tالتحقق من بصمة الملف\n" +
+    "\tExtract\tاستخراج\n" +
+    "\tTest archive\tاختبار الأرشيف\n" +
+    "\tRemove from its queue\tإزالة من قائمة الانتظار\n" +
+    "\tDelete this download?\tحذف هذا التنزيل؟\n" +
+    "\tRemove from the list only\tإزالة من القائمة فقط\n" +
+    "\tDelete the file too\tحذف الملف أيضا\n" +
+    "\tCancel\tإلغاء\n" +
+    "\tPaused\tمتوقف مؤقتا\n" +
+    "\tPause {name}\tإيقاف {name} مؤقتا\n" +
+    "\tRetry {name}\tإعادة محاولة {name}\n" +
+    "\tOpen\tفتح\n" +
+    "\tShare\tمشاركة\n" +
+    "\tOpen folder\tفتح المجلد\n" +
+    "\tRetry\tأعد المحاولة\n" +
+    "\tProperties\tخصائص\n" +
+    "\tBack\tالسابق\n" +
+    "\tDismiss\tتجاهل\n"
+
+
+@Composable
+private fun ArabicStrings(content: @Composable () -> Unit) {
+    val state = remember { MdmStrings.parse(ARABIC_PREVIEW_TSV, true, "ar") }
+    CompositionLocalProvider(
+        LocalMdmStrings provides state,
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+    ) { content() }
+}
+
 @PreviewTest
 @Preview(name = "Home light", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
@@ -935,6 +991,13 @@ fun HomeLightPreview() {
 @Composable
 fun HomeDarkPreview() {
     MdmTheme(dark = true) { MdmHomeScreen(state = sampleHome()) }
+}
+
+@PreviewTest
+@Preview(name = "Home AMOLED", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
+@Composable
+fun HomeAmoledPreview() {
+    MdmTheme(dark = true, amoled = true) { MdmHomeScreen(state = sampleHome()) }
 }
 
 @PreviewTest
@@ -985,7 +1048,7 @@ fun HomeIdlePreview() {
 )
 @Composable
 fun HomeArabicPreview() {
-    MdmTheme(dark = false) { MdmHomeScreen(state = sampleHome()) }
+    ArabicStrings { MdmTheme(dark = false) { MdmHomeScreen(state = sampleHome()) } }
 }
 
 @PreviewTest
@@ -1015,15 +1078,30 @@ fun DownloadsDarkPreview() {
 }
 
 @PreviewTest
-@Preview(name = "Downloads Arabic", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, locale = "ar", showBackground = true)
+@Preview(name = "Downloads AMOLED", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
-fun DownloadsArabicPreview() {
-    MdmTheme(dark = false) {
+fun DownloadsAmoledPreview() {
+    MdmTheme(dark = true, amoled = true) {
         MdmDownloadsScreen(
             items = sampleDownloads(),
             onChangeFolder = {},
             onFreeUpSpace = {},
         )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Downloads Arabic", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, locale = "ar", showBackground = true)
+@Composable
+fun DownloadsArabicPreview() {
+    ArabicStrings {
+        MdmTheme(dark = false) {
+            MdmDownloadsScreen(
+                items = sampleDownloads(),
+                onChangeFolder = {},
+                onFreeUpSpace = {},
+            )
+        }
     }
 }
 
@@ -1453,7 +1531,7 @@ fun SettingsLanguagePreview() {
 @Preview(name = "Settings About", widthDp = BREAKPOINT_MOBILE_WIDTH, heightDp = BREAKPOINT_MOBILE_HEIGHT, showBackground = true)
 @Composable
 fun SettingsAboutPreview() {
-    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About, versionName = "0.6.0") }
+    MdmTheme(dark = false) { MdmSettingsScreen(startSection = MdmSettingsSection.About, versionName = "0.6.1") }
 }
 
 @PreviewTest

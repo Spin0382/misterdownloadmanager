@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">შეჩერება</string>
     <!-- machine -->
-    <string name="browser_tabs">ჩანართები</string>
     <!-- machine -->
-    <string name="browser_private">პირადი</string>
     <!-- machine -->
-    <string name="browser_list">სია</string>
     <!-- machine -->
-    <string name="browser_grid">ბადე</string>
     <!-- machine -->
-    <string name="browser_close_all">ყველა ჩანართის დახურვა</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">პირადი ჩანართების დახურვა</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ჩანართები არ არის</string>
     <!-- machine -->
-    <string name="browser_new_tab">ახალი ჩანართი</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">ახალი პირადი ჩანართი</string>
     <!-- machine -->
-    <string name="browser_close_tab">ჩანართის დახურვა</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d დაბლოკილია</string>
 </resources>

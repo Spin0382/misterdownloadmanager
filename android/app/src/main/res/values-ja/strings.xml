@@ -56,25 +56,13 @@
     <!-- machine -->
     <string name="notif_stop">停止</string>
     <!-- machine -->
-    <string name="browser_tabs">タブ</string>
     <!-- machine -->
-    <string name="browser_private">プライベート</string>
     <!-- machine -->
-    <string name="browser_list">リスト</string>
     <!-- machine -->
-    <string name="browser_grid">グリッド</string>
     <!-- machine -->
-    <string name="browser_close_all">すべて閉じる</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">プライベート タブを閉じる</string>
     <!-- machine -->
-    <string name="browser_no_tabs">タブがありません</string>
     <!-- machine -->
-    <string name="browser_new_tab">新しいタブ</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">新しいプライベート タブ</string>
     <!-- machine -->
-    <string name="browser_close_tab">タブを閉じる</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d 件をブロック済み</string>
 </resources>

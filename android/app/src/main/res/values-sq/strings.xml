@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Ndalo</string>
     <!-- machine -->
-    <string name="browser_tabs">Skedat</string>
     <!-- machine -->
-    <string name="browser_private">Privat</string>
     <!-- machine -->
-    <string name="browser_list">Listë</string>
     <!-- machine -->
-    <string name="browser_grid">Rrjetë</string>
     <!-- machine -->
-    <string name="browser_close_all">Mbyll të gjitha</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Mbyll skedat private</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Nuk ka skeda</string>
     <!-- machine -->
-    <string name="browser_new_tab">Skedë e re</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Skedë e re private</string>
     <!-- machine -->
-    <string name="browser_close_tab">Mbyll skedën</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d të bllokuara</string>
 </resources>

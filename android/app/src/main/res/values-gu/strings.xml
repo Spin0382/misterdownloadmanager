@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">રોકો</string>
     <!-- machine -->
-    <string name="browser_tabs">ટૅબ્સ</string>
     <!-- machine -->
-    <string name="browser_private">ખાનગી</string>
     <!-- machine -->
-    <string name="browser_list">સૂચિ</string>
     <!-- machine -->
-    <string name="browser_grid">ગ્રીડ</string>
     <!-- machine -->
-    <string name="browser_close_all">બધા બંધ કરો</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ખાનગી ટૅબ્સ બંધ કરો</string>
     <!-- machine -->
-    <string name="browser_no_tabs">કોઈ ટેબ નથી</string>
     <!-- machine -->
-    <string name="browser_new_tab">નવી ટેબ</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">નવી ખાનગી ટેબ</string>
     <!-- machine -->
-    <string name="browser_close_tab">ટેબ બંધ કરો</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d અવરોધિત</string>
 </resources>
