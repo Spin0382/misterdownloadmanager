@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">ਰੋਕੋ</string>
     <!-- machine -->
-    <string name="browser_tabs">ਟੈਬਾਂ</string>
     <!-- machine -->
-    <string name="browser_private">ਨਿੱਜੀ</string>
     <!-- machine -->
-    <string name="browser_list">ਸੂਚੀ</string>
     <!-- machine -->
-    <string name="browser_grid">ਗਰਿੱਡ</string>
     <!-- machine -->
-    <string name="browser_close_all">ਸਾਰੇ ਬੰਦ ਕਰੋ</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ਨਿੱਜੀ ਟੈਬਾਂ ਬੰਦ ਕਰੋ</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ਕੋਈ ਟੈਬ ਨਹੀਂ</string>
     <!-- machine -->
-    <string name="browser_new_tab">ਨਵੀਂ ਟੈਬ</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">ਨਵੀਂ ਨਿੱਜੀ ਟੈਬ</string>
     <!-- machine -->
-    <string name="browser_close_tab">ਟੈਬ ਬੰਦ ਕਰੋ</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d ਬਲੌਕ ਕੀਤੇ ਗਏ</string>
 </resources>

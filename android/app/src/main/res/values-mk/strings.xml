@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Стоп</string>
     <!-- machine -->
-    <string name="browser_tabs">Табови</string>
     <!-- machine -->
-    <string name="browser_private">Приватно</string>
     <!-- machine -->
-    <string name="browser_list">Листа</string>
     <!-- machine -->
-    <string name="browser_grid">Мрежа</string>
     <!-- machine -->
-    <string name="browser_close_all">Затворете ги сите</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Затворете ги приватните јазичиња</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Нема јазичиња</string>
     <!-- machine -->
-    <string name="browser_new_tab">Отворете ново јазиче</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Отворете ново приватно јазиче</string>
     <!-- machine -->
-    <string name="browser_close_tab">Затворете го јазичето</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d блокирани</string>
 </resources>

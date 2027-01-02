@@ -1,17 +1,20 @@
 # M3E vs. UI de teléfono egui: paridad y diferencias conocidas
 
-Revisión final de la rama `m3e/design` (commits `d7599bb` y posteriores hasta la fecha).
-Resumen: los flujos principales de teléfono están implementados y probados en un
-Redmi 9A (Android 10, armv7), y los tests de M3E/Android pasan. **No es una
-paridad 1:1 exhaustiva**: quedan diferencias funcionales y de acabado, listadas
-abajo para que no se pierdan.
+Revisión final (2027-01-01) de la integración de M3E, los shapes y el upstream MDM 0.6.1 en
+la rama `m3e/review-final` (base `54746d1`, merge de `m3e/design` con `v0.6.1`). Los flujos
+principales de teléfono están implementados y probados en un Redmi 9A (Android 10, armv7),
+y los tests de M3E/Android pasan. **No es una paridad 1:1 exhaustiva**: quedan diferencias
+funcionales y de acabado, listadas abajo para que no se pierdan.
 
 ## Verificado
 
 - Arranque, Welcome, Home, Downloads, Queues, Settings, Browser y planes de
   descarga en el APK armv7 real; añadir URL, descargar, borrar con Undo,
   finalizar borrado, cambiar ajustes e idioma sin crash.
-- CI M3E (`d7599bb`): screenshots, bridge tests y APK armv7 en verde.
+- CI M3E: screenshots y bridge tests en verde en `m3e/design` y `m3e/design-wip`
+  sobre `54746d1` (runs 53205556911 y 53205556962) y en `m3e/review-shapes`
+  sobre `4634e2f` (run 53202315455); la rama `m3e/review-final` se valida con
+  `m3e.yml` en su último commit.
 - CI Android (`d7599bb`, run 50683993572): core tests, Debug APK full/play,
   smoke Android 14 y 16, phone screens en/de-ar y `Release build (unsigned)` en
   verde. La run completa terminó en `success` (comprobado el 2026-12-20).
@@ -35,10 +38,12 @@ abajo para que no se pierdan.
 
 ### Textos, idioma y accesibilidad
 
-- Solo se traducen los literales `Text("...")` que coinciden exactamente con
-  `i18n/*.tsv`. Muchas etiquetas de Settings, diálogos y estados nuevos siguen
-  en inglés aunque el idioma del motor sea español; los textos nuevos de Compose
-  no están añadidos a los catálogos.
+- M3E usa `tr()` con el catálogo del motor (`ui_translations`), pero 148 de las
+  383 claves `tr()` usadas en `android/m3e` y `M3eActivity.kt` no están en
+  `i18n/en.tsv` (p. ej. `Add .torrent`, `Downloading now`), así que quedan en
+  inglés en los idiomas que no las tienen; `es`, `ar` y `es-mx` sí llevan
+  traducciones para parte de ellas. `tools/i18n/extract.py` solo extrae fuentes
+  Rust (#2516).
 - El catálogo se carga como mapa `source -> translation`; si una misma fuente
   tiene contextos distintos, gana la última traducción.
 - Faltan `contentDescription` traducidos en varios iconos/botones.
@@ -93,9 +98,8 @@ abajo para que no se pierdan.
   picker global más allá del selector de cada categoría.
 - No hay acciones rápidas “Delete completed”/“Delete missing” en el menú de
   Downloads (sí selección + borrar).
-- El borrado con Undo usa un `AlertDialog` modal que se cierra a los 6 s, no un
-  snackbar no bloqueante; el resultado funcional (Undo/finalizar) sí está
-  probado.
+- El borrado con Undo usa un snackbar no bloqueante en `M3eActivity` que se
+  cierra a los 6 s; el resultado funcional (Undo/finalizar) sí está probado.
 - `New address` sustituye la URL y lanza la descarga; no implementa el flujo de
   esperar a que el navegador entregue un enlace firmado nuevo (`freshlink` /
   ventana de refresco) ni la comprobación previa de tamaño/validadores más allá
@@ -119,14 +123,13 @@ abajo para que no se pierdan.
   qué hacer al alcanzar el límite (`Stop`, `Remove`, `RemoveWithFiles`).
 - Hecho: mapa de piezas (barra compacta y recuento), ratio visible, límite de
   subida por torrent, banear pares desde la lista, renombrar cualquier
-  componente de la ruta, selector de `.torrent` en la app y ajuste de carpeta
-  vigilada (`torrent_watch_dir`).
+  componente de la ruta y selector de `.torrent` en la app (menú FAB).
 - Faltan: elegir archivos/prioridades/carpeta antes de añadir un `.torrent`,
   estado/niveles de trackers y límites de bajada por torrent.
 - Al añadir un `.torrent`/magnet no hay diálogo previo para elegir archivos,
   prioridades o carpeta; se añade directamente (los archivos se eligen después).
-- No hay selector de archivo `.torrent` dentro de la app (solo compartir/abrir
-  `.torrent`); no hay carpeta vigilada/ajustes de watch folder con UI propia.
+- No hay carpeta vigilada/ajustes de watch folder con UI propia (el ajuste
+  `torrent_watch_dir` del motor no está expuesto en M3E).
 - `Add torrent` por archivo compartido funciona por `ui_add_torrent`; no se probó
   con un `.torrent` real en el dispositivo.
 
@@ -172,7 +175,8 @@ abajo para que no se pierdan.
   horarios aceptan `HH:MM:SS` (los segundos se guardan y se muestran).
 - Hecho: aviso y botón “Allow” para permisos de alarmas exactas de Android
   cuando una cola tiene horario y el sistema las limita.
-- No hay selector de carpeta de sincronización.
+- La cola de sincronización es solo el interruptor `sync` (no hay selector de
+  carpeta de sincronización en M3E).
 - No se probó en dispositivo el disparo de una cola programada con la app
   cerrada (el flujo de alarmas/servicio sí existe en Android).
 
@@ -200,15 +204,24 @@ abajo para que no se pierdan.
 
 - Los bridge tests de M3E cubren una parte del puente
   (`add_checksum_tests`, `android::`, `edition::`, incluyendo add con
-  nombre/cola, `set_setting`, query con URL que no añade,
+  nombre/cola, `set_setting` (incluido `proxy_mode`/`proxy_from_browser` con los
+  efectos de la página de Proxy), query con URL que no añade,
   delete/undo/finalize, `add_link` con duplicados, `apply_properties`,
   `ui_torrent` con share limits y `queue_update` con sync/segundos). No cubren
-  `refresh_address`, torrents avanzados, vídeo, categorías, cuentas, DNS/proxy,
+  `refresh_address`, torrents avanzados, vídeo, categorías, cuentas, DNS,
   helpers ni i18n/RTL.
 - No hay tests instrumentados de UI Compose más allá de las capturas Preview;
   la verificación de dispositivo fue manual.
 - El job `Release build (unsigned)` de Android terminó en verde en la run
   50683993572 (`d7599bb`), igual que la run completa de M3E (50681626160).
+- `python tools/i18n/complete_check.py` sigue fallando por dos huecos de
+  catálogo ajenos al código de M3E: 83 catálogos no tienen la fila
+  `('', 'Back to MDM')` (solo `es`, `ar` y `es-mx` la tienen) y 83 idiomas no
+  tienen los textos Android `notif_inactive`, `notif_start_all` y
+  `open_folder_with` (solo `values`, `values-es`, `values-ar` y
+  `values-es-rMX`). Se arregla en `main` con
+  `python tools/i18n/translate.py --all` y
+  `python tools/i18n/android_strings.py --all`; no se inventan traducciones.
 
 ## Lo que no cuenta como diferencia
 

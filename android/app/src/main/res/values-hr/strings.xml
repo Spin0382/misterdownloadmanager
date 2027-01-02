@@ -58,25 +58,13 @@
     <!-- machine -->
     <string name="notif_stop">Zaustavi</string>
     <!-- machine -->
-    <string name="browser_tabs">Kartice</string>
     <!-- machine -->
-    <string name="browser_private">Privatno</string>
     <!-- machine -->
-    <string name="browser_list">Popis</string>
     <!-- machine -->
-    <string name="browser_grid">Mreža</string>
     <!-- machine -->
-    <string name="browser_close_all">Zatvori sve</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Zatvori privatne kartice</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Nema kartica</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nova kartica</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nova privatna kartica</string>
     <!-- machine -->
-    <string name="browser_close_tab">Zatvori karticu</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blokirano</string>
 </resources>

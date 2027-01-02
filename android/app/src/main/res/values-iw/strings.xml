@@ -58,25 +58,13 @@
     <!-- machine -->
     <string name="notif_stop">עצור</string>
     <!-- machine -->
-    <string name="browser_tabs">כרטיסיות</string>
     <!-- machine -->
-    <string name="browser_private">פרטי</string>
     <!-- machine -->
-    <string name="browser_list">רשימה</string>
     <!-- machine -->
-    <string name="browser_grid">רשת</string>
     <!-- machine -->
-    <string name="browser_close_all">סגור הכול</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">סגור את כל הכרטיסיות הפרטיות</string>
     <!-- machine -->
-    <string name="browser_no_tabs">אין כרטיסיות</string>
     <!-- machine -->
-    <string name="browser_new_tab">כרטיסייה חדשה</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">כרטיסייה פרטית חדשה</string>
     <!-- machine -->
-    <string name="browser_close_tab">סגור כרטיסייה</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d נחסמו</string>
 </resources>

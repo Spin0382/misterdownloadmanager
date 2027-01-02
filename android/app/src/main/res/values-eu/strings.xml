@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Gelditu</string>
     <!-- machine -->
-    <string name="browser_tabs">Fitxak</string>
     <!-- machine -->
-    <string name="browser_private">Pribatua</string>
     <!-- machine -->
-    <string name="browser_list">Zerrenda</string>
     <!-- machine -->
-    <string name="browser_grid">Sareta</string>
     <!-- machine -->
-    <string name="browser_close_all">Itxi guztiak</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Itxi fitxa pribatuak</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Ez dago fitxarik</string>
     <!-- machine -->
-    <string name="browser_new_tab">Fitxa berria</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Fitxa pribatu berria</string>
     <!-- machine -->
-    <string name="browser_close_tab">Itxi fitxa</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blokeatuta</string>
 </resources>

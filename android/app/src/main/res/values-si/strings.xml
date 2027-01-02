@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">නතර කරන්න</string>
     <!-- machine -->
-    <string name="browser_tabs">ටැබ්</string>
     <!-- machine -->
-    <string name="browser_private">පුද්ගලික</string>
     <!-- machine -->
-    <string name="browser_list">ලැයිස්තුව</string>
     <!-- machine -->
-    <string name="browser_grid">ග්‍රිඩ්</string>
     <!-- machine -->
-    <string name="browser_close_all">සියල්ල වසන්න</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">පුද්ගලික ටැබ් වසන්න</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ටැබ් නැත</string>
     <!-- machine -->
-    <string name="browser_new_tab">නව ටැබය</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">නව පුද්ගලික ටැබය</string>
     <!-- machine -->
-    <string name="browser_close_tab">ටැබය වසන්න</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d අවහිර කර ඇත</string>
 </resources>

@@ -56,25 +56,13 @@
     <!-- machine -->
     <string name="notif_stop">停止</string>
     <!-- machine -->
-    <string name="browser_tabs">分頁</string>
     <!-- machine -->
-    <string name="browser_private">私密</string>
     <!-- machine -->
-    <string name="browser_list">清單</string>
     <!-- machine -->
-    <string name="browser_grid">格線</string>
     <!-- machine -->
-    <string name="browser_close_all">全部關閉</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">關閉私人分頁</string>
     <!-- machine -->
-    <string name="browser_no_tabs">沒有分頁</string>
     <!-- machine -->
-    <string name="browser_new_tab">新增分頁</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">新增無痕式分頁</string>
     <!-- machine -->
-    <string name="browser_close_tab">關閉分頁</string>
-    <!-- machine -->
-    <string name="browser_blocked">已封鎖 %1$d 個</string>
 </resources>

@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">ବନ୍ଦ କରନ୍ତୁ</string>
     <!-- machine -->
-    <string name="browser_tabs">ଟ୍ୟାବ୍‌ଗୁଡ଼ିକ</string>
     <!-- machine -->
-    <string name="browser_private">ପ୍ରାଇଭେଟ୍</string>
     <!-- machine -->
-    <string name="browser_list">ତାଲିକା</string>
     <!-- machine -->
-    <string name="browser_grid">ଗ୍ରୀଡ୍</string>
     <!-- machine -->
-    <string name="browser_close_all">ସବୁ ବନ୍ଦ କରନ୍ତୁ</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ପ୍ରାଇଭେଟ୍ ଟ୍ୟାବ୍ ବନ୍ଦ କରନ୍ତୁ</string>
     <!-- machine -->
-    <string name="browser_no_tabs">କୌଣସି ଟ୍ୟାବ୍ ନାହିଁ</string>
     <!-- machine -->
-    <string name="browser_new_tab">ନୂଆ ଟ୍ୟାବ୍</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">ନୂଆ ପ୍ରାଇଭେଟ୍ ଟ୍ୟାବ୍</string>
     <!-- machine -->
-    <string name="browser_close_tab">ଟ୍ୟାବ୍ ବନ୍ଦ କରନ୍ତୁ</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$dଟି ବ୍ଲକ୍ ହୋଇଛି</string>
 </resources>

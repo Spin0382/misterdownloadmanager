@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Остановить</string>
     <!-- machine -->
-    <string name="browser_tabs">Вкладки</string>
     <!-- machine -->
-    <string name="browser_private">Приватные</string>
     <!-- machine -->
-    <string name="browser_list">Список</string>
     <!-- machine -->
-    <string name="browser_grid">Сетка</string>
     <!-- machine -->
-    <string name="browser_close_all">Закрыть все</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Закрыть приватные вкладки</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Вкладок нет</string>
     <!-- machine -->
-    <string name="browser_new_tab">Новая вкладка</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Новая приватная вкладка</string>
     <!-- machine -->
-    <string name="browser_close_tab">Закрыть вкладку</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d заблокировано</string>
 </resources>

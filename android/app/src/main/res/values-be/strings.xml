@@ -59,25 +59,13 @@
     <!-- machine -->
     <string name="notif_stop">Спыніць</string>
     <!-- machine -->
-    <string name="browser_tabs">Укладкі</string>
     <!-- machine -->
-    <string name="browser_private">Прыватныя</string>
     <!-- machine -->
-    <string name="browser_list">Спіс</string>
     <!-- machine -->
-    <string name="browser_grid">Сетка</string>
     <!-- machine -->
-    <string name="browser_close_all">Закрыць усе</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Закрыць прыватныя ўкладкі</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Няма ўкладак</string>
     <!-- machine -->
-    <string name="browser_new_tab">Новая ўкладка</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Стварыць прыватную ўкладку</string>
     <!-- machine -->
-    <string name="browser_close_tab">Закрыць укладку</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d заблакавана</string>
 </resources>

@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Stoppa</string>
     <!-- machine -->
-    <string name="browser_tabs">Flikar</string>
     <!-- machine -->
-    <string name="browser_private">Privat</string>
     <!-- machine -->
-    <string name="browser_list">Lista</string>
     <!-- machine -->
-    <string name="browser_grid">Rutnät</string>
     <!-- machine -->
-    <string name="browser_close_all">Stäng alla</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Stäng privata flikar</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Inga flikar</string>
     <!-- machine -->
-    <string name="browser_new_tab">Ny flik</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Ny privat flik</string>
     <!-- machine -->
-    <string name="browser_close_tab">Stäng flik</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blockerade</string>
 </resources>

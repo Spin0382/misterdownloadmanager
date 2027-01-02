@@ -12441,7 +12441,29 @@ impl App {
             };
             *slot = next;
             match serde_json::from_value::<crate::settings::Settings>(json) {
-                Ok(new_settings) => {
+                Ok(mut new_settings) => {
+                    // The phone's Proxy / Socks page notes "No proxy/socks" chosen on purpose
+                    // and ticks http and https when manual mode is picked: a `set_setting`
+                    // applies the same side effects, not only stores the value.
+                    if key == "proxy_mode" {
+                        new_settings.proxy_mode = new_settings.proxy_mode.min(3);
+                        if new_settings.proxy_mode == 3 {
+                            crate::options::tick_manual_protocols(&mut new_settings);
+                        }
+                        crate::options::note_proxy_choice(
+                            &mut new_settings,
+                            self.settings.proxy_mode,
+                            self.settings.proxy_from_browser,
+                            true,
+                        );
+                    } else if key == "proxy_from_browser" {
+                        crate::options::note_proxy_choice(
+                            &mut new_settings,
+                            self.settings.proxy_mode,
+                            self.settings.proxy_from_browser,
+                            false,
+                        );
+                    }
                     self.apply_ui_settings(new_settings, ctx);
                     return line(&ipc::api::ActAnswer::default());
                 }
@@ -26935,6 +26957,54 @@ mod add_checksum_tests {
         assert!(
             app.settings.torrent_share_asked,
             "applied as the phone's page does"
+        );
+    }
+
+    /// `set_setting` on the proxy settings applies what the phone's Proxy / Socks page does:
+    /// manual mode ticks http and https when neither is ticked, and choosing "No proxy/socks"
+    /// (or changing the browser's box) notes the person's own choice.
+    #[test]
+    fn a_ui_proxy_setting_is_applied_like_the_phones_page() {
+        let mut app = app();
+        app.settings.proxy_mode = 1;
+        app.settings.proxy_from_browser = false;
+        app.settings.proxy_http = false;
+        app.settings.proxy_https = false;
+        app.settings.proxy_none_chosen = false;
+        let set = |app: &mut std::mem::ManuallyDrop<App>, name: &str, value: &str| {
+            app.answer_ui(
+                &ipc::Command {
+                    action: Some("set_setting".into()),
+                    name: Some(name.into()),
+                    url: Some(value.into()),
+                    ..Default::default()
+                },
+                &egui::Context::default(),
+            )
+        };
+        let answer = set(&mut app, "proxy_mode", "3");
+        assert!(!answer.contains("error"), "{answer}");
+        assert_eq!(app.settings.proxy_mode, 3);
+        assert!(
+            app.settings.proxy_http && app.settings.proxy_https,
+            "manual mode ticks http and https when none is ticked"
+        );
+        assert!(!app.settings.proxy_none_chosen);
+        let answer = set(&mut app, "proxy_mode", "0");
+        assert!(!answer.contains("error"), "{answer}");
+        assert_eq!(app.settings.proxy_mode, 0);
+        assert!(
+            app.settings.proxy_none_chosen,
+            "No proxy/socks chosen on purpose is noted"
+        );
+        app.settings.proxy_mode = 1;
+        app.settings.proxy_none_chosen = false;
+        let answer = set(&mut app, "proxy_from_browser", "true");
+        assert!(!answer.contains("error"), "{answer}");
+        assert!(app.settings.proxy_from_browser);
+        assert!(
+            !app.settings.proxy_none_chosen,
+            "system mode is not the no-proxy choice"
         );
     }
 

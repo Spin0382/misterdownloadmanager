@@ -59,25 +59,13 @@
     <!-- machine -->
     <string name="notif_stop">Zatrzymaj</string>
     <!-- machine -->
-    <string name="browser_tabs">Karty</string>
     <!-- machine -->
-    <string name="browser_private">Prywatne</string>
     <!-- machine -->
-    <string name="browser_list">Lista</string>
     <!-- machine -->
-    <string name="browser_grid">Siatka</string>
     <!-- machine -->
-    <string name="browser_close_all">Zamknij wszystkie</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Zamknij karty prywatne</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Brak kart</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nowa karta</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nowa karta prywatna</string>
     <!-- machine -->
-    <string name="browser_close_tab">Zamknij kartę</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d zablokowano</string>
 </resources>

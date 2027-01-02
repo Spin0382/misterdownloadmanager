@@ -57,25 +57,13 @@
     <!-- machine -->
     <string name="notif_stop">Stoppen</string>
     <!-- machine -->
-    <string name="browser_tabs">Tabbladen</string>
     <!-- machine -->
-    <string name="browser_private">Privé</string>
     <!-- machine -->
-    <string name="browser_list">Lijst</string>
     <!-- machine -->
-    <string name="browser_grid">Raster</string>
     <!-- machine -->
-    <string name="browser_close_all">Alles sluiten</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Privétabs sluiten</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Geen tabbladen</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nieuw tabblad</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nieuw privé-tabblad</string>
     <!-- machine -->
-    <string name="browser_close_tab">Tabblad sluiten</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d geblokkeerd</string>
 </resources>

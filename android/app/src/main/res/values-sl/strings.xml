@@ -59,25 +59,13 @@
     <!-- machine -->
     <string name="notif_stop">Ustavi</string>
     <!-- machine -->
-    <string name="browser_tabs">Zavihki</string>
     <!-- machine -->
-    <string name="browser_private">Zasebno</string>
     <!-- machine -->
-    <string name="browser_list">Seznam</string>
     <!-- machine -->
-    <string name="browser_grid">Mreža</string>
     <!-- machine -->
-    <string name="browser_close_all">Zapri vse</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Zapri zasebne zavihke</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Ni zavihkov</string>
     <!-- machine -->
-    <string name="browser_new_tab">Nov zavihek</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Nov zasebni zavihek</string>
     <!-- machine -->
-    <string name="browser_close_tab">Zapri zavihek</string>
-    <!-- machine -->
-    <string name="browser_blocked">Blokiranih: %1$d</string>
 </resources>

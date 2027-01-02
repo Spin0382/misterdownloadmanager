@@ -56,25 +56,13 @@
     <!-- machine -->
     <string name="notif_stop">หยุด</string>
     <!-- machine -->
-    <string name="browser_tabs">แท็บ</string>
     <!-- machine -->
-    <string name="browser_private">ส่วนตัว</string>
     <!-- machine -->
-    <string name="browser_list">รายการ</string>
     <!-- machine -->
-    <string name="browser_grid">ตาราง</string>
     <!-- machine -->
-    <string name="browser_close_all">ปิดทั้งหมด</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ปิดแท็บส่วนตัว</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ไม่มีแท็บ</string>
     <!-- machine -->
-    <string name="browser_new_tab">แท็บใหม่</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">แท็บส่วนตัวใหม่</string>
     <!-- machine -->
-    <string name="browser_close_tab">ปิดแท็บ</string>
-    <!-- machine -->
-    <string name="browser_blocked">บล็อก %1$d รายการ</string>
 </resources>

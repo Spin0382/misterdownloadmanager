@@ -56,25 +56,13 @@
     <!-- machine -->
     <string name="notif_stop">Туктату</string>
     <!-- machine -->
-    <string name="browser_tabs">Кыстыргычлар</string>
     <!-- machine -->
-    <string name="browser_private">Шәхси</string>
     <!-- machine -->
-    <string name="browser_list">Исемлек</string>
     <!-- machine -->
-    <string name="browser_grid">Челтәр</string>
     <!-- machine -->
-    <string name="browser_close_all">Барысын ябу</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Шәхси вкладкаларны ябу</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Кыстыргычлар юк</string>
     <!-- machine -->
-    <string name="browser_new_tab">Яңа кыстыргыч</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Яңа шәхси кыстыргыч</string>
     <!-- machine -->
-    <string name="browser_close_tab">Кыстыргычны ябу</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d блокланган</string>
 </resources>

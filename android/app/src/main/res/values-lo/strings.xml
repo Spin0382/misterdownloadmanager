@@ -56,25 +56,13 @@
     <!-- machine -->
     <string name="notif_stop">ຢຸດ</string>
     <!-- machine -->
-    <string name="browser_tabs">ແຖບ</string>
     <!-- machine -->
-    <string name="browser_private">ສ່ວນຕົວ</string>
     <!-- machine -->
-    <string name="browser_list">ລາຍການ</string>
     <!-- machine -->
-    <string name="browser_grid">ຕາຕະລາງ</string>
     <!-- machine -->
-    <string name="browser_close_all">ປິດທັງໝົດ</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">ປິດແຖບສ່ວນຕົວທັງໝົດ</string>
     <!-- machine -->
-    <string name="browser_no_tabs">ບໍ່ມີແຖບ</string>
     <!-- machine -->
-    <string name="browser_new_tab">ເປີດແຖບໃໝ່</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">ເປີດແຖບສ່ວນຕົວໃໝ່</string>
     <!-- machine -->
-    <string name="browser_close_tab">ປິດແຖບ</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d ຖືກບລັອກ</string>
 </resources>

@@ -55,25 +55,13 @@
     <!-- machine -->
     <string name="notif_stop">Henti</string>
     <!-- machine -->
-    <string name="browser_tabs">Tab</string>
     <!-- machine -->
-    <string name="browser_private">Peribadi</string>
     <!-- machine -->
-    <string name="browser_list">Senarai</string>
     <!-- machine -->
-    <string name="browser_grid">Grid</string>
     <!-- machine -->
-    <string name="browser_close_all">Tutup semua</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Tutup tab peribadi</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Tiada tab</string>
     <!-- machine -->
-    <string name="browser_new_tab">Tab baharu</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Tab peribadi baharu</string>
     <!-- machine -->
-    <string name="browser_close_tab">Tutup tab</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d disekat</string>
 </resources>

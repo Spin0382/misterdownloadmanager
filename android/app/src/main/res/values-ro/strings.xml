@@ -58,25 +58,13 @@
     <!-- machine -->
     <string name="notif_stop">Oprire</string>
     <!-- machine -->
-    <string name="browser_tabs">File</string>
     <!-- machine -->
-    <string name="browser_private">Privat</string>
     <!-- machine -->
-    <string name="browser_list">Listă</string>
     <!-- machine -->
-    <string name="browser_grid">Grilă</string>
     <!-- machine -->
-    <string name="browser_close_all">Închideți tot</string>
     <!-- machine -->
-    <string name="browser_close_private_tabs">Închideți filele private</string>
     <!-- machine -->
-    <string name="browser_no_tabs">Nicio filă</string>
     <!-- machine -->
-    <string name="browser_new_tab">Filă nouă</string>
     <!-- machine -->
-    <string name="browser_new_private_tab">Filă privată nouă</string>
     <!-- machine -->
-    <string name="browser_close_tab">Închideți fila</string>
-    <!-- machine -->
-    <string name="browser_blocked">%1$d blocate</string>
 </resources>
